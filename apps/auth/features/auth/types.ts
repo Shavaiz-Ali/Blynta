@@ -32,6 +32,9 @@ export interface UserProfile {
   isWelcomed: boolean;
   referralCode: string;
   linkedAccounts?: LinkedAccount[];
+  acceptedTerms?: boolean;
+  termsAccepted?: boolean;
+  termsAcceptedAt?: string;
   createdAt?: string;
 }
 

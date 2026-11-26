@@ -31,6 +31,7 @@ function LoginForm({
   enabledProviders,
   redirectTo = "/continue",
 }: LoginFormProps) {
+  const [termsOpen, setTermsOpen] = React.useState(false);
   const { data: fetchedProviders, isLoading: providersLoading } =
     useEnabledProviders({
       initialData: enabledProviders,
@@ -251,7 +252,101 @@ function LoginForm({
         >
           Sign in
         </AppButton>
+
+        <p className="text-center text-xs text-muted-foreground pt-1">
+          By signing in, you agree to our{" "}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              setTermsOpen(true);
+            }}
+            className="font-medium text-primary underline-offset-4 hover:underline cursor-pointer"
+          >
+            Terms and Conditions
+          </button>
+        </p>
       </form>
+
+      <AppDialog
+        open={termsOpen}
+        onOpenChange={setTermsOpen}
+        title="Terms and Conditions"
+        description="Please read our Terms and Conditions for using Blynta."
+        size="lg"
+        footer={
+          <div className="flex items-center justify-end gap-2.5 w-full">
+            <AppButton
+              type="button"
+              variant="default"
+              size="sm"
+              onClick={() => setTermsOpen(false)}
+            >
+              Accept Terms & Conditions
+            </AppButton>
+          </div>
+        }
+      >
+        <div className="max-h-[60vh] overflow-y-auto space-y-4 pr-1 text-xs text-muted-foreground leading-relaxed">
+          <section className="space-y-1">
+            <h4 className="font-semibold text-foreground text-sm">
+              1. Acceptance of Terms
+            </h4>
+            <p>
+              By creating an account, accessing, or using Blynta (&quot;Service&quot;),
+              you agree to be bound by these Terms and Conditions. If you do not
+              agree, do not access or use our Service.
+            </p>
+          </section>
+
+          <section className="space-y-1">
+            <h4 className="font-semibold text-foreground text-sm">
+              2. Description of Service
+            </h4>
+            <p>
+              Blynta provides an AI-powered media processing platform that
+              generates highlight clips, captions, and audio-visual enhancements
+              from user-submitted videos.
+            </p>
+          </section>
+
+          <section className="space-y-1">
+            <h4 className="font-semibold text-foreground text-sm">
+              3. User Responsibilities & Content
+            </h4>
+            <p>
+              You represent and warrant that you own or have obtained all
+              necessary licenses, rights, and permissions to upload and process
+              any media submitted to Blynta. You agree not to upload content that
+              infringes upon third-party intellectual property or violates
+              applicable laws.
+            </p>
+          </section>
+
+          <section className="space-y-1">
+            <h4 className="font-semibold text-foreground text-sm">
+              4. Account Security & Billing
+            </h4>
+            <p>
+              You are responsible for maintaining the confidentiality of your
+              credentials. Subscription fees and credit usage are governed by our
+              posted billing terms.
+            </p>
+          </section>
+
+          <section className="space-y-1">
+            <h4 className="font-semibold text-foreground text-sm">
+              5. Limitation of Liability
+            </h4>
+            <p>
+              Blynta is provided &quot;as is&quot; without warranties of any
+              kind. Under no circumstances will Blynta be liable for any
+              indirect, incidental, or consequential damages resulting from the
+              use of our services.
+            </p>
+          </section>
+        </div>
+      </AppDialog>
     </div>
   );
 }

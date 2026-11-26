@@ -34,6 +34,10 @@ export const registerSchema = z.object({
   name: nameSchema,
   email: emailSchema,
   password: passwordSchema,
+  acceptedTerms: z.boolean().refine(
+    (v) => v === true,
+    "You must accept the Terms and Conditions to create an account",
+  ),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

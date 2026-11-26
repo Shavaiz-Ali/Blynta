@@ -58,6 +58,10 @@ export class UsersController {
       isWelcomed: user.isWelcomed,
       referralCode: user.referralCode,
       linkedAccounts: user.linkedAccounts || [],
+      acceptedTerms: user.acceptedTerms || user.termsAccepted || false,
+      termsAccepted: user.termsAccepted || user.acceptedTerms || false,
+      acceptedTermsAt: user.acceptedTermsAt || user.termsAcceptedAt,
+      termsAcceptedAt: user.termsAcceptedAt || user.acceptedTermsAt,
       createdAt: (user as any).createdAt,
     };
   }
@@ -68,6 +72,14 @@ export class UsersController {
     if (!user) throw new NotFoundException('User not found');
 
     if (dto.name !== undefined) user.name = dto.name;
+    if (dto.acceptedTerms || dto.termsAccepted) {
+      const now = new Date();
+      user.acceptedTerms = true;
+      user.termsAccepted = true;
+      user.acceptedTermsAt = now;
+      user.termsAcceptedAt = now;
+      user.termsVersion = 'v1';
+    }
     await user.save();
 
     await this.activitiesService.queueCreate({
@@ -86,6 +98,20 @@ export class UsersController {
     });
 
     return { id: user._id, name: user.name };
+  }
+
+  @Post('me/accept-terms')
+  async acceptTerms(@Request() req) {
+    const user = await this.usersService.findById(req.user.userId);
+    if (!user) throw new NotFoundException('User not found');
+    const now = new Date();
+    user.acceptedTerms = true;
+    user.termsAccepted = true;
+    user.acceptedTermsAt = now;
+    user.termsAcceptedAt = now;
+    user.termsVersion = 'v1';
+    await user.save();
+    return { success: true, acceptedTerms: true, acceptedTermsAt: now };
   }
 
   @Post('me/avatar')

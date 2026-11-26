@@ -73,6 +73,21 @@ export class User {
   @Prop({ default: false })
   isWelcomed: boolean;
 
+  @Prop({ default: false })
+  acceptedTerms: boolean;
+
+  @Prop({ default: false })
+  termsAccepted: boolean;
+
+  @Prop()
+  acceptedTermsAt?: Date;
+
+  @Prop()
+  termsAcceptedAt?: Date;
+
+  @Prop({ default: 'v1' })
+  termsVersion?: string;
+
   // --- Credits system ---
   @Prop({
     default: PLAN_CREDITS[UserPlan.FREE],

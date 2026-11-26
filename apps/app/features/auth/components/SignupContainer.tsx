@@ -115,6 +115,7 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
       email: values.email,
       password: values.password,
       ref: refCode,
+      acceptedTerms: values.acceptedTerms,
     });
   }
 

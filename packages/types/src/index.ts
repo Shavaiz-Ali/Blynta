@@ -19,6 +19,9 @@ export interface AuthUser {
   name?: string | null;
   avatarUrl?: string | null;
   emailVerified?: boolean;
+  acceptedTerms?: boolean;
+  termsAccepted?: boolean;
+  termsAcceptedAt?: Date | string;
 }
 export type ApiEnvelope<T> =
   | { success: true; data: T }

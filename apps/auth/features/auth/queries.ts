@@ -263,6 +263,8 @@ export interface SignupInput {
   email: string;
   password: string;
   ref?: string;
+  acceptedTerms?: boolean;
+  termsAccepted?: boolean;
 }
 
 export interface SignupResult {

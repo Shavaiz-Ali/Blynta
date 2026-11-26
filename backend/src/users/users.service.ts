@@ -99,6 +99,8 @@ export class UsersService {
     }
 
     const hashedPassword = await bcrypt.hash(dto.password, 10);
+    const termsAccepted = dto.acceptedTerms ?? dto.termsAccepted ?? false;
+    const now = new Date();
 
     const user = new this.userModel({
       email: dto.email,
@@ -111,6 +113,11 @@ export class UsersService {
       linkedAccounts: [{ provider: AuthProvider.LOCAL, providerId: dto.email }],
       referralCode,
       referredBy,
+      acceptedTerms: termsAccepted,
+      termsAccepted: termsAccepted,
+      acceptedTermsAt: termsAccepted ? now : undefined,
+      termsAcceptedAt: termsAccepted ? now : undefined,
+      termsVersion: 'v1',
     });
     return this.credits ? this.credits.createAccount(user) : user.save();
   }
@@ -155,17 +162,23 @@ export class UsersService {
     }
 
     const referralCode = await this.generateUniqueReferralCode();
+    const now = new Date();
     const newUser = new this.userModel({
       email,
       name,
       avatarUrl,
       emailVerified: true,
-      linkedAccounts: [{ provider, providerId, linkedAt: new Date() }],
+      linkedAccounts: [{ provider, providerId, linkedAt: now }],
       plan: UserPlan.FREE,
       creditsBalance: planCredits(this.configService).free,
       freeCreditPolicy: 'one-time-v1',
       creditsResetAt: null,
       referralCode,
+      acceptedTerms: true,
+      termsAccepted: true,
+      acceptedTermsAt: now,
+      termsAcceptedAt: now,
+      termsVersion: 'v1',
     });
     return this.credits ? this.credits.createAccount(newUser) : newUser.save();
   }
