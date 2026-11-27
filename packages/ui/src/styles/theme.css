@@ -134,6 +134,9 @@
 }
 
 @theme inline {
+  --color-selected: var(--selected, var(--accent));
+  --color-success: var(--success, #166534);
+  --color-warning: var(--warning, #854d0e);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

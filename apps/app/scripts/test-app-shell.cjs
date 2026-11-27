@@ -16,6 +16,11 @@ const { getAppRoute } = load("components/layout/routes.ts");
 
 for (const [route, title] of Object.entries({
   "/dashboard": "Home",
+  "/short-clips": "Short Clips",
+  "/long-clips/analysis": "Long Clips",
+  "/captions": "Add Captions",
+  "/transcription": "Transcription",
+  "/job-history": "Job History",
   "/studio": "AI Studio",
   "/studio/clip-1": "AI Studio",
   "/my-clips": "My Clips",
@@ -40,7 +45,12 @@ for (const [route, title] of Object.entries({
     assert.equal((html.match(/data-app-header=/g) || []).length, 1);
     assert.equal((html.match(/<header\b/g) || []).length, 1);
     assert.equal((html.match(/<main\b/g) || []).length, 1);
-    assert.match(html, new RegExp(`>${title}</h1>`));
+    assert.match(
+      html,
+      new RegExp(
+        `>${title}</${getAppRoute(route).pageHeading ? "span" : "h1"}>`,
+      ),
+    );
     assert.equal(
       (html.match(/aria-label="View credit balance"/g) || []).length,
       1,
@@ -168,7 +178,7 @@ test("editor toolbar remains contextual and History, Media, Changes and preview 
         ];
       },
     },
-    "./StudioLibraryPanel": { StudioLibraryPanel: Library },
+    "./StudioToolDialog": { StudioToolDialog: Library },
     "./StudioPreviewPanel": { StudioPreviewPanel: Preview },
     "./StudioConversation": { StudioConversation() {} },
     "./StudioPromptComposer": { StudioPromptComposer() {} },
@@ -279,10 +289,8 @@ test("mobile Studio viewport follows the visual viewport when a keyboard reduces
   const viewport = new EventTarget();
   viewport.height = 900;
   viewport.offsetTop = 0;
-  let narrow = true;
   const browser = new EventTarget();
   browser.visualViewport = viewport;
-  browser.matchMedia = () => ({ matches: narrow });
   global.window = browser;
   try {
     const { StudioWorkspace } = load("features/ai-editor/StudioWorkspace.tsx", {
@@ -309,9 +317,9 @@ test("mobile Studio viewport follows the visual viewport when a keyboard reduces
     viewport.height = 900;
     viewport.dispatchEvent(new Event("resize"));
     assert.equal(surface.style.maxHeight, "844px");
-    narrow = false;
+    viewport.height = 1000;
     browser.dispatchEvent(new Event("resize"));
-    assert.equal(surface.style.maxHeight, "");
+    assert.equal(surface.style.maxHeight, "944px");
     cleanup.forEach((fn) => fn());
   } finally {
     if (previousWindow === undefined) delete global.window;

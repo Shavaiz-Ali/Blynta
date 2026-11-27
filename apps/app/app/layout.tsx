@@ -23,8 +23,9 @@ const fontMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Blynta - AI Video Clip Generator",
-  description: "Turn long videos into viral clips in minutes.",
+  title: "Blynta | Video Production Workspace",
+  description:
+    "Create clips, review source video, and manage production jobs in Blynta.",
 };
 
 export default function RootLayout({

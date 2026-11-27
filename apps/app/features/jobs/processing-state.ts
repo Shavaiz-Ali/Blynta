@@ -63,9 +63,13 @@ export function percentage(value: number | undefined) {
 export function processingPollInterval(status: string | undefined) {
   if (status === "cancelling") return 1000;
   if (status === "cutting_clips") return 1000;
-  return ["pending", "transcribing", "detecting_highlights"].includes(
-    status ?? "",
-  )
+  return [
+    "pending",
+    "transcribing",
+    "detecting_highlights",
+    "queued",
+    "processing",
+  ].includes(status ?? "")
     ? 3500
     : false;
 }

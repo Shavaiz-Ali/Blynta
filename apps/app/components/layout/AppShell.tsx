@@ -3,7 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sparkles } from "lucide-react";
+import {
+  Captions,
+  FileText,
+  History,
+  Scissors,
+  Sparkles,
+  Video,
+} from "lucide-react";
 import { BlyntaLogo } from "@/components/logo";
 import { AppButton, AppSidebar, AppSidebarItem } from "@blynta/ui";
 import { Separator } from "@/components/ui/separator";
@@ -106,16 +113,29 @@ export interface NavGroup {
 export const navGroups: NavGroup[] = [
   {
     title: "Workspace",
+    items: [{ label: "Home", href: "/dashboard", icon: Icon.LayoutDashboard }],
+  },
+  {
+    title: "Tools",
     items: [
-      { label: "Home", href: "/dashboard", icon: Icon.LayoutDashboard },
+      { label: "Short Clips", href: "/short-clips", icon: Scissors },
+      { label: "Long Clips", href: "/long-clips", icon: Video },
+      { label: "Add Captions", href: "/captions", icon: Captions },
+      { label: "Transcription", href: "/transcription", icon: FileText },
+    ],
+  },
+  {
+    title: "Library",
+    items: [
       { label: "My Clips", href: "/my-clips", icon: FilmIcon },
       { label: "AI Studio", href: "/studio", icon: Sparkles },
-      { label: "Publications", href: "/publications", icon: UploadIcon },
+      { label: "Job History", href: "/job-history", icon: History },
     ],
   },
   {
     title: "Publish",
     items: [
+      { label: "Publications", href: "/publications", icon: UploadIcon },
       { label: "Calendar", href: "/calendar", icon: ClockIcon },
       {
         label: "Social Accounts",
@@ -134,7 +154,6 @@ export const navGroups: NavGroup[] = [
         label: "Settings",
         href: "/settings",
         icon: SettingsIcon,
-        badge: "Soon",
         disabled: true,
       },
     ],
@@ -165,6 +184,12 @@ function NavItem({
       collapsed={isCollapsed}
       disabled={item.disabled}
       href={item.href}
+      aria-label={isCollapsed ? item.label : undefined}
+      className={cn(
+        "min-h-9 text-[13px]",
+        isActive &&
+          "bg-selected text-primary shadow-none before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary",
+      )}
       onClick={onNavigate}
       badge={
         item.badge ? (
@@ -217,7 +242,8 @@ function SidebarContent({
         <Link
           href="/dashboard"
           onClick={onNavigate}
-          className="flex items-center gap-2.5 min-w-0"
+          className="flex min-w-0 items-center gap-2.5 rounded-md"
+          aria-label="Blynta home"
         >
           <BlyntaLogo variant={isCollapsed ? "icon" : "full"} size="md" />
         </Link>
@@ -228,11 +254,14 @@ function SidebarContent({
       </div>
 
       {/* ── Grouped Navigation ── */}
-      <nav className="flex-1 flex flex-col gap-3 px-2.5">
+      <nav
+        aria-label="Workspace navigation"
+        className="flex flex-1 flex-col gap-3 px-2.5 pb-3"
+      >
         {navGroups.map((group) => (
-          <div key={group.title} className="flex flex-col gap-2">
+          <div key={group.title} className="flex flex-col gap-0.5">
             {!isCollapsed && (
-              <p className="px-3 pt-2 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60">
+              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {group.title}
               </p>
             )}
@@ -334,8 +363,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         "flex h-dvh min-h-0 bg-background text-foreground overflow-hidden",
       )}
     >
+      <a
+        href="#workspace-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2"
+      >
+        Skip to content
+      </a>
       {/* ── Desktop Collapsible Sidebar ── */}
-      <AppSidebar id="app-sidebar" collapsed={isCollapsed} className="h-full">
+      <AppSidebar
+        id="app-sidebar"
+        collapsed={isCollapsed}
+        className={cn("h-full", !isCollapsed && "w-[208px] lg:w-[224px]")}
+      >
         <SidebarContent
           profile={profile}
           isCollapsed={isCollapsed}
@@ -346,8 +385,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* ── Mobile Drawer (shadcn Sheet) ── */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent
+          id="app-mobile-navigation"
           side="left"
-          className="w-[240px] p-0 bg-sidebar text-sidebar-foreground"
+          finalFocus={() =>
+            document.querySelector<HTMLButtonElement>(
+              'button[aria-label="Open menu"]',
+            )
+          }
+          className="w-[min(280px,85vw)] p-0 bg-sidebar text-sidebar-foreground"
         >
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <SidebarContent
@@ -369,6 +414,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Topbar */}
         <AppHeader
           collapsed={isCollapsed}
+          mobileNavigationOpen={mobileOpen}
           onCollapse={() => setIsCollapsed((prev) => !prev)}
           onMenu={() => setMobileOpen(true)}
           profile={profile}
@@ -376,6 +422,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
 
         <main
+          id="workspace-content"
+          tabIndex={-1}
           className={
             workspace
               ? "flex-1 min-h-0 min-w-0 w-full overflow-y-auto lg:overflow-hidden"

@@ -163,7 +163,7 @@ export function ClipsLibrary() {
           <AppButton
             variant="default"
             size="sm"
-            onClick={() => router.push("/dashboard")}
+            onClick={() => router.push("/short-clips")}
             icon={<PlusIcon className="h-4 w-4" />}
             className="self-start md:self-auto h-9 font-semibold shadow-sm"
           >
@@ -240,7 +240,7 @@ export function ClipsLibrary() {
             <AppButton
               variant="default"
               size="default"
-              onClick={() => router.push("/dashboard")}
+              onClick={() => router.push("/short-clips")}
               icon={<PlusIcon className="h-4 w-4" />}
               className="mt-5 font-semibold shadow-sm"
             >

@@ -19,6 +19,7 @@ export interface StudioVideoPlayerProps extends PlayerMenuActions {
   /** Fill an editor pane with centered, contained media and full-width docked controls. */
   fillWorkspace?: boolean;
   showTopBar?: boolean;
+  seekRequest?: { seconds: number };
 }
 
 export interface ClipMediaStageProps extends PlayerMenuActions {

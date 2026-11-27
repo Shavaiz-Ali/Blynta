@@ -28,7 +28,7 @@ import { AppButton } from "@blynta/ui";
 import { AppCardRoot, AppInput, AppTextarea, AppSelect } from "@blynta/ui";
 import { AppDialog } from "@blynta/ui";
 import { useCreditBalance } from "@/features/billing/queries";
-import { axiosClient } from "@/config/axiosClient";
+import { ApiError, axiosClient } from "@/config/axiosClient";
 import type { CreditEstimate } from "@blynta/types";
 import { useRouter } from "next/navigation";
 import { HowCreditsWork } from "@/features/billing/components/HowCreditsWork";
@@ -141,7 +141,7 @@ export function HeroInput({
       setAiModel("auto");
       setAdvancedOpen(false);
       toast.success("Video ingested! AI clip generation started.");
-      router.push(`/my-clips/${data?._id}`);
+      router.push(`/short-clips/${data._id || data.id}`);
       onSuccess?.();
     },
     onError: (err) => {
@@ -179,9 +179,7 @@ export function HeroInput({
       return;
     }
     if (!url.trim()) {
-      setFieldError(
-        "Paste a video link (YouTube, Vimeo, Podcast) to get started",
-      );
+      setFieldError("Paste a YouTube or Vimeo video link to get started.");
       return;
     }
 
@@ -253,9 +251,13 @@ export function HeroInput({
         },
         estimate,
       });
-    } catch {
+    } catch (error) {
       setFieldError(
-        "Couldn’t fetch an estimate. Check your video link and try again.",
+        typeof ApiError === "function" &&
+          error instanceof ApiError &&
+          error.status !== undefined
+          ? error.message
+          : "Couldn’t fetch an estimate. Check your video link and try again.",
       );
     } finally {
       estimatingRef.current = false;
@@ -350,52 +352,41 @@ export function HeroInput({
 
   return (
     <div className="w-full">
-      {/* ── Creation Card Surface ── */}
-      <AppCardRoot className="relative flex-col gap-4 overflow-hidden rounded-2xl border border-primary/15 bg-card p-5 shadow-sm sm:px-6 sm:py-5">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-primary/[0.08] to-transparent"
-        />
-
-        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">
-              New project
-            </p>
-            <h2 className="mt-2 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              Turn long videos into standout shorts
-            </h2>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Paste a YouTube or Vimeo link. Blynta finds the strongest moments,
-              reframes them vertically, and adds captions.
-            </p>
-          </div>
+      <AppCardRoot className="flex-col gap-0 rounded-xl border bg-card shadow-none">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3.5 sm:px-6">
+          <h2 className="text-sm font-semibold">New short clips</h2>
           <AppButton
             type="button"
             variant="ghost"
             size="sm"
             onClick={() => setCreditsHelpOpen(true)}
-            className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border/70 bg-background/70 px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="h-auto px-2 py-1 text-xs text-muted-foreground"
           >
-            <CoinsIcon className="h-3 w-3 text-amber-500" />
+            <CoinsIcon className="size-3.5" />
             How credits work
           </AppButton>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="relative space-y-3 rounded-xl border bg-background p-3 sm:p-4"
-        >
-          <label htmlFor="video-url-input" className="sr-only">
-            Video URL
-          </label>
-
-          {/* Input field + submit button */}
+        <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-6">
+          <div>
+            <label htmlFor="video-url-input" className="text-sm font-medium">
+              Source video link
+            </label>
+            <p
+              id="short-source-hint"
+              className="mt-1 text-sm text-muted-foreground"
+            >
+              Use a YouTube or Vimeo link Blynta can access.
+            </p>
+          </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative flex-1">
               <AppInput
                 id="video-url-input"
                 type="text"
+                inputMode="url"
+                autoComplete="url"
+                required
                 value={url}
                 onChange={(e) => {
                   setUrl(e.target.value);
@@ -403,19 +394,18 @@ export function HeroInput({
                 }}
                 placeholder="Paste a YouTube or Vimeo link…"
                 className={cn(
-                  "h-16 w-full rounded-lg border-0 bg-transparent pl-3 pr-3 text-sm text-foreground shadow-inner shadow-black/[0.02] transition-colors placeholder:text-muted-foreground/60",
-                  "focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30",
+                  "h-11 w-full rounded-lg border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground",
                   url && "pr-16",
                   fieldError
                     ? "border-destructive ring-1 ring-destructive/30"
-                    : "border-border/80",
+                    : undefined,
                 )}
                 disabled={isPending || estimating}
                 aria-invalid={!!fieldError}
                 aria-describedby={
                   fieldError || platformError
-                    ? "generation-input-error"
-                    : undefined
+                    ? "short-source-hint generation-input-error"
+                    : "short-source-hint"
                 }
               />
               {url && (
@@ -425,8 +415,12 @@ export function HeroInput({
                   variant="ghost"
                   aria-label="Clear video URL"
                   disabled={isPending || estimating}
-                  onClick={() => setUrl("")}
-                  className="absolute right-1 top-4"
+                  onClick={() => {
+                    setUrl("");
+                    setFieldError(undefined);
+                    reset();
+                  }}
+                  className="absolute right-1 top-1.5"
                 >
                   Clear
                 </AppButton>
@@ -445,7 +439,8 @@ export function HeroInput({
               {fieldError || platformError}
             </p>
           )}
-          <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border/60 pt-3">
+          <div className="space-y-3 border-t pt-4">
+            <h3 className="text-sm font-medium">Highlight settings</h3>
             <div className="flex min-w-0 flex-wrap items-start gap-2">
               <div className="min-w-0 w-full sm:w-auto">
                 <ModelSelector
@@ -490,7 +485,7 @@ export function HeroInput({
                 )}
               >
                 <SlidersIcon className="h-3.5 w-3.5" />
-                <span>Customize</span>
+                <span>Focus instructions</span>
                 {!isPaid && (
                   <span className="rounded bg-primary/10 px-1 py-px text-[8px] font-bold uppercase tracking-wider text-primary">
                     Pro
@@ -509,30 +504,33 @@ export function HeroInput({
               isLoading={isPending || estimating}
               icon={<ArrowRightIcon className="h-3.5 w-3.5" />}
               iconPosition="right"
-              size="sm"
-              className="w-full sm:w-auto"
+              className="mt-2 min-h-10 w-full sm:w-auto"
             >
-              Review &amp; Generate
+              Review credits
             </AppButton>
           </div>
         </form>
         {balance.data && !balance.data.enabled && (
-          <p role="alert" className="text-sm text-muted-foreground">
+          <p role="alert" className="px-4 pb-4 text-sm text-warning sm:px-6">
             Usage-based billing is not active. New processing is temporarily
             unavailable.
           </p>
         )}
         {balance.error && (
-          <p role="alert" className="text-sm text-destructive">
+          <div
+            role="alert"
+            className="px-4 pb-4 text-sm text-destructive sm:px-6"
+          >
             Credit balance unavailable.{" "}
             <AppButton
               type="button"
-              className="underline"
+              size="sm"
+              variant="ghost"
               onClick={() => void balance.refetch()}
             >
               Try again
             </AppButton>
-          </p>
+          </div>
         )}
       </AppCardRoot>
 

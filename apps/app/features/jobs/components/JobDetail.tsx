@@ -191,7 +191,7 @@ export function JobDetailContent({ jobId }: { jobId: string }) {
           <AppButton
             variant="outline"
             size="sm"
-            onClick={() => router.push("/dashboard")}
+            onClick={() => router.push("/short-clips")}
             className="mt-2"
           >
             Try another video

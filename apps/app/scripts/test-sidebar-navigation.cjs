@@ -129,7 +129,7 @@ const { AppShell, navGroups } = load("components/layout/AppShell.tsx", {
 const items = navGroups.flatMap((group) => group.items);
 
 test("every actual sidebar item uses segment-safe section matching", () => {
-  assert.equal(items.length, 10);
+  assert.equal(items.length, 15);
   for (const item of items) {
     assert.equal(isNavItemActive(item.href, item), !item.disabled, item.label);
     assert.equal(
@@ -153,6 +153,13 @@ for (const pathname of [
   "/my-clips-old",
   "/my-clips-backup",
   "/dashboard",
+  "/short-clips",
+  "/short-clips/job",
+  "/long-clips",
+  "/long-clips/job",
+  "/captions",
+  "/transcription",
+  "/job-history",
   "/billing",
 ]) {
   test(`rendered desktop and mobile sidebar highlights at ${pathname}`, () => {
@@ -160,14 +167,10 @@ for (const pathname of [
     const html = renderToStaticMarkup(React.createElement(AppShell));
     const navs = [...html.matchAll(/<nav\b[^>]*>(.*?)<\/nav>/gs)];
     assert.equal(navs.length, 2);
-    const expectedHref =
-      pathname.startsWith("/my-clips/") || pathname === "/my-clips"
-        ? "/my-clips"
-        : pathname === "/studio" || pathname.startsWith("/studio/")
-          ? "/studio"
-          : ["/dashboard", "/billing"].includes(pathname)
-            ? pathname
-            : undefined;
+    const expectedHref = items.find(
+      ({ href, disabled }) =>
+        !disabled && href === `/${pathname.split("/")[1]}`,
+    )?.href;
     for (const [, nav] of navs) {
       const active = [...nav.matchAll(/<a\b([^>]*)>/g)].filter(([, attrs]) =>
         attrs.includes('aria-current="page"'),
@@ -175,8 +178,8 @@ for (const pathname of [
       assert.equal(active.length, expectedHref ? 1 : 0);
       if (expectedHref) {
         assert.ok(active[0][1].includes(`href="${expectedHref}"`));
-        assert.match(active[0][1], /\bbg-primary\b/);
-        assert.match(active[0][1], /\btext-primary-foreground\b/);
+        assert.match(active[0][1], /\bbg-selected\b/);
+        assert.match(active[0][1], /\btext-primary\b/);
       }
     }
   });

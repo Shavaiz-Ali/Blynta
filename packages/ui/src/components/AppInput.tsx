@@ -89,6 +89,7 @@ const AppInput = React.forwardRef<HTMLInputElement, AppInputProps>(
             id={inputId}
             ref={ref}
             type={inputType}
+            required={required}
             aria-invalid={!!error}
             aria-describedby={
               error ? errorId : helperText ? helperId : undefined

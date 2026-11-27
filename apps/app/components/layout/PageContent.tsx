@@ -15,7 +15,7 @@ export function PageContent({
       className={
         workspace
           ? "h-full min-h-0 min-w-0 w-full"
-          : "w-full min-w-0 max-w-7xl mx-auto px-4 sm:px-8 py-6 lg:py-8 space-y-6"
+          : "w-full min-w-0 max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-7 lg:py-10 space-y-7"
       }
     >
       {toolbar && (

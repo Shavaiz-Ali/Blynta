@@ -29,12 +29,16 @@ export function AppProductHeader({
   onCollapse,
   onMenu,
   sidebarId,
+  mobileNavigationId,
+  mobileNavigationOpen,
   children,
 }: {
   collapsed: boolean;
   onCollapse: () => void;
   onMenu: () => void;
   sidebarId?: string;
+  mobileNavigationId?: string;
+  mobileNavigationOpen?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -46,6 +50,8 @@ export function AppProductHeader({
         onClick={onMenu}
         className="md:hidden h-8 w-8 rounded-lg -ml-1"
         aria-label="Open menu"
+        aria-expanded={mobileNavigationOpen}
+        aria-controls={mobileNavigationOpen ? mobileNavigationId : undefined}
       >
         <Menu className="h-4.5 w-4.5" />
       </AppButton>

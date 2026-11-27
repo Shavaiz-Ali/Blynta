@@ -21,6 +21,7 @@ export function StudioVideoPlayer({
   dockedControls = false,
   fillWorkspace = false,
   showTopBar = true,
+  seekRequest,
   onDownloadTranscript,
   onDownloadSubtitles,
   onDeleteClip,
@@ -34,6 +35,12 @@ export function StudioVideoPlayer({
   const [ratio, setRatio] = React.useState(9 / 16);
   const [fittedWidth, setFittedWidth] = React.useState<number>();
   const player = useVideoPlayback({ containerRef, videoRef });
+  React.useEffect(() => {
+    const video = videoRef.current;
+    if (seekRequest && video && video.readyState >= 1) {
+      video.currentTime = Math.min(seekRequest.seconds, video.duration);
+    }
+  }, [seekRequest]);
   React.useEffect(() => {
     if (!dockedControls || fillWorkspace || player.isFullscreen) return;
     const parent = containerRef.current?.parentElement;
@@ -125,6 +132,8 @@ export function StudioVideoPlayer({
           onLoadedMetadata={(event) => {
             player.videoProps.onLoadedMetadata();
             const video = event.currentTarget;
+            if (seekRequest)
+              video.currentTime = Math.min(seekRequest.seconds, video.duration);
             if (video.videoWidth && video.videoHeight)
               setRatio(video.videoWidth / video.videoHeight);
           }}

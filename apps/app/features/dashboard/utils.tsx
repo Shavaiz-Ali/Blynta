@@ -231,5 +231,5 @@ export function getJobDurationFormatted(
     const maxEnd = Math.max(...job.clips.map((c) => c.endTime || 0));
     if (maxEnd > 0) return formatTimestamp(maxEnd);
   }
-  return "0:45";
+  return "—";
 }

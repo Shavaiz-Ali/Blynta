@@ -36,11 +36,17 @@ import { completedWithIssues } from "../processing-state";
 
 export interface SourceVideoDetailsProps {
   jobId: string;
+  shortTool?: boolean;
 }
 
-export function SourceVideoDetails({ jobId }: SourceVideoDetailsProps) {
+export function SourceVideoDetails({
+  jobId,
+  shortTool,
+}: SourceVideoDetailsProps) {
   const router = useRouter();
   const { data: job, isLoading, error } = useJob(jobId);
+  const libraryHref = shortTool ? "/short-clips" : "/my-clips";
+  const SourceHeading = shortTool ? "h1" : "h2";
 
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
@@ -82,7 +88,7 @@ export function SourceVideoDetails({ jobId }: SourceVideoDetailsProps) {
       await deleteMutation.mutateAsync(jobId);
       toast.success("Video and its generated clips deleted");
       setDeleteOpen(false);
-      router.push("/my-clips");
+      router.push(libraryHref);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to delete video";
       toast.error(msg);
@@ -94,11 +100,11 @@ export function SourceVideoDetails({ jobId }: SourceVideoDetailsProps) {
   const contextualToolbar = (
     <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
       <Link
-        href="/my-clips"
+        href={libraryHref}
         className="hover:text-foreground transition-colors flex items-center gap-1 font-medium shrink-0"
       >
         <ChevronLeftIcon className="h-3.5 w-3.5" />
-        <span>Clips</span>
+        <span>{shortTool ? "Short Clips" : "Clips"}</span>
       </Link>
       <span>/</span>
       <span className="truncate max-w-[200px] sm:max-w-[320px] font-semibold text-foreground">
@@ -130,7 +136,7 @@ export function SourceVideoDetails({ jobId }: SourceVideoDetailsProps) {
           <AppButton
             variant="outline"
             size="sm"
-            onClick={() => router.push("/my-clips")}
+            onClick={() => router.push(libraryHref)}
             className="mt-4"
           >
             Back to Clips Library
@@ -186,15 +192,15 @@ export function SourceVideoDetails({ jobId }: SourceVideoDetailsProps) {
         </div>
       )}
       {/* ── Level 2: Media Detail Header Lockup ── */}
-      <div className="flex flex-col gap-4 pb-7 border-b border-border/60">
+      <div className="flex flex-col gap-4">
         {/* Back Link */}
         <div>
           <Link
-            href="/my-clips"
+            href={libraryHref}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors group"
           >
             <ChevronLeftIcon className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-            <span>Back to Clips</span>
+            <span>{shortTool ? "Back to Short Clips" : "Back to Clips"}</span>
           </Link>
         </div>
 
@@ -218,7 +224,6 @@ export function SourceVideoDetails({ jobId }: SourceVideoDetailsProps) {
                   <FilmIcon className="h-7 w-7 text-primary/60" />
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
               <div className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-black/80 backdrop-blur-xs text-[10px] font-mono font-medium text-white border border-white/10">
                 {duration}
               </div>
@@ -248,7 +253,7 @@ export function SourceVideoDetails({ jobId }: SourceVideoDetailsProps) {
                 ) : isCompleted ? (
                   <Badge
                     variant="secondary"
-                    className="gap-1 bg-primary/10 text-primary border-primary/20 text-[11px] font-semibold"
+                    className="gap-1 bg-muted text-success text-[11px] font-semibold"
                   >
                     <SparklesIcon className="h-3 w-3" />
                     <span>Completed</span>
@@ -270,10 +275,14 @@ export function SourceVideoDetails({ jobId }: SourceVideoDetailsProps) {
                 ) : isEarlyProcessing ? (
                   <Badge
                     variant="outline"
-                    className="gap-1 bg-chart-4/15 text-chart-4 border-chart-4/25 text-[11px] font-semibold"
+                    className="gap-1 bg-selected text-primary text-[11px] font-semibold"
                   >
                     <ClockIcon className="h-3 w-3 animate-spin" />
-                    <span>Processing ({job.progressPercent || 0}%)</span>
+                    <span>
+                      Processing
+                      {typeof job.progressPercent === "number" &&
+                        ` (${job.progressPercent}%)`}
+                    </span>
                   </Badge>
                 ) : (
                   <Badge
@@ -290,9 +299,9 @@ export function SourceVideoDetails({ jobId }: SourceVideoDetailsProps) {
                 </span>
               </div>
 
-              <h2 className="text-lg sm:text-xl font-extrabold text-foreground line-clamp-1 leading-snug max-w-xl">
+              <SourceHeading className="text-lg sm:text-xl font-semibold text-foreground line-clamp-2 leading-snug max-w-xl">
                 {getJobDisplayTitle(job, 90)}
-              </h2>
+              </SourceHeading>
 
               {/* Compact Stat Chips */}
               <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
