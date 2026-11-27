@@ -23,6 +23,7 @@ import { AdminModule } from './admin/admin.module';
 import { StudioModule } from './studio/studio.module';
 import { AiEditorModule } from './ai-editor/ai-editor.module';
 import { AIEditingAgentModule } from './ai-editor/agent/ai-editing-agent.module';
+import { LongClipsModule } from './long-clips/long-clips.module';
 
 const logger = new Logger('MongooseModule');
 
@@ -78,6 +79,7 @@ const logger = new Logger('MongooseModule');
     UsersModule,
     AuthModule,
     JobsModule,
+    LongClipsModule,
     RedisModule,
     SharesModule,
     YouTubeModule,

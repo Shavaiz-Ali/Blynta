@@ -151,6 +151,7 @@ export class TranscriptionService {
     initialPrompt?: string,
     verifiedDuration?: number,
     jobId?: string,
+    options?: { allowEmpty?: boolean },
   ): Promise<TranscriptSegmentDto[]> {
     const startedAt = Date.now();
     try {
@@ -168,14 +169,17 @@ export class TranscriptionService {
             initialPrompt,
             duration,
             jobId,
+            options?.allowEmpty,
           )
         : this.transcribeWithWhisperCpp(
             audioPath,
             onProgress,
             initialPrompt,
             duration,
+            options?.allowEmpty,
           ));
-      assertTranscript(result, duration);
+      if (!options?.allowEmpty || result.length)
+        assertTranscript(result, duration);
       await usageSample('transcription', {
         provider: this.provider,
         model: this.modelName || this.whisperModelPath,
@@ -211,6 +215,7 @@ export class TranscriptionService {
     initialPrompt?: string,
     duration = 0,
     jobId?: string,
+    allowEmpty = false,
   ): Promise<TranscriptSegmentDto[]> {
     this.logger.log(
       `Transcribing ${audioPath} with Groq (model=${this.modelName})`,
@@ -273,6 +278,7 @@ export class TranscriptionService {
             this.logger.warn({ ...event, jobId });
           }
         },
+        allowEmpty,
       );
 
       this.logger.log({
@@ -451,6 +457,7 @@ export class TranscriptionService {
     onProgress?: (percent: number) => void,
     initialPrompt?: string,
     duration = 0,
+    allowEmpty = false,
   ): Promise<TranscriptSegmentDto[]> {
     if (!this.whisperBinaryPath || !this.whisperModelPath) {
       throw new Error(
@@ -510,7 +517,13 @@ export class TranscriptionService {
           reason: 'missing_or_malformed_provider_output',
         });
       }
-      return normalizeTranscriptResponse('whisper-cpp', parsed, duration);
+      return normalizeTranscriptResponse(
+        'whisper-cpp',
+        parsed,
+        duration,
+        undefined,
+        allowEmpty,
+      );
     } finally {
       await fs.promises.unlink(`${outputBase}.json`).catch(() => undefined);
     }

@@ -109,6 +109,7 @@ export function normalizeTranscriptResponse(
   value: unknown,
   duration: number,
   diagnostic?: (event: Record<string, unknown>) => void,
+  allowEmpty = false,
 ): TranscriptSegmentDto[] {
   if (!Number.isFinite(duration) || duration <= 0)
     throw new TranscriptValidationError({ reason: 'invalid_media_duration' });
@@ -119,6 +120,14 @@ export function normalizeTranscriptResponse(
       : (response.transcription ?? response.segments);
   if (raw !== undefined && !Array.isArray(raw))
     throw new TranscriptValidationError({ reason: 'segments_not_array' });
+  if (
+    allowEmpty &&
+    Array.isArray(raw) &&
+    !raw.length &&
+    (provider === 'whisper-cpp' ||
+      (typeof response.text === 'string' && !text(response.text)))
+  )
+    return [];
   if (
     (!raw || !(raw as unknown[]).length) &&
     provider === 'groq' &&

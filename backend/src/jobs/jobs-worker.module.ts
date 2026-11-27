@@ -36,12 +36,18 @@ import { StudioModule } from '../studio/studio.module';
 import { StudioProcessor } from '../studio/studio.processor';
 import { AiEditorModule } from '../ai-editor/ai-editor.module';
 import { EditRenderProcessor } from '../ai-editor/edit-render.processor';
+import {
+  LongClipsAnalysisWorkerModule,
+  LongClipsCoreModule,
+  LongClipsExportWorkerModule,
+} from '../long-clips/long-clips.module';
 
 const logger = new Logger('JobsWorkerMongoose');
 
 @Module({
   imports: [
     BatchRenderModule,
+    LongClipsCoreModule,
     CreditsModule,
     AIRegistryModule,
     ConfigModule.forRoot({
@@ -110,6 +116,12 @@ export class JobsWorkerModule {
         role === 'render' || role === 'editing'
           ? MediaRenderModule
           : MediaModule,
+        ...(role === 'all' || role === 'pipeline'
+          ? [LongClipsAnalysisWorkerModule]
+          : []),
+        ...(role === 'all' || role === 'render'
+          ? [LongClipsExportWorkerModule]
+          : []),
       ],
       providers: [
         ...(role === 'all' || role === 'pipeline' ? [JobsProcessor] : []),

@@ -4,7 +4,13 @@ const { createRequire } = require('node:module');
 
 function checkContractInstall(backendRoot = path.resolve(__dirname, '..')) {
   const expected = path.join(backendRoot, 'vendor/blynta-types');
-  for (const file of ['contracts.js', 'contracts.d.ts']) {
+  const artifacts = [
+    'contracts.js',
+    'contracts.d.ts',
+    'long-clips.js',
+    'long-clips.d.ts',
+  ];
+  for (const file of artifacts) {
     if (!fs.existsSync(path.join(expected, file))) {
       throw new Error(
         'Backend contract artifacts are missing. Pull the complete commit and include backend/vendor/blynta-types in the deployment.',
@@ -21,12 +27,14 @@ function checkContractInstall(backendRoot = path.resolve(__dirname, '..')) {
       'The backend dependency @blynta/types/contracts is missing or unusable. Run npm ci inside backend and verify that it succeeds before building.',
     );
   }
-  for (const file of ['contracts.js', 'contracts.d.ts']) {
+  for (const file of artifacts) {
     const installedFile = path.join(installed, file);
     if (
       !fs.existsSync(installedFile) ||
       fs.readFileSync(installedFile, 'utf8').replace(/\r\n/g, '\n') !==
-        fs.readFileSync(path.join(expected, file), 'utf8').replace(/\r\n/g, '\n')
+        fs
+          .readFileSync(path.join(expected, file), 'utf8')
+          .replace(/\r\n/g, '\n')
     ) {
       throw new Error(
         'The installed backend contracts are stale or incomplete. Run npm ci inside backend before building.',

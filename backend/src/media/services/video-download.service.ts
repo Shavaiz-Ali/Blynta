@@ -44,6 +44,7 @@ export class VideoDownloadService {
     maxDurationSeconds?: number,
     requirePublicAccess = false,
     deferAudioExtraction = false,
+    options?: { cookieFreeMp4?: boolean },
   ): Promise<{
     videoPath: string;
     audioPath: string;
@@ -58,7 +59,10 @@ export class VideoDownloadService {
     const maxHeight = Number.parseInt(resolution, 10);
 
     if (maxDurationSeconds || requirePublicAccess) {
-      const preliminary = await this.fetchVideoMetadata(sourceUrl);
+      const preliminary = await this.fetchVideoMetadata(
+        sourceUrl,
+        !options?.cookieFreeMp4,
+      );
       if (
         requirePublicAccess &&
         !['public', 'unlisted'].includes(preliminary.availability || '')
@@ -87,14 +91,20 @@ export class VideoDownloadService {
       '--js-runtimes',
       'deno',
       '-f',
-      `bestvideo[height<=${maxHeight}]+bestaudio/best[height<=${maxHeight}]`,
+      options?.cookieFreeMp4
+        ? `bestvideo[height<=${maxHeight}][vcodec^=avc1]+bestaudio[acodec^=mp4a]/best[height<=${maxHeight}][vcodec^=avc1][acodec^=mp4a]/bestvideo[height<=${maxHeight}]+bestaudio/best[height<=${maxHeight}]`
+        : `bestvideo[height<=${maxHeight}]+bestaudio/best[height<=${maxHeight}]`,
       '--merge-output-format',
       'mp4',
       '--progress-template',
       'download:PROGRESS %(progress._percent_str)s',
     ];
 
-    const cookiesPath = this.configService.get<string>('YOUTUBE_COOKIES_PATH');
+    if (options?.cookieFreeMp4)
+      ytDlpArgs.unshift('--ignore-config', '--remux-video', 'mp4');
+    const cookiesPath = options?.cookieFreeMp4
+      ? undefined
+      : this.configService.get<string>('YOUTUBE_COOKIES_PATH');
     if (cookiesPath && fs.existsSync(cookiesPath)) {
       this.logger.log(`Using YouTube cookies from ${cookiesPath}`);
       ytDlpArgs.push('--cookies', cookiesPath);
@@ -107,7 +117,7 @@ export class VideoDownloadService {
     ytDlpArgs.push('-o', videoPath, sourceUrl);
 
     this.logger.log(
-      `Downloading video (${resolution}) from ${sourceUrl} to ${videoPath}`,
+      `Downloading video (${resolution}) from ${options?.cookieFreeMp4 ? new URL(sourceUrl).hostname : sourceUrl} to ${videoPath}`,
     );
 
     try {
@@ -140,7 +150,10 @@ export class VideoDownloadService {
     this.logger.log(`Extracting audio to ${audioPath}`);
     if (!deferAudioExtraction) await this.extractAudio(videoPath, audioPath);
 
-    const metadata = await this.fetchVideoMetadata(sourceUrl);
+    const metadata = await this.fetchVideoMetadata(
+      sourceUrl,
+      !options?.cookieFreeMp4,
+    );
 
     return {
       videoPath,
@@ -152,12 +165,27 @@ export class VideoDownloadService {
     };
   }
 
-  async extractAudio(videoPath: string, audioPath: string): Promise<void> {
+  async extractAudio(
+    videoPath: string,
+    audioPath: string,
+    range?: { startTime: number; duration: number },
+  ): Promise<void> {
     await runCommandWithProgress(
       'ffmpeg',
       [
+        ...(range ? ['-ss', String(range.startTime)] : []),
         '-i',
         videoPath,
+        ...(range
+          ? [
+              '-t',
+              String(range.duration),
+              '-map',
+              '0:a:0',
+              '-af',
+              'aresample=async=1000:first_pts=0',
+            ]
+          : []),
         '-ar',
         '16000',
         '-ac',

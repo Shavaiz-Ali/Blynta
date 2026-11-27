@@ -297,6 +297,7 @@ export class CreditsService implements OnModuleInit {
       pricing?: PricingSnapshot;
       kind?: CreditOperation['kind'];
     },
+    persist?: (session: ClientSession) => Promise<void>,
   ) {
     this.amount(input.amount);
     return this.transaction(async (session) => {
@@ -337,6 +338,7 @@ export class CreditsService implements OnModuleInit {
         `reserve:${input.operationId}:0`,
         'Credits held for processing',
       );
+      await persist?.(session);
       return op;
     });
   }
@@ -388,9 +390,10 @@ export class CreditsService implements OnModuleInit {
       executionToken?: string;
       missingResult?: boolean;
     },
+    existingSession?: ClientSession,
   ) {
     this.amount(cumulativeCharge);
-    return this.transaction(async (session) => {
+    const settle = async (session: ClientSession) => {
       const op = await this.operations
         .findOne({ operationId })
         .session(session);
@@ -403,7 +406,11 @@ export class CreditsService implements OnModuleInit {
           (fence.missingResult && op.result !== undefined))
       )
         return op;
-      if (op.product === 'ai-clips') {
+      if (
+        op.product === 'ai-clips' &&
+        op.kind !== 'long-clip-analysis' &&
+        op.kind !== 'long-clip-export'
+      ) {
         const job = await this.connection
           .collection('jobs')
           .findOne({ _id: new Types.ObjectId(op.relatedId) }, { session });
@@ -451,7 +458,8 @@ export class CreditsService implements OnModuleInit {
       op.status = 'settled';
       await op.save({ session });
       return op;
-    });
+    };
+    return existingSession ? settle(existingSession) : this.transaction(settle);
   }
   async adjust(
     userId: string,

@@ -8,6 +8,8 @@ import { TranscriptSegmentDto } from './transcription.service';
 import { CaptionStyleConfig } from '../style-presets';
 import { ProcessRegistryService } from '../../common/services/process-registry.service';
 
+type CaptionCanvas = { width: number; height: number };
+
 @Injectable()
 export class CaptionBurningService {
   private readonly logger = new Logger(CaptionBurningService.name);
@@ -21,10 +23,11 @@ export class CaptionBurningService {
     captionStyle?: CaptionStyleConfig,
     durationSeconds = 0,
     onProgress?: (progress: FfmpegProgress) => void,
+    canvas?: CaptionCanvas,
   ): Promise<string> {
     const defaultStyle: CaptionStyleConfig = {
       fontFamily: 'Montserrat',
-      fontSize: 64,
+      fontSize: canvas ? 38 : 64,
       primaryColor: '&H00FFFFFF',
       outlineColor: '&H00000000',
       position: 'bottom',
@@ -37,7 +40,7 @@ export class CaptionBurningService {
       path.dirname(outputVideoPath),
       `${path.basename(outputVideoPath, path.extname(outputVideoPath))}.ass`,
     );
-    const assContent = this.buildAss(segments, style);
+    const assContent = this.buildAss(segments, style, canvas);
     await fs.promises.writeFile(assPath, assContent, 'utf-8');
 
     this.logger.log(`Burning captions into ${outputVideoPath}`);
@@ -47,6 +50,7 @@ export class CaptionBurningService {
       outputVideoPath,
       durationSeconds,
       onProgress,
+      canvas,
     );
     return outputVideoPath;
   }
@@ -120,21 +124,31 @@ export class CaptionBurningService {
     }
   }
 
-  private buildAssHeader(style: CaptionStyleConfig): string {
+  private buildAssHeader(
+    style: CaptionStyleConfig,
+    canvas?: CaptionCanvas,
+  ): string {
     const alignment =
       style.position === 'top' ? 8 : style.position === 'center' ? 5 : 2;
+    const height = canvas?.height ?? 1920;
+    const width = canvas?.width ?? 1080;
     const marginV =
-      style.position === 'bottom' ? 120 : style.position === 'top' ? 80 : 0;
+      style.position === 'bottom'
+        ? Math.round(height / 16)
+        : style.position === 'top'
+          ? Math.round(height / 24)
+          : 0;
+    const marginH = canvas ? Math.round(width * 0.07) : 80;
     return `[Script Info]
 ScriptType: v4.00+
-PlayResX: 1080
-PlayResY: 1920
+PlayResX: ${width}
+PlayResY: ${height}
 WrapStyle: 0
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,${style.fontFamily.replace(/[,\r\n]/g, '')},${style.fontSize},${style.primaryColor},${style.primaryColor},${style.outlineColor},&H80000000,-1,0,0,0,100,100,0,0,1,4,0,${alignment},80,80,${marginV},1
+Style: Default,${style.fontFamily.replace(/[,\r\n]/g, '')},${style.fontSize},${style.primaryColor},${style.primaryColor},${style.outlineColor},&H80000000,-1,0,0,0,100,100,0,0,1,4,0,${alignment},${marginH},${marginH},${marginV},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -144,8 +158,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   private buildAss(
     segments: TranscriptSegmentDto[],
     style: CaptionStyleConfig,
+    canvas?: CaptionCanvas,
   ): string {
-    const header = this.buildAssHeader(style);
+    const header = this.buildAssHeader(style, canvas);
     const events = segments
       .map((seg) => {
         const start = this.formatAssTime(seg.startTime);
@@ -184,6 +199,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     outputPath: string,
     durationSeconds: number,
     onProgress?: (progress: FfmpegProgress) => void,
+    canvas?: CaptionCanvas,
   ): Promise<void> {
     const escapedAssPath = assPath
       .replace(/\\/g, '/')
@@ -202,6 +218,18 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         videoPath,
         '-vf',
         `subtitles='${escapedAssPath}':charenc=UTF-8${escapedFontsDir ? `:fontsdir='${escapedFontsDir}'` : ''}`,
+        ...(canvas
+          ? [
+              '-c:v',
+              'libx264',
+              '-preset',
+              'fast',
+              '-crf',
+              '23',
+              '-movflags',
+              '+faststart',
+            ]
+          : []),
         '-c:a',
         'copy',
         '-progress',

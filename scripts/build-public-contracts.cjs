@@ -36,7 +36,7 @@ fs.writeFileSync(
 // packages/types/src/contracts.ts remains the only editable contract source.
 const backendPackage = path.join(root, "backend/vendor/blynta-types");
 fs.mkdirSync(backendPackage, { recursive: true });
-for (const file of ["contracts.js", "contracts.d.ts"])
+for (const file of ["contracts.js", "contracts.d.ts", "long-clips.js", "long-clips.d.ts"])
   fs.copyFileSync(path.join(outDir, file), path.join(backendPackage, file));
 fs.writeFileSync(
   path.join(backendPackage, "package.json"),

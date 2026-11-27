@@ -14,6 +14,7 @@ export interface MediaMetadata {
   sampleRate?: number;
   hasVideo: boolean;
   hasAudio: boolean;
+  displayAspectRatio?: number;
 }
 
 interface ProbeStream {
@@ -24,6 +25,9 @@ interface ProbeStream {
   avg_frame_rate?: string;
   r_frame_rate?: string;
   sample_rate?: string;
+  sample_aspect_ratio?: string;
+  side_data_list?: { rotation?: number }[];
+  tags?: { rotate?: string };
   disposition?: { attached_pic?: number };
 }
 
@@ -44,6 +48,24 @@ export function normalizeMediaMetadata(raw: {
     const [n, d = '1'] = value.split('/');
     return positive(Number(n) / Number(d));
   };
+  const [sarWidth, sarHeight] = (video?.sample_aspect_ratio ?? '1:1').split(
+    ':',
+  );
+  const sampleAspect = positive(Number(sarWidth) / Number(sarHeight)) ?? 1;
+  const width = positive(video?.width);
+  const height = positive(video?.height);
+  const rotation = Number(
+    video?.side_data_list?.find((entry) => entry.rotation !== undefined)
+      ?.rotation ??
+      video?.tags?.rotate ??
+      0,
+  );
+  const displayAspectRatio =
+    width && height
+      ? Math.abs(rotation % 180) === 90
+        ? height / (width * sampleAspect)
+        : (width * sampleAspect) / height
+      : undefined;
   return {
     durationSeconds: positive(raw.format?.duration) ?? 0,
     width: positive(video?.width),
@@ -56,7 +78,17 @@ export function normalizeMediaMetadata(raw: {
     sampleRate: positive(audio?.sample_rate),
     hasVideo: !!video,
     hasAudio: !!audio,
+    ...(video?.sample_aspect_ratio || rotation ? { displayAspectRatio } : {}),
   };
+}
+
+export function mediaDisplayAspect(metadata: MediaMetadata) {
+  return (
+    metadata.displayAspectRatio ??
+    (metadata.width && metadata.height
+      ? metadata.width / metadata.height
+      : undefined)
+  );
 }
 
 @Injectable()

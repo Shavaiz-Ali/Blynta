@@ -83,7 +83,7 @@ export class PipelineCacheService {
 
   async getOrCreate<T>(params: {
     key: string;
-    kind: 'transcript' | 'highlights';
+    kind: 'transcript' | 'highlights' | 'long-clip-selection';
     sourceVersion: string;
     jobId: string;
     metadata?: Record<string, string>;

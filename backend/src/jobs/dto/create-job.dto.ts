@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
 import { SourcePlatform } from '../schemas/job.schema';
 import { STYLE_PRESETS } from '../../media/style-presets';
+import { supportedSourceUrl } from '../../media/source-url';
 
 const CreateJobSchema = z.object({
   sourceUrl: z.string().url(),
@@ -31,27 +32,7 @@ export class CreateJobDto extends createZodDto(CreateJobSchema) {}
 
 const PreflightJobSchema = z
   .object({
-    sourceUrl: z
-      .string()
-      .url()
-      .max(2048)
-      .refine((value) => {
-        const url = new URL(value);
-        return (
-          url.protocol === 'https:' &&
-          !url.username &&
-          !url.password &&
-          [
-            'youtube.com',
-            'www.youtube.com',
-            'm.youtube.com',
-            'youtu.be',
-            'vimeo.com',
-            'www.vimeo.com',
-            'player.vimeo.com',
-          ].includes(url.hostname)
-        );
-      }, 'Use a supported YouTube or Vimeo HTTPS video link'),
+    sourceUrl: supportedSourceUrl,
     maxOutputSeconds: z.number().positive().max(3600).optional(),
     reviewJobId: z
       .string()

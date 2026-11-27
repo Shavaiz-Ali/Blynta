@@ -29,7 +29,13 @@ export interface CreditEntry {
 }
 export interface CreditOperation {
   deliveredOutputs?: { id: string; seconds: number }[];
-  kind?: 'clips' | 'studio-export' | 'studio-ai' | 'studio-transcription';
+  kind?:
+    | 'clips'
+    | 'studio-export'
+    | 'studio-ai'
+    | 'studio-transcription'
+    | 'long-clip-analysis'
+    | 'long-clip-export';
   result?: unknown;
   executionStartedAt?: Date;
   executionToken?: string;
@@ -150,7 +156,14 @@ export const CreditOperationSchema = new Schema<CreditOperation>(
     deliveredOutputs: { type: [{ id: String, seconds: Number }], default: [] },
     kind: {
       type: String,
-      enum: ['clips', 'studio-export', 'studio-ai', 'studio-transcription'],
+      enum: [
+        'clips',
+        'studio-export',
+        'studio-ai',
+        'studio-transcription',
+        'long-clip-analysis',
+        'long-clip-export',
+      ],
     },
     result: Schema.Types.Mixed,
     executionStartedAt: Date,

@@ -8,6 +8,10 @@ import { RenderProcessor } from './jobs/render.processor';
 import { StudioProcessor } from './studio/studio.processor';
 import { EditRenderProcessor } from './ai-editor/edit-render.processor';
 import { Worker } from 'bullmq';
+import {
+  LongClipAnalysisProcessor,
+  LongClipExportProcessor,
+} from './long-clips/long-clips.processor';
 
 async function bootstrapWorker() {
   const logger = new Logger('WorkerBootstrap');
@@ -26,6 +30,8 @@ async function bootstrapWorker() {
     RenderProcessor,
     StudioProcessor,
     EditRenderProcessor,
+    LongClipAnalysisProcessor,
+    LongClipExportProcessor,
   ]) {
     try {
       workers.push(app.get(processor).worker);

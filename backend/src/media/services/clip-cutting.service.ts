@@ -34,44 +34,75 @@ export class ClipCuttingService {
     this.logger.log(
       `Cutting clip: ${/^https?:/.test(sourceVideoPath) ? 'private R2 source' : sourceVideoPath} [${startTime}s - ${endTime}s] -> ${outputPath}${cropX !== undefined ? ` cropX=${cropX}` : ''}`,
     );
-    await this.cutAndCropWithFfmpeg(
+    // Crop the Shorts window to the supplied left-edge offset or center it.
+    const cropFilter =
+      cropX !== undefined
+        ? `crop=ih*9/16:ih:${cropX}:0,scale=1080:1920:flags=lanczos`
+        : 'crop=ih*9/16:ih,scale=1080:1920:flags=lanczos';
+    await this.cutWithFfmpeg(
       sourceVideoPath,
       startTime,
       duration,
       outputPath,
       onProgress,
-      cropX,
+      cropFilter,
     );
     return outputPath;
   }
 
-  private async cutAndCropWithFfmpeg(
+  async cutSourceRange(
+    sourceVideoPath: string,
+    startTime: number,
+    endTime: number,
+    outputPath: string,
+  ): Promise<void> {
+    const duration = endTime - startTime;
+    if (!Number.isFinite(duration) || startTime < 0 || duration <= 0)
+      throw new Error('Invalid source clip range');
+    await this.cutWithFfmpeg(
+      sourceVideoPath,
+      startTime,
+      duration,
+      outputPath,
+      undefined,
+      'scale=ceil(iw/2)*2:ceil(ih/2)*2',
+      ['-map', '0:V:0', '-map', '0:a:0', '-pix_fmt', 'yuv420p'],
+    );
+  }
+
+  private async cutWithFfmpeg(
     sourceVideoPath: string,
     startTime: number,
     duration: number,
     outputPath: string,
-    onProgress?: (progress: FfmpegProgress) => void,
-    cropX?: number | string,
+    onProgress: ((progress: FfmpegProgress) => void) | undefined,
+    videoFilter: string,
+    sourceOptions: string[] = [],
   ): Promise<void> {
-    // When cropX is provided, use it as the explicit left-edge offset for the
-    // 9:16 crop window. Otherwise fall back to the original center-crop
-    // expression `crop=ih*9/16:ih` (implicit x=(iw-ow)/2 centering by FFmpeg).
-    const cropFilter =
-      cropX !== undefined
-        ? `crop=ih*9/16:ih:${cropX}:0,scale=1080:1920:flags=lanczos`
-        : 'crop=ih*9/16:ih,scale=1080:1920:flags=lanczos';
-
     await runCommandWithProgress(
       'ffmpeg',
       [
+        ...(sourceOptions.length
+          ? [
+              '-protocol_whitelist',
+              'file,pipe',
+              '-f',
+              'mov',
+              '-enable_drefs',
+              '0',
+              '-use_absolute_path',
+              '0',
+            ]
+          : []),
         '-ss',
         String(startTime),
         '-i',
         sourceVideoPath,
         '-t',
         String(duration),
+        ...sourceOptions,
         '-vf',
-        cropFilter,
+        videoFilter,
         '-c:v',
         'libx264',
         '-preset',

@@ -11,6 +11,7 @@ export type {
 export { CREDIT_PRODUCT, CREDIT_TRANSACTION_TYPE } from "./billing";
 export * from "./plans";
 export * from "./identity";
+export * from "./long-clips";
 export type ProductId = "blynta-main" | "blynta-studio" | "blynta-admin";
 export interface AuthUser {
   id: string;

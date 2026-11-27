@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { AIRegistryModule } from '../ai-registry/ai-registry.module';
 import { MediaRenderModule } from './media-render.module';
 import { MongooseModule } from '@nestjs/mongoose';
-import { VideoDownloadService } from './services/video-download.service';
+import { MediaSourceModule } from './media-source.module';
 import { TranscriptionService } from './services/transcription.service';
 import { HighlightDetectionService } from './services/highlight-detection.service';
 import { SourceVideoService } from './services/source-video.service';
@@ -20,6 +20,7 @@ import {
 @Module({
   imports: [
     MediaRenderModule,
+    MediaSourceModule,
     AIRegistryModule,
     RedisModule,
     MongooseModule.forFeature([
@@ -28,7 +29,6 @@ import {
     ]),
   ],
   providers: [
-    VideoDownloadService,
     TranscriptionService,
     HighlightDetectionService,
     SourceVideoService,
@@ -36,7 +36,7 @@ import {
   ],
   exports: [
     MediaRenderModule,
-    VideoDownloadService,
+    MediaSourceModule,
     TranscriptionService,
     HighlightDetectionService,
     SourceVideoService,

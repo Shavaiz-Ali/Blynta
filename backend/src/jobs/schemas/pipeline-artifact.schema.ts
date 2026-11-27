@@ -7,7 +7,11 @@ export type PipelineArtifactDocument = HydratedDocument<PipelineArtifact>;
 @Schema({ timestamps: true })
 export class PipelineArtifact {
   @Prop({ required: true, immutable: true }) key: string;
-  @Prop({ required: true, enum: ['transcript', 'highlights'], immutable: true })
+  @Prop({
+    required: true,
+    enum: ['transcript', 'highlights', 'long-clip-selection'],
+    immutable: true,
+  })
   kind: string;
   @Prop({ required: true, immutable: true }) sourceVersion: string;
   @Prop({ required: true, immutable: true }) payloadHash: string;

@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/mongoose';
 import { InjectQueue } from '@nestjs/bullmq';
@@ -11,6 +11,7 @@ import { JobStatus } from './schemas/job.schema';
 import { StudioRender, StudioAsset } from '../studio/studio.schemas';
 import { studioPrice } from '../billing/credit-pricing';
 import { User, UserDocument } from '../users/schemas/user.schema';
+import { LongClipsService } from '../long-clips/long-clips.service';
 
 /** Reconcile based on durable job state and queue locks, never elapsed time alone. */
 @Injectable()
@@ -24,6 +25,7 @@ export class CreditsRecoveryService {
     @InjectModel('StudioRender') private renders: Model<StudioRender>,
     @InjectQueue(LEGACY_STUDIO_QUEUE) private studioQueue: Queue,
     @InjectModel(User.name) private users: Model<UserDocument>,
+    @Optional() private longClips?: LongClipsService,
   ) {}
   @Cron(CronExpression.EVERY_MINUTE)
   async recover() {
@@ -46,7 +48,9 @@ export class CreditsRecoveryService {
       : undefined;
     for (const op of operations) {
       try {
-        if (op.product === 'ai-clips') {
+        if (op.kind === 'long-clip-analysis' || op.kind === 'long-clip-export') {
+          await this.longClips?.reconcile(op.relatedId);
+        } else if (op.product === 'ai-clips') {
           await this.jobs.recoverExecutionLeases(op.relatedId);
           const job = await this.jobs.findJob(op.relatedId);
           if (!job) {
