@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Node CommonJS component harness. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -129,7 +130,7 @@ const { AppShell, navGroups } = load("components/layout/AppShell.tsx", {
 const items = navGroups.flatMap((group) => group.items);
 
 test("every actual sidebar item uses segment-safe section matching", () => {
-  assert.equal(items.length, 15);
+  assert.equal(items.length, 14);
   for (const item of items) {
     assert.equal(isNavItemActive(item.href, item), !item.disabled, item.label);
     assert.equal(

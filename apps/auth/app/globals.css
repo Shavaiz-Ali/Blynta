@@ -1,3 +1,18 @@
 @import "tailwindcss";
 @import "@blynta/ui/styles/theme";
+@import "@blynta/ui/styles/production";
 @source "../../../packages/ui/src";
+
+.identity-form [data-slot="input"],
+.identity-form [data-slot="button"][type="submit"] {
+  min-height: 2.75rem;
+  box-shadow: none;
+}
+
+.identity-form [data-slot="input"]::placeholder {
+  color: var(--muted-foreground);
+}
+
+.identity-form [data-slot="label"] {
+  font-size: 0.8125rem;
+}

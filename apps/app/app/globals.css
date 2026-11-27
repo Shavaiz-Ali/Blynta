@@ -1,79 +1,10 @@
 @layer ui-sdk;
 @import "tailwindcss";
 @import "@blynta/ui/styles/theme";
+@import "@blynta/ui/styles/production";
 @source "../../../packages/ui/src";
 
-:root {
-  color-scheme: light;
-  --background: #f7f6f2;
-  --card: #ffffff;
-  --foreground: #17212b;
-  --muted: #efeee9;
-  --muted-foreground: #515d6b;
-  --border: #d8dee6;
-  --input: #697585;
-  --primary: #214cc6;
-  --primary-foreground: #ffffff;
-  --selected: #e8eeff;
-  --success: #16634a;
-  --warning: #805116;
-  --destructive: #a12234;
-}
-
-:root.dark {
-  color-scheme: dark;
-  --background: #10151d;
-  --card: #181f2a;
-  --foreground: #f1f4f8;
-  --muted: #222c3a;
-  --muted-foreground: #abb7c7;
-  --border: #344052;
-  --input: #6e7d93;
-  --primary: #9db5ff;
-  --primary-foreground: #10151d;
-  --selected: #202e49;
-  --success: #81dbb3;
-  --warning: #f0c47e;
-  --destructive: #ff9ba6;
-  --destructive-foreground: #10151d;
-}
-
-:root,
-:root.dark {
-  --popover: var(--card);
-  --card-foreground: var(--foreground);
-  --popover-foreground: var(--foreground);
-  --secondary: var(--muted);
-  --secondary-foreground: var(--foreground);
-  --accent: var(--selected);
-  --accent-foreground: var(--foreground);
-  --ring: var(--primary);
-  --sidebar: var(--card);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--muted);
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
-  --radius: 0.625rem;
-  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.07);
-  --shadow-sm: 0 2px 6px rgb(0 0 0 / 0.09);
-}
-
-@layer base {
-  body {
-    font-family: var(--font-sans);
-  }
-}
-
-:where(a, button, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
-}
-
-@media (forced-colors: active) {
-  [aria-current="page"] {
-    text-decoration: underline;
-  }
+.production-shell > div > header {
+  background: var(--card);
+  backdrop-filter: none;
 }

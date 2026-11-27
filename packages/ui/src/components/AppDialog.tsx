@@ -25,7 +25,7 @@ export interface AppDialogProps {
   bodyClassName?: string;
   footerClassName?: string;
   descriptionClassName?: string;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl" | "2xl";
   /** When false, clicking outside or pressing Escape will NOT close the dialog. Defaults to true. */
   dismissible?: boolean;
   finalFocus?: React.ComponentProps<typeof DialogContent>["finalFocus"];
@@ -35,6 +35,8 @@ const sizeMap = {
   sm: "sm:max-w-sm",
   md: "sm:max-w-md",
   lg: "sm:max-w-lg",
+  xl: "sm:max-w-xl",
+  "2xl": "sm:max-w-2xl",
 };
 
 function AppDialog({

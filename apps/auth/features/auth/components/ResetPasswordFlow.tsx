@@ -46,7 +46,7 @@ function ResetLinkStatus({
 }) {
   return (
     <ResetCard>
-      <div className="space-y-6 text-center">
+      <div className="space-y-4">
         <div className="space-y-2">
           <h1 className="text-balance text-2xl font-bold tracking-tight text-foreground">
             {title}
@@ -72,7 +72,7 @@ function Heading({
 }) {
   return (
     <div className="mb-6 space-y-3">
-      <div className="mb-5 flex size-12 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
+      <div className="mb-5 flex size-12 items-center justify-center rounded-md border bg-muted text-foreground">
         {icon}
       </div>
       <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
@@ -92,7 +92,7 @@ export function ResetPasswordLoading() {
       <AppSpinner
         size="sm"
         label="Verifying reset link"
-        className="mx-auto text-muted-foreground motion-reduce:animate-none"
+        className="text-muted-foreground motion-reduce:animate-none"
       />
     </ResetLinkStatus>
   );

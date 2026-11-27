@@ -7,8 +7,6 @@ import { useYouTubeStatus, useDisconnectYouTube } from "../queries";
 import { toast } from "sonner";
 
 import { ConnectedYouTubeCard } from "./ConnectedYouTubeCard";
-import { UpcomingPlatformsSection } from "./UpcomingPlatformsCard";
-import { SocialAccountsSecurityCard } from "./SocialAccountsSecurityCard";
 import { DisconnectYouTubeDialog } from "./DisconnectYouTubeDialog";
 
 export function SocialAccountsPage() {
@@ -31,30 +29,19 @@ export function SocialAccountsPage() {
         {/* ── Page Header ── */}
         <div className="space-y-1">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            Social Accounts
+            Connected accounts
           </h1>
           <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
-            Connect your social platforms to publish your Blynta clips directly
-            from one place.
+            Manage the YouTube channel Blynta uses for publishing.
           </p>
         </div>
 
         {/* ── Section: Connected Accounts / Available Channel Hero ── */}
         <div className="space-y-2.5 w-full">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Connected Accounts
-          </h2>
-
           <ConnectedYouTubeCard
             onOpenDisconnect={() => setDisconnectModalOpen(true)}
           />
         </div>
-
-        {/* ── Section: More Platforms ── */}
-        <UpcomingPlatformsSection />
-
-        {/* ── Section: Privacy & Security (Trust Card) ── */}
-        <SocialAccountsSecurityCard />
       </div>
 
       {/* ── Disconnect Confirmation Dialog ── */}

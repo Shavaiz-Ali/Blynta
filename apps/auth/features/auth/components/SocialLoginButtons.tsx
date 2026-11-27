@@ -63,7 +63,7 @@ function SocialLoginButtons({
   }
 
   const effectiveProviders = controlledProviders ??
-    fetchedProviders ?? ["google", "facebook"];
+    fetchedProviders ?? ["local"];
   const showFacebook = effectiveProviders.includes("facebook");
   const showGoogle = effectiveProviders.includes("google");
 
@@ -71,7 +71,12 @@ function SocialLoginButtons({
   if (!showFacebook && !showGoogle) return null;
 
   return (
-    <div className={className ? className : "grid grid-cols-2 gap-3"}>
+    <div
+      className={
+        className ??
+        (showFacebook && showGoogle ? "grid grid-cols-2 gap-3" : "grid")
+      }
+    >
       {showFacebook && (
         <AppButton
           variant="social"

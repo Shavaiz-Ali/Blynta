@@ -35,12 +35,6 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
   const logoutMode =
     searchParams.get("mode") === "product-logout" &&
     (source === "main" || source === "studio");
-  const loginUrl = logoutMode
-    ? `/login?mode=product-logout&from=${source}`
-    : "/login" +
-      (searchParams.get("transaction")
-        ? "?transaction=" + encodeURIComponent(searchParams.get("transaction")!)
-        : "");
   const transaction = searchParams.get("transaction");
   const continuation =
     transaction && /^[A-Za-z0-9_-]{43}$/.test(transaction)
@@ -52,6 +46,9 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
           ? "&client=" + searchParams.get("client")
           : "")
       : "";
+  const loginUrl = logoutMode
+    ? `/login?mode=product-logout&from=${source}`
+    : "/login" + continuation;
   const redirectTo = logoutMode ? loginUrl : "/continue" + continuation;
 
   const { data: fetchedProviders, isLoading: providersLoading } =
@@ -161,8 +158,7 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
     resendOtpMutation.mutate(currentEmail);
   }
 
-  const activeProviders = fetchedProviders ??
-    enabledProviders ?? ["google", "facebook"];
+  const activeProviders = fetchedProviders ?? enabledProviders ?? ["local"];
   const showSocialSection =
     providersLoading ||
     activeProviders.includes("google") ||
@@ -176,7 +172,7 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
             Create an account
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Enter your email below to create your account
+            Set up your Blynta workspace.
           </p>
         </>
       }
@@ -192,27 +188,23 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
         </p>
       }
     >
-      {showSocialSection && (
-        <SocialLoginButtons
-          onFacebookClick={() => handleSocial("facebook")}
-          onGoogleClick={() => handleSocial("google")}
-          facebookLoading={socialLoading === "facebook"}
-          googleLoading={socialLoading === "google"}
-          initialProviders={enabledProviders}
-          isLoading={providersLoading && !enabledProviders}
-        />
-      )}
-
-      {showSocialSection && (
-        <div className="my-5">
-          <AuthDivider />
-        </div>
-      )}
-
       <SignupForm
         onSubmit={handleSubmit}
         isSubmitting={signupMutation.isPending}
       />
+      {showSocialSection && (
+        <div className="space-y-4">
+          <AuthDivider />
+          <SocialLoginButtons
+            onFacebookClick={() => handleSocial("facebook")}
+            onGoogleClick={() => handleSocial("google")}
+            facebookLoading={socialLoading === "facebook"}
+            googleLoading={socialLoading === "google"}
+            initialProviders={enabledProviders}
+            isLoading={providersLoading && !enabledProviders}
+          />
+        </div>
+      )}
 
       <VerifyOtpDialog
         open={otpOpen}

@@ -445,7 +445,7 @@ export function StudioWorkspace({
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header
             aria-label="Clip tools"
-            className="flex shrink-0 items-center justify-between gap-3 border-b border-border/50 px-4 py-2 sm:px-6"
+            className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-2.5 sm:px-6"
           >
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <Button
@@ -643,7 +643,7 @@ export function StudioWorkspace({
             >
               <header className="order-1 flex shrink-0 items-center justify-between gap-2 px-5 pb-0 pt-4">
                 <h2 className="flex items-center gap-2 text-sm font-semibold">
-                  Edit with Blynta
+                  Editing assistant
                 </h2>
                 <span className="hidden text-xs text-muted-foreground lg:inline">
                   Review before applying

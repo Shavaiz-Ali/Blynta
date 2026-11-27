@@ -386,7 +386,7 @@ export function SchedulingCalendarPage() {
           }}
           className={cn(
             "relative flex h-full w-full flex-col items-start justify-start gap-1.5 rounded-none p-2 text-left text-xs transition-colors hover:bg-muted/50 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40 sm:p-3",
-            modifiers.outside && "bg-muted/20 text-muted-foreground/60",
+            modifiers.outside && "bg-muted/20 text-muted-foreground",
             modifiers.today && "font-semibold text-primary",
             modifiers.selected &&
               "bg-primary/[0.06] ring-1 ring-inset ring-primary/30",
@@ -452,7 +452,7 @@ export function SchedulingCalendarPage() {
       <div className="w-full space-y-6 pb-14">
         <div className="flex flex-col gap-4 border-b border-border/60 pb-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               Content Calendar<span className="text-primary">.</span>
             </h1>
             <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
@@ -491,7 +491,7 @@ export function SchedulingCalendarPage() {
         )}
 
         <div className="space-y-5">
-          <section className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs">
+          <section className="overflow-hidden rounded-xl border border-border/70 bg-card">
             <div className="relative flex h-14 items-center justify-center border-b border-border/60 px-4">
               <div className="flex items-center gap-5">
                 <AppButton

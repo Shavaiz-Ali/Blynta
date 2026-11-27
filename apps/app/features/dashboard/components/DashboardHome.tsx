@@ -1,71 +1,76 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
+import { AppButton } from "@blynta/ui";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { PageContent } from "@/components/layout/PageContent";
-import { useCurrentUser } from "@/features/auth/queries";
-import { productionTools, ToolLink } from "@/features/production/ToolPage";
+import { productionTools } from "@/features/production/ToolPage";
 import { RecentWork } from "@/features/production/WorkHistory";
-import { WelcomeDialog } from "./WelcomeDialog";
 
 export function DashboardHome() {
-  const { data: profile } = useCurrentUser();
-  const [welcomeDismissed, setWelcomeDismissed] = useState(false);
+  const tools = Object.values(productionTools);
   return (
     <PageContent>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            Home
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Start a production task or pick up where you left off.
-          </p>
-        </div>
-        <ToolLink href="/short-clips" variant="default" className="min-h-10">
-          <Plus className="size-4" aria-hidden="true" />
-          New short clips
-        </ToolLink>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-3xl font-semibold tracking-tight">Home</h1>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <AppButton className="h-10" icon={<Plus className="size-4" />}>
+                New task
+              </AppButton>
+            }
+          />
+          <DropdownMenuContent align="end" className="w-52">
+            {tools.map(({ title, href, icon: Icon }) => (
+              <DropdownMenuItem key={href} render={<Link href={href} />}>
+                <Icon className="size-4" aria-hidden="true" /> {title}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-      <section className="space-y-3" aria-labelledby="production-tools-title">
-        <h2 id="production-tools-title" className="text-lg font-semibold">
+      <section aria-labelledby="tools-heading">
+        <h2 id="tools-heading" className="sr-only">
           Production tools
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {Object.values(productionTools).map(
-            ({ title, icon: Icon, description, output, href, unavailable }) => (
-              <li key={href}>
+        <ul className="grid divide-y rounded-lg border bg-card sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x">
+          {tools.map(
+            ({ title, icon: Icon, output, href, unavailable }, index) => (
+              <li
+                key={href}
+                className={index < 2 ? "sm:border-b xl:border-b-0" : undefined}
+              >
                 <Link
                   href={href}
-                  className="group flex h-full min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 hover:border-primary sm:p-5"
+                  className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-muted focus-visible:outline-offset-[-3px]"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-selected text-primary">
-                      <Icon className="size-5" aria-hidden="true" />
-                    </div>
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-sm font-semibold">{title}</h3>
-                    <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                      {description}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 border-t pt-3">
+                  <Icon
+                    className="size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">{title}</span>
                     <span
                       className={
                         unavailable
-                          ? "text-xs text-warning"
-                          : "text-xs text-muted-foreground"
+                          ? "mt-0.5 block text-xs text-warning"
+                          : "mt-0.5 block text-xs text-muted-foreground"
                       }
                     >
                       {output}
                     </span>
-                    <ArrowRight
-                      className="size-3.5 text-primary"
-                      aria-hidden="true"
-                    />
-                  </div>
+                  </span>
+                  <ChevronRight
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 </Link>
               </li>
             ),
@@ -73,15 +78,6 @@ export function DashboardHome() {
         </ul>
       </section>
       <RecentWork />
-      {profile && (
-        <WelcomeDialog
-          open={profile.isWelcomed === false && !welcomeDismissed}
-          onOpenChange={(open) => {
-            if (!open) setWelcomeDismissed(true);
-          }}
-          creditsBalance={profile.creditsBalance ?? 0}
-        />
-      )}
     </PageContent>
   );
 }

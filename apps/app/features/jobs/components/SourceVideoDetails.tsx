@@ -8,29 +8,25 @@ import { JobStatus, useJob, useDeleteJob, useCancelJob } from "@/features/jobs";
 import { PageContent } from "@/components/layout/PageContent";
 
 import { AppButton } from "@blynta/ui";
-import { GeneratedClipsGrid } from "./GeneratedClipsGrid";
+import { ShortClipReview } from "./ShortClipReview";
+import { WorkStatus } from "@/features/production/WorkStatus";
+import { ToolLink } from "@/features/production/ToolPage";
 import { JobProcessingView } from "./JobProcessingView";
 import { FailedStateCard } from "./FailedStateCard";
 import { SourceVideoDetailsSkeleton } from "./SourceVideoDetailsSkeleton";
 import {
-  platformIcon,
   getJobDisplayTitle,
-  formatDate,
   getJobThumbnail,
   getJobDurationFormatted,
 } from "@/features/dashboard/utils";
 import {
   ChevronLeftIcon,
   FilmIcon,
-  SparklesIcon,
-  ClockIcon,
   TrashIcon,
   ExternalLinkIcon,
   AlertTriangleIcon,
 } from "@/features/dashboard/icons";
 import { AppDialog } from "@blynta/ui";
-import { AppCard } from "@blynta/ui";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { completedWithIssues } from "../processing-state";
 
@@ -46,7 +42,7 @@ export function SourceVideoDetails({
   const router = useRouter();
   const { data: job, isLoading, error } = useJob(jobId);
   const libraryHref = shortTool ? "/short-clips" : "/my-clips";
-  const SourceHeading = shortTool ? "h1" : "h2";
+  const SourceHeading = "h1";
 
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
@@ -173,7 +169,6 @@ export function SourceVideoDetails({
     (clip) => clip.status === JobStatus.FAILED,
   );
   const thumbnail = getJobThumbnail(job);
-  const totalHighlightsCount = job.highlights?.length || job.clips?.length || 0;
 
   return (
     <PageContent toolbar={contextualToolbar}>
@@ -191,235 +186,79 @@ export function SourceVideoDetails({
           </p>
         </div>
       )}
-      {/* ── Level 2: Media Detail Header Lockup ── */}
-      <div className="flex flex-col gap-4">
-        {/* Back Link */}
-        <div>
-          <Link
-            href={libraryHref}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors group"
-          >
-            <ChevronLeftIcon className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-            <span>{shortTool ? "Back to Short Clips" : "Back to Clips"}</span>
-          </Link>
-        </div>
-
-        {/* Source Media Banner Container */}
-        <AppCard
-          className="gap-0 overflow-hidden p-0!"
-          contentClassName="flex flex-col p-0! lg:flex-row lg:items-stretch"
-          useDefaultClasses={false}
-        >
-          <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-stretch">
-            {/* 16:9 Thumbnail */}
-            <div className="relative aspect-video w-full shrink-0 overflow-hidden border-b border-border/70 bg-muted/40 select-none sm:aspect-auto sm:w-56 sm:min-h-32 sm:border-r sm:border-b-0">
-              {thumbnail ? (
-                <img
-                  src={thumbnail}
-                  alt={job.videoTitle || "Source video"}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="h-full w-full flex items-center justify-center bg-muted/20 text-muted-foreground">
-                  <FilmIcon className="h-7 w-7 text-primary/60" />
-                </div>
-              )}
-              <div className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-black/80 backdrop-blur-xs text-[10px] font-mono font-medium text-white border border-white/10">
-                {duration}
-              </div>
-              <div className="absolute top-1.5 left-1.5 flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[9px] font-semibold uppercase">
-                {platformIcon(job.sourcePlatform, "h-3 w-3")}
-                <span>{job.sourcePlatform}</span>
-              </div>
-            </div>
-
-            {/* Video metadata details */}
-            <div className="min-w-0 flex-1 space-y-2 px-4 py-3 sm:self-center sm:px-5">
-              <div className="flex items-center gap-2 flex-wrap">
-                {isCancelling || isCancelled ? (
-                  <Badge variant="outline">
-                    {isCancelling
-                      ? "Cancelling processing…"
-                      : "Processing cancelled"}
-                  </Badge>
-                ) : hasIssues ? (
-                  <Badge
-                    variant="outline"
-                    className="gap-1 text-[11px] font-semibold"
-                  >
-                    <AlertTriangleIcon className="h-3 w-3 text-destructive" />
-                    Completed with issues
-                  </Badge>
-                ) : isCompleted ? (
-                  <Badge
-                    variant="secondary"
-                    className="gap-1 bg-muted text-success text-[11px] font-semibold"
-                  >
-                    <SparklesIcon className="h-3 w-3" />
-                    <span>Completed</span>
-                  </Badge>
-                ) : isCuttingClips ? (
-                  <Badge
-                    variant="outline"
-                    className="gap-1 bg-primary/15 text-primary border-primary/30 text-[11px] font-semibold"
-                  >
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
-                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary" />
-                    </span>
-                    <span>
-                      Cutting &amp; Captioning ({clipsCount}/
-                      {totalHighlightsCount} ready)
-                    </span>
-                  </Badge>
-                ) : isEarlyProcessing ? (
-                  <Badge
-                    variant="outline"
-                    className="gap-1 bg-selected text-primary text-[11px] font-semibold"
-                  >
-                    <ClockIcon className="h-3 w-3 animate-spin" />
-                    <span>
-                      Processing
-                      {typeof job.progressPercent === "number" &&
-                        ` (${job.progressPercent}%)`}
-                    </span>
-                  </Badge>
-                ) : (
-                  <Badge
-                    variant="destructive"
-                    className="gap-1 text-[11px] font-semibold"
-                  >
-                    <AlertTriangleIcon className="h-3 w-3" />
-                    <span>Processing Failed</span>
-                  </Badge>
-                )}
-
-                <span className="text-xs text-muted-foreground">
-                  Processed on {formatDate(job.createdAt)}
-                </span>
-              </div>
-
-              <SourceHeading className="text-lg sm:text-xl font-semibold text-foreground line-clamp-2 leading-snug max-w-xl">
-                {getJobDisplayTitle(job, 90)}
-              </SourceHeading>
-
-              {/* Compact Stat Chips */}
-              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                <div className="px-2.5 py-1 rounded-lg bg-muted/60 border border-border/60 text-muted-foreground flex items-center gap-1.5">
-                  <span className="text-[11px] font-medium text-foreground">
-                    Duration:
-                  </span>
-                  <span className="font-mono text-foreground font-semibold">
-                    {duration}
-                  </span>
-                </div>
-
-                <div className="px-2.5 py-1 rounded-lg bg-muted/60 border border-border/60 text-muted-foreground flex items-center gap-1.5">
-                  <span className="text-[11px] font-medium text-foreground">
-                    Generated Shorts:
-                  </span>
-                  <span className="font-mono text-primary font-bold">
-                    {clipsCount}
-                  </span>
-                </div>
-
-                {job.videoUploader && (
-                  <div className="px-2.5 py-1 rounded-lg bg-muted/60 border border-border/60 text-muted-foreground flex items-center gap-1.5 truncate max-w-[200px]">
-                    <span className="text-[11px] font-medium text-foreground">
-                      Channel:
-                    </span>
-                    <span className="text-foreground truncate">
-                      {job.videoUploader}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Right Action Menu */}
-          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border/60 px-4 py-3 lg:border-t-0 lg:border-l lg:self-stretch">
-            {job.sourceUrl && (
-              <AppButton
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  window.open(job.sourceUrl, "_blank", "noopener,noreferrer")
-                }
-                icon={<ExternalLinkIcon className="h-3.5 w-3.5" />}
-                className="h-8 text-xs font-medium"
-              >
-                Original Video
-              </AppButton>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div className="relative grid aspect-video w-20 shrink-0 place-items-center overflow-hidden rounded-md border bg-muted text-muted-foreground sm:w-28">
+            {thumbnail ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={thumbnail}
+                alt=""
+                className="absolute inset-0 size-full object-cover"
+              />
+            ) : (
+              <FilmIcon className="size-5" />
             )}
-
-            <VideoActionsDropdown
-              sourceUrl={job.sourceUrl}
-              cancellationAvailable={
-                isEarlyProcessing ||
-                isCuttingClips ||
-                isCancelling ||
-                shutdownUnconfirmed
-              }
-              cancelling={isCancelling || cancelMutation.isPending}
-              canDelete={canDelete}
-              onCancel={() => setCancelOpen(true)}
-              onDelete={() => setDeleteOpen(true)}
-            />
           </div>
-        </AppCard>
+          <div className="min-w-0">
+            <SourceHeading className="text-xl font-semibold tracking-tight sm:text-2xl">
+              {getJobDisplayTitle(job, 100)}
+            </SourceHeading>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span className="tabular-nums">{duration} source</span>
+              <span>
+                {clipsCount} {clipsCount === 1 ? "clip" : "clips"} ready
+              </span>
+              <WorkStatus status={job.status} />
+              {hasIssues && (
+                <span className="text-warning">Some clips need attention</span>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {job.sourceUrl && (
+            <a
+              href={job.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-md border bg-card px-3 text-xs font-medium hover:bg-muted"
+            >
+              <ExternalLinkIcon className="size-3.5" /> Original video
+            </a>
+          )}
+          <VideoActionsDropdown
+            sourceUrl={job.sourceUrl}
+            cancellationAvailable={
+              isEarlyProcessing ||
+              isCuttingClips ||
+              isCancelling ||
+              shutdownUnconfirmed
+            }
+            cancelling={isCancelling || cancelMutation.isPending}
+            canDelete={canDelete}
+            onCancel={() => setCancelOpen(true)}
+            onDelete={() => setDeleteOpen(true)}
+          />
+        </div>
       </div>
 
-      {/* ── Level 2 Main Body ── */}
-      {isEarlyProcessing || isCuttingClips || isCancelling || isCancelled ? (
-        /* Stages 1-3: Downloading, Transcribing, AI Highlight Detection */
-        <div className="py-2">
-          <JobProcessingView job={job} />
-        </div>
-      ) : isFailed ? (
-        /* Failed state with retry */
-        <div
-          className={
-            hasClipFailures ? "space-y-4 py-2" : "max-w-7xl space-y-4 py-2"
-          }
-        >
-          <JobProcessingView job={job} />
-          {!hasClipFailures && <FailedStateCard job={job} />}
-        </div>
-      ) : (
-        /* Stage 4 (Cutting & Captioning) and Completed Stage: Live Shorts Grid */
-        <div className="space-y-6 pt-1">
-          {/* Section Heading for Completed or Cutting Stage */}
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-xl font-semibold tracking-tight text-foreground">
-                Your clips
-              </h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                {isCuttingClips
-                  ? `${clipsCount} ready now. ${Math.max(0, totalHighlightsCount - clipsCount)} still processing.`
-                  : `${clipsCount} ${clipsCount === 1 ? "clip" : "clips"} generated from this video.`}
-              </p>
-            </div>
-          </div>
-
-          {job.generationSummary &&
-            job.generationSummary.accepted <
-              job.generationSummary.targetMax && (
-              <p
-                role="status"
-                className="rounded-xl border bg-card p-4 text-sm text-muted-foreground"
-              >
-                We selected {job.generationSummary.accepted} complete highlights
-                within your limit of {job.generationSummary.targetMax}.{" "}
-                {job.generationSummary.reason === "output_budget_or_clip_limit"
-                  ? "The authorized output budget limited this result."
-                  : "The count depends on the content and your selected style."}{" "}
-                Final credits reflect delivered clips.
-              </p>
-            )}
-          <GeneratedClipsGrid job={job} />
-        </div>
+      {(isEarlyProcessing ||
+        isCuttingClips ||
+        isCancelling ||
+        isCancelled ||
+        isFailed) && <JobProcessingView job={job} />}
+      {isFailed && !hasClipFailures && <FailedStateCard job={job} />}
+      {clipsCount > 0 && <ShortClipReview job={job} />}
+      {isCompleted && hasClipFailures && <JobProcessingView job={job} />}
+      {isCompleted && clipsCount === 0 && !hasClipFailures && (
+        <section className="space-y-3 rounded-lg border bg-card p-5">
+          <h2 className="font-semibold">No clips generated</h2>
+          <p className="text-sm text-muted-foreground">
+            Try a different video or highlight style.
+          </p>
+          <ToolLink href="/short-clips">New short clips</ToolLink>
+        </section>
       )}
 
       <AppDialog

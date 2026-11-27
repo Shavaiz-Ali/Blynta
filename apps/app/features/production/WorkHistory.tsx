@@ -3,14 +3,21 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AppButton } from "@blynta/ui";
-import { ArrowUpRight, Film, History } from "lucide-react";
+import { Ellipsis, Film, History } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
 import type { LongClipJob } from "@blynta/types";
 import { useJobs, type Job } from "@/features/jobs";
 import {
   formatDate,
-  formatTimestamp,
   getJobDisplayTitle,
   getJobThumbnail,
+  getYouTubeThumbnail,
 } from "@/features/dashboard/utils";
 import { useLongClipHistory } from "./long-clips-api";
 import { WorkStatus } from "./WorkStatus";
@@ -22,8 +29,7 @@ type Entry = {
   href: string;
   title: string;
   thumbnail?: string | null;
-  seconds?: number;
-  createdAt: string;
+  updatedAt: string;
   status: string;
   stage?: LongClipJob["stage"];
 };
@@ -36,8 +42,7 @@ function shortEntry(job: Job): Entry {
     href: `/short-clips/${id}`,
     title: getJobDisplayTitle(job, 100),
     thumbnail: getJobThumbnail(job),
-    seconds: job.videoDuration || job.mediaMetadata?.durationSeconds,
-    createdAt: job.createdAt,
+    updatedAt: job.updatedAt || job.updatedAt,
     status: job.status,
   };
 }
@@ -48,8 +53,11 @@ function longEntry(job: LongClipJob): Entry {
     tool: "Long Clips",
     href: `/long-clips/${job.id}`,
     title: job.source?.title || job.sourceUrl,
-    seconds: job.source?.durationSeconds,
-    createdAt: job.createdAt,
+    thumbnail:
+      job.platform === "youtube"
+        ? getYouTubeThumbnail(job.sourceUrl, "hq")
+        : undefined,
+    updatedAt: job.updatedAt || job.updatedAt,
     status: job.status,
     stage: job.stage,
   };
@@ -75,54 +83,117 @@ function WorkList({
       </div>
     );
   return (
-    <ul className="divide-y">
-      {entries.map((entry) => (
-        <li key={`${entry.tool}-${entry.id}`}>
-          <Link
-            href={entry.href}
-            className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-muted focus-visible:outline-offset-[-3px] sm:grid-cols-[auto_minmax(0,1fr)_9rem_auto] sm:px-5"
+    <table className="w-full table-fixed text-left text-sm">
+      <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
+        <tr>
+          <th scope="col" className="px-4 py-2.5 font-medium">
+            Video
+          </th>
+          <th
+            scope="col"
+            className="hidden w-28 px-3 font-medium lg:table-cell"
           >
-            <div className="relative row-span-2 grid h-11 w-16 shrink-0 place-items-center overflow-hidden rounded-md border bg-muted text-muted-foreground sm:row-span-1">
-              {entry.thumbnail ? (
-                // Provider thumbnails vary by source and need no image proxy.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={entry.thumbnail}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 size-full object-cover"
-                />
-              ) : (
-                <Film className="size-4" aria-hidden="true" />
-              )}
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{entry.title}</p>
-              <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                {entry.tool} · {formatDate(entry.createdAt)}
-                {!!entry.seconds && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <span className="font-mono">
-                      {formatTimestamp(entry.seconds)}
+            Tool
+          </th>
+          <th scope="col" className="w-25 px-2 font-medium sm:w-32">
+            Status
+          </th>
+          <th
+            scope="col"
+            className="hidden w-40 px-3 font-medium lg:table-cell"
+          >
+            Last activity
+          </th>
+          <th scope="col" className="w-12 lg:w-40">
+            <span className="sr-only">Actions</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody className="divide-y">
+        {entries.map((entry) => {
+          const action =
+            entry.status === "completed"
+              ? entry.tool === "Short Clips"
+                ? "View clips"
+                : "Review suggestions"
+              : "Open job";
+          return (
+            <tr key={`${entry.tool}-${entry.id}`} className="hover:bg-muted/45">
+              <th scope="row" className="px-4 py-2.5 font-medium">
+                <Link
+                  href={entry.href}
+                  className="flex min-w-0 items-center gap-3 rounded-sm"
+                >
+                  <span className="relative hidden aspect-video w-16 shrink-0 place-items-center overflow-hidden rounded border bg-muted text-muted-foreground sm:grid">
+                    {entry.thumbnail ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={entry.thumbnail}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 size-full object-cover"
+                      />
+                    ) : (
+                      <Film className="size-4" aria-hidden="true" />
+                    )}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 break-words">
+                      {entry.title}
                     </span>
-                  </>
-                )}
-              </p>
-            </div>
-            <div className="col-start-2 row-start-2 sm:col-auto sm:row-auto">
-              <WorkStatus status={entry.status} stage={entry.stage} />
-            </div>
-            <ArrowUpRight
-              aria-hidden="true"
-              className="col-start-3 row-span-2 row-start-1 size-4 shrink-0 text-muted-foreground group-hover:text-primary sm:col-auto sm:row-auto"
-            />
-          </Link>
-        </li>
-      ))}
-    </ul>
+                    <span className="mt-0.5 block text-xs font-normal text-muted-foreground lg:hidden">
+                      {entry.tool}
+                    </span>
+                  </span>
+                </Link>
+              </th>
+              <td className="hidden px-3 text-xs text-muted-foreground lg:table-cell">
+                {entry.tool}
+              </td>
+              <td className="px-2">
+                <WorkStatus status={entry.status} stage={entry.stage} />
+              </td>
+              <td className="hidden px-3 text-xs tabular-nums text-muted-foreground lg:table-cell">
+                <time dateTime={entry.updatedAt}>
+                  {formatDate(entry.updatedAt)}
+                </time>
+              </td>
+              <td className="px-2 text-right lg:px-4">
+                <Link
+                  href={entry.href}
+                  className="hidden whitespace-nowrap rounded-sm text-xs font-medium hover:underline lg:inline-flex"
+                >
+                  {action}
+                </Link>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <AppButton
+                        variant="ghost"
+                        size="icon"
+                        className="lg:hidden"
+                        aria-label={`Actions for ${entry.title}`}
+                      >
+                        <Ellipsis className="size-4" />
+                      </AppButton>
+                    }
+                  />
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem render={<Link href={entry.href} />}>
+                      {action}
+                    </DropdownMenuItem>
+                    <DropdownMenuLabel>
+                      Updated {formatDate(entry.updatedAt)}
+                    </DropdownMenuLabel>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 
@@ -152,7 +223,7 @@ export function RecentWork() {
     ...(short.data?.jobs ?? []).map(shortEntry),
     ...(long.data?.pages[0]?.items ?? []).map(longEntry),
   ]
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
     .slice(0, 5);
   return (
     <section className="space-y-3" aria-labelledby="recent-work-title">
@@ -183,7 +254,7 @@ export function RecentWork() {
           empty={
             short.error || long.error
               ? "No jobs loaded."
-              : "Your recent jobs will appear here after you start a task."
+              : "Choose a tool to start your first job."
           }
         />
       </div>

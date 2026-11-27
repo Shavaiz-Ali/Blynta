@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { NotificationList } from "./NotificationList";
 import { useUnreadCountQuery, useMarkAllAsReadMutation } from "../queries";
@@ -83,6 +84,13 @@ export function NotificationDropdown({
           onNotificationAction={onClose}
         />
       </div>
+      <Link
+        href="/notifications"
+        onClick={onClose}
+        className="border-t px-4 py-3 text-sm font-medium hover:bg-muted focus-visible:outline-offset-[-3px]"
+      >
+        View all notifications
+      </Link>
     </div>
   );
 }

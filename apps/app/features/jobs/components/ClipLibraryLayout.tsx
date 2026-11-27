@@ -44,7 +44,7 @@ export function LibraryHeading({
   return (
     <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-border/60">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           {title}
         </h1>
         <p className="mt-1 text-xs sm:text-sm text-muted-foreground">

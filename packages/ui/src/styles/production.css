@@ -1,0 +1,94 @@
+:root {
+  color-scheme: light dark;
+  --background: #f5f5f3;
+  --card: #ffffff;
+  --foreground: #171717;
+  --muted: #ededea;
+  --muted-foreground: #595954;
+  --border: #dededa;
+  --input: #787872;
+  --primary: #272727;
+  --primary-foreground: #ffffff;
+  --selected: #e8e8e4;
+  --success: #236148;
+  --warning: #755218;
+  --destructive: #a32d3c;
+  --focus: #474742;
+}
+
+:root.light {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --background: #111111;
+  --card: #1a1a1a;
+  --foreground: #f3f3f1;
+  --muted: #242424;
+  --muted-foreground: #b5b5ae;
+  --border: #303030;
+  --input: #777771;
+  --primary: #f3f3ef;
+  --primary-foreground: #171717;
+  --selected: #2e2e2b;
+  --success: #91c8ac;
+  --warning: #e3be79;
+  --destructive: #ffa0a9;
+  --destructive-foreground: #171717;
+  --focus: #d5d5cc;
+}
+
+:root,
+:root.dark {
+  --popover: var(--card);
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--selected);
+  --accent-foreground: var(--foreground);
+  --ring: var(--focus);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--focus);
+  --chart-1: var(--foreground);
+  --chart-2: var(--muted-foreground);
+  --chart-3: var(--input);
+  --chart-4: var(--muted-foreground);
+  --chart-5: var(--border);
+  --font-mono: var(--font-sans);
+  --font-serif: var(--font-sans);
+  --radius: 0.5rem;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.08);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    letter-spacing: normal;
+  }
+}
+
+@layer utilities {
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  [aria-current="page"] {
+    text-decoration: underline;
+  }
+}

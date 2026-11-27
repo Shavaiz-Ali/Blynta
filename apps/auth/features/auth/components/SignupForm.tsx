@@ -34,7 +34,7 @@ function SignupForm({
     control,
     handleSubmit,
     setValue,
-    formState: { isSubmitting: rhfSubmitting, errors, isDirty },
+    formState: { isSubmitting: rhfSubmitting, errors },
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -75,7 +75,6 @@ function SignupForm({
             autoComplete="name"
             required
             error={errors.name?.message}
-            success={isDirty && !errors.name && field.value.length > 0}
           />
         )}
       />
@@ -92,7 +91,6 @@ function SignupForm({
             autoComplete="email"
             required
             error={errors.email?.message}
-            success={isDirty && !errors.email && field.value.length > 0}
           />
         )}
       />
@@ -109,7 +107,6 @@ function SignupForm({
             autoComplete="new-password"
             required
             error={errors.password?.message}
-            success={isDirty && !errors.password && field.value.length > 0}
           />
         )}
       />
@@ -122,6 +119,10 @@ function SignupForm({
             <AppCheckbox
               checked={field.value}
               onCheckedChange={field.onChange}
+              aria-invalid={!!errors.acceptedTerms}
+              aria-describedby={
+                errors.acceptedTerms ? "signup-terms-error" : undefined
+              }
               label={
                 <span className="text-xs text-muted-foreground select-none">
                   I accept the{" "}
@@ -140,7 +141,11 @@ function SignupForm({
               }
             />
             {errors.acceptedTerms?.message && (
-              <p className="text-xs text-destructive" role="alert">
+              <p
+                id="signup-terms-error"
+                className="text-xs text-destructive"
+                role="alert"
+              >
                 {errors.acceptedTerms.message}
               </p>
             )}
@@ -152,10 +157,10 @@ function SignupForm({
         <AppButton
           type="submit"
           size="lg"
-          className="h-10 w-full font-semibold shadow-md hover:shadow-lg transition-all"
+          className="h-11 w-full font-semibold"
           isLoading={showLoading}
         >
-          Create account
+          {showLoading ? "Creating account…" : "Create account"}
         </AppButton>
       </div>
 
@@ -164,7 +169,8 @@ function SignupForm({
         onOpenChange={setTermsOpen}
         title="Terms and Conditions"
         description="Please read and accept our Terms and Conditions to continue."
-        size="lg"
+        size="2xl"
+        bodyClassName="max-h-[60vh] space-y-5 text-sm text-muted-foreground leading-relaxed pr-6"
         footer={
           <div className="flex items-center justify-end gap-2.5 w-full">
             <AppButton
@@ -192,65 +198,63 @@ function SignupForm({
           </div>
         }
       >
-        <div className="max-h-[60vh] overflow-y-auto space-y-4 pr-1 text-xs text-muted-foreground leading-relaxed">
-          <section className="space-y-1">
-            <h4 className="font-semibold text-foreground text-sm">
-              1. Acceptance of Terms
-            </h4>
-            <p>
-              By creating an account, accessing, or using Blynta (&quot;Service&quot;),
-              you agree to be bound by these Terms and Conditions. If you do not
-              agree, do not access or use our Service.
-            </p>
-          </section>
+        <section className="space-y-1.5">
+          <h4 className="font-semibold text-foreground text-sm">
+            1. Acceptance of Terms
+          </h4>
+          <p>
+            By creating an account, accessing, or using Blynta
+            (&quot;Service&quot;), you agree to be bound by these Terms and
+            Conditions. If you do not agree, do not access or use our Service.
+          </p>
+        </section>
 
-          <section className="space-y-1">
-            <h4 className="font-semibold text-foreground text-sm">
-              2. Description of Service
-            </h4>
-            <p>
-              Blynta provides an AI-powered media processing platform that
-              generates highlight clips, captions, and audio-visual enhancements
-              from user-submitted videos.
-            </p>
-          </section>
+        <section className="space-y-1.5">
+          <h4 className="font-semibold text-foreground text-sm">
+            2. Description of Service
+          </h4>
+          <p>
+            Blynta provides an AI-powered media processing platform that
+            generates highlight clips, captions, and audio-visual enhancements
+            from user-submitted videos.
+          </p>
+        </section>
 
-          <section className="space-y-1">
-            <h4 className="font-semibold text-foreground text-sm">
-              3. User Responsibilities & Content
-            </h4>
-            <p>
-              You represent and warrant that you own or have obtained all
-              necessary licenses, rights, and permissions to upload and process
-              any media submitted to Blynta. You agree not to upload content that
-              infringes upon third-party intellectual property or violates
-              applicable laws.
-            </p>
-          </section>
+        <section className="space-y-1.5">
+          <h4 className="font-semibold text-foreground text-sm">
+            3. User Responsibilities & Content
+          </h4>
+          <p>
+            You represent and warrant that you own or have obtained all
+            necessary licenses, rights, and permissions to upload and process
+            any media submitted to Blynta. You agree not to upload content that
+            infringes upon third-party intellectual property or violates
+            applicable laws.
+          </p>
+        </section>
 
-          <section className="space-y-1">
-            <h4 className="font-semibold text-foreground text-sm">
-              4. Account Security & Billing
-            </h4>
-            <p>
-              You are responsible for maintaining the confidentiality of your
-              credentials. Subscription fees and credit usage are governed by our
-              posted billing terms.
-            </p>
-          </section>
+        <section className="space-y-1.5">
+          <h4 className="font-semibold text-foreground text-sm">
+            4. Account Security & Billing
+          </h4>
+          <p>
+            You are responsible for maintaining the confidentiality of your
+            credentials. Subscription fees and credit usage are governed by our
+            posted billing terms.
+          </p>
+        </section>
 
-          <section className="space-y-1">
-            <h4 className="font-semibold text-foreground text-sm">
-              5. Limitation of Liability
-            </h4>
-            <p>
-              Blynta is provided &quot;as is&quot; without warranties of any
-              kind. Under no circumstances will Blynta be liable for any
-              indirect, incidental, or consequential damages resulting from the
-              use of our services.
-            </p>
-          </section>
-        </div>
+        <section className="space-y-1.5">
+          <h4 className="font-semibold text-foreground text-sm">
+            5. Limitation of Liability
+          </h4>
+          <p>
+            Blynta is provided &quot;as is&quot; without warranties of any kind.
+            Under no circumstances will Blynta be liable for any indirect,
+            incidental, or consequential damages resulting from the use of our
+            services.
+          </p>
+        </section>
       </AppDialog>
     </form>
   );

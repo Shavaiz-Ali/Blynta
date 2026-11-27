@@ -9,10 +9,8 @@ import { ClipPublication, PublicationStatus } from "../types";
 import { AppCard } from "@blynta/ui";
 import { AppButton } from "@blynta/ui";
 import { AppTabs } from "@blynta/ui";
-import { YouTubeIcon } from "@/features/dashboard/icons";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import {
   Search,
   ExternalLink,
@@ -142,111 +140,56 @@ function PublicationCard({ pub }: { pub: ClipPublication }) {
     (pub.externalId ? `https://youtube.com/shorts/${pub.externalId}` : null);
 
   return (
-    <AppCard
-      className="rounded-lg border-border/70 bg-card hover:border-border/90 transition-all shadow-xs overflow-hidden"
-      useDefaultClasses={false}
-      contentClassName="p-4 sm:p-5 flex flex-col w-full space-y-3.5"
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
-        {/* Left: Platform & Metadata */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="h-7 w-7 rounded-md bg-[#FF0000]/10 border border-[#FF0000]/20 flex items-center justify-center shrink-0">
-            <YouTubeIcon className="h-3.5 w-3.5 text-[#FF0000]" />
-          </div>
-          <span className="text-xs font-semibold text-foreground">
-            YouTube Shorts
-          </span>
-          <span className="text-border">•</span>
-          <PrivacyBadge privacy={pub.privacyStatus} />
-          <span className="text-border">•</span>
-          <span className="text-[11px] text-muted-foreground">
-            {formattedDate}
-          </span>
+    <article className="px-4 py-4 sm:px-5">
+      <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold">{pub.title}</h3>
+          {pub.description && (
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+              {pub.description}
+            </p>
+          )}
         </div>
-
-        {/* Right: Status */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="space-y-1.5 text-xs text-muted-foreground">
           <PublicationStatusBadge status={pub.status} />
+          <p className="tabular-nums">{formattedDate}</p>
+          <PrivacyBadge privacy={pub.privacyStatus} />
         </div>
-      </div>
-
-      {/* Main info */}
-      <div className="space-y-1">
-        <h3 className="text-sm sm:text-base font-bold text-foreground leading-snug">
-          {pub.title}
-        </h3>
-        {pub.description && (
-          <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-            {pub.description}
-          </p>
-        )}
-      </div>
-
-      {/* Tags if available */}
-      {pub.tags && pub.tags.length > 0 && (
-        <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-          {pub.tags.slice(0, 5).map((tag) => (
-            <span
-              key={tag}
-              className="text-[10px] font-medium text-muted-foreground bg-muted/50 border border-border/30 px-1.5 py-0.5 rounded"
-            >
-              #{tag}
-            </span>
-          ))}
-          {pub.tags.length > 5 && (
-            <span className="text-[10px] text-muted-foreground">
-              +{pub.tags.length - 5} more
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Error message if failed */}
-      {pub.status === "failed" && pub.error && (
-        <div className="rounded-md border border-destructive/25 bg-destructive/5 p-2.5 text-xs text-destructive flex items-start gap-2">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-          <span className="leading-relaxed">{pub.error}</span>
-        </div>
-      )}
-
-      {/* Card actions footer */}
-      <div className="pt-2 border-t border-border/40 flex items-center justify-between gap-3 w-full">
-        <div className="flex items-center gap-2">
-          {pub.externalId && (
-            <span className="font-mono text-[11px] text-muted-foreground">
-              Video ID: {pub.externalId}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           {pub.status === "failed" && (
             <AppButton
               variant="outline"
               size="sm"
               isLoading={retryMutation.isPending}
               onClick={() => retryMutation.mutate(pub._id)}
-              icon={<RotateCcw className="h-3 w-3" />}
-              className="rounded-lg h-7 text-xs font-semibold"
+              icon={<RotateCcw className="size-3.5" />}
             >
               Retry
             </AppButton>
           )}
-
           {pub.status === "published" && watchUrl && (
             <a
               href={watchUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-lg border border-border/80 bg-background hover:bg-muted text-foreground transition-colors shadow-2xs"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-md border bg-card px-3 text-xs font-medium hover:bg-muted"
             >
-              Watch on YouTube
-              <ExternalLink className="h-3 w-3 text-muted-foreground" />
+              Watch on YouTube{" "}
+              <ExternalLink className="size-3" aria-hidden="true" />
             </a>
           )}
         </div>
       </div>
-    </AppCard>
+      {pub.status === "failed" && pub.error && (
+        <p
+          role="alert"
+          className="mt-3 flex items-start gap-2 text-xs text-destructive"
+        >
+          <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />{" "}
+          {pub.error}
+        </p>
+      )}
+    </article>
   );
 }
 
@@ -263,14 +206,12 @@ export function PublicationsPage() {
     isLoading,
     isError,
     refetch,
-    isFetching,
   } = useUserPublications({
     status: statusFilter === "all" ? undefined : statusFilter,
     search: search.trim() ? search.trim() : undefined,
   });
 
   const publications = response?.publications || [];
-  const total = response?.total || 0;
 
   return (
     <PageContent>
@@ -278,12 +219,11 @@ export function PublicationsPage() {
         {/* ── Page Header ── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
               Publications
             </h1>
             <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
-              Track and manage clips published across your connected social
-              platforms.
+              Review your YouTube publishing activity.
             </p>
           </div>
 
@@ -426,7 +366,7 @@ export function PublicationsPage() {
             </div>
           </AppCard>
         ) : (
-          <div className="space-y-3.5">
+          <div className="divide-y rounded-lg border bg-card">
             {publications.map((pub) => (
               <PublicationCard key={pub._id} pub={pub} />
             ))}

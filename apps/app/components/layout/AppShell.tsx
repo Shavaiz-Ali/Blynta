@@ -11,7 +11,6 @@ import {
   Sparkles,
   Video,
 } from "lucide-react";
-import { BlyntaLogo } from "@/components/logo";
 import { AppButton, AppSidebar, AppSidebarItem } from "@blynta/ui";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -38,7 +37,6 @@ import {
   FilmIcon,
   ClockIcon,
   CreditCardIcon,
-  SettingsIcon,
   UploadIcon,
   Share2Icon,
   UserIcon,
@@ -129,7 +127,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { label: "My Clips", href: "/my-clips", icon: FilmIcon },
       { label: "AI Studio", href: "/studio", icon: Sparkles },
-      { label: "Job History", href: "/job-history", icon: History },
+      { label: "Jobs", href: "/job-history", icon: History },
     ],
   },
   {
@@ -150,12 +148,6 @@ export const navGroups: NavGroup[] = [
       { label: "Profile", href: "/profile", icon: UserIcon },
       { label: "Activity", href: "/activity", icon: ActivityIcon },
       { label: "Billing", href: "/billing", icon: CreditCardIcon },
-      {
-        label: "Settings",
-        href: "/settings",
-        icon: SettingsIcon,
-        disabled: true,
-      },
     ],
   },
 ];
@@ -245,7 +237,12 @@ function SidebarContent({
           className="flex min-w-0 items-center gap-2.5 rounded-md"
           aria-label="Blynta home"
         >
-          <BlyntaLogo variant={isCollapsed ? "icon" : "full"} size="md" />
+          <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
+            <FilmIcon className="size-4" aria-hidden="true" />
+          </span>
+          {!isCollapsed && (
+            <span className="text-lg font-semibold tracking-tight">Blynta</span>
+          )}
         </Link>
       </div>
 
@@ -360,7 +357,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       className={cn(
-        "flex h-dvh min-h-0 bg-background text-foreground overflow-hidden",
+        "production-shell flex h-dvh min-h-0 bg-background text-foreground overflow-hidden",
       )}
     >
       <a

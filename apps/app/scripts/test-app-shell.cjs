@@ -20,7 +20,7 @@ for (const [route, title] of Object.entries({
   "/long-clips/analysis": "Long Clips",
   "/captions": "Add Captions",
   "/transcription": "Transcription",
-  "/job-history": "Job History",
+  "/job-history": "Jobs",
   "/studio": "AI Studio",
   "/studio/clip-1": "AI Studio",
   "/my-clips": "My Clips",

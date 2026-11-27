@@ -27,7 +27,7 @@ function ForgotPasswordForm({
   const {
     control,
     handleSubmit,
-    formState: { isSubmitting: rhfSubmitting, errors, isDirty },
+    formState: { isSubmitting: rhfSubmitting, errors },
   } = useForm<ForgotPasswordInput>({
     resolver: zodResolver(forgotPasswordSchema),
     defaultValues: { email: "" },
@@ -75,18 +75,19 @@ function ForgotPasswordForm({
             autoComplete="email"
             required
             error={errors.email?.message}
-            success={isDirty && !errors.email && field.value.length > 0}
           />
         )}
       />
       <AppButton
         type="submit"
         size="lg"
-        className="h-10 w-full font-semibold shadow-md hover:shadow-lg transition-all"
+        className="h-11 w-full font-semibold"
         isLoading={forgotPasswordMutation.isPending}
         disabled={forgotPasswordMutation.isPending}
       >
-        Send reset link
+        {forgotPasswordMutation.isPending
+          ? "Sending reset link…"
+          : "Send reset link"}
       </AppButton>
     </form>
   );

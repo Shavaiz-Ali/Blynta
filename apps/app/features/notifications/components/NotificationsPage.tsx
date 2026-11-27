@@ -6,7 +6,7 @@ import { PageContent } from "@/components/layout/PageContent";
 import { AppButton } from "@blynta/ui";
 import { AppTabs, AppTabItem } from "@blynta/ui";
 import { Badge } from "@/components/ui/badge";
-import { BellIcon, CheckCheckIcon } from "./icons";
+import { CheckCheckIcon } from "./icons";
 import {
   NotificationList,
   NotificationCategoryTabs,
@@ -82,36 +82,20 @@ export function NotificationsPage() {
     },
   ];
 
-  const contextualToolbar = (
-    <div className="flex items-center gap-2">
-      {hasUnread && (
-        <span className="hidden sm:inline-flex items-center rounded-full bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 text-[11px] font-semibold">
-          {unreadCount} unread
-        </span>
-      )}
-    </div>
-  );
-
   return (
-    <PageContent toolbar={contextualToolbar}>
+    <PageContent>
       <div className="space-y-6 max-w-5xl mx-auto">
         {/* ── Page Header & Quick Actions ── */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20">
-                <BellIcon className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                  Notifications
-                </h2>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Stay up to date with your clips, rendering jobs, and account
-                  activity.
-                </p>
-              </div>
-            </div>
+            <h1 className="text-3xl font-semibold tracking-tight">
+              Notifications
+            </h1>
+            {hasUnread && (
+              <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+                {unreadCount} unread
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -148,7 +132,7 @@ export function NotificationsPage() {
         </div>
 
         {/* ── Notifications Content Container ── */}
-        <div className="rounded-2xl border border-border/80 bg-card/70 backdrop-blur-sm shadow-xs p-2 sm:p-4 min-h-[400px]">
+        <div className="rounded-lg border bg-card p-2 sm:p-4">
           <NotificationList
             options={{
               page,

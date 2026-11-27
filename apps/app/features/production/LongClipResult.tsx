@@ -109,7 +109,7 @@ function Analysis({
           {refreshError}
         </p>
       )}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <ToolPanel title="Source video">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
@@ -133,7 +133,7 @@ function Analysis({
             )}
           </div>
           {preview.data && job.status !== "cancelled" ? (
-            <div className="aspect-[4/3] max-h-[540px] min-h-52 overflow-hidden rounded-lg border bg-black">
+            <div className="aspect-video max-h-[600px] min-h-44 overflow-hidden rounded-lg border bg-black">
               <StudioVideoPlayer
                 src={preview.data.url}
                 seekRequest={seekRequest}
@@ -174,7 +174,7 @@ function Analysis({
             </div>
           )}
         </ToolPanel>
-        <div className="min-w-0 space-y-5">
+        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <ToolPanel title={ready ? "Ranked suggestions" : "Analysis status"}>
             {!ready && (
               <div role="status">
@@ -248,7 +248,9 @@ function Analysis({
               </ol>
             )}
           </ToolPanel>
-          {ready && suggestion && sourceSeconds && (
+        </div>
+        {ready && suggestion && sourceSeconds && (
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
             <LongClipRangeEditor
               key={suggestion.id}
               job={job}
@@ -256,8 +258,8 @@ function Analysis({
               sourceSeconds={sourceSeconds}
               onSeek={(seconds) => setSeekRequest({ seconds })}
             />
-          )}
-        </div>
+          </div>
+        )}
       </div>
       {ready && (
         <LongClipExports jobId={job.id} suggestions={job.suggestions} />

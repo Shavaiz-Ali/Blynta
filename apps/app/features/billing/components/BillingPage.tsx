@@ -5,7 +5,6 @@ import { CreditHistory } from "./CreditHistory";
 import { CreditPacks } from "./CreditPacks";
 import { usePaddle } from "../paddle-context";
 import { HowCreditsWork } from "./HowCreditsWork";
-import { Scissors, WandSparkles, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import {
@@ -216,7 +215,7 @@ function PlanCard({
 
       <div className="mb-5">
         <div className="flex items-baseline gap-1">
-          <span className="text-3xl font-extrabold tracking-tight text-foreground">
+          <span className="text-3xl font-semibold tracking-tight text-foreground">
             {price ?? "—"}
           </span>
           <span className="text-sm text-muted-foreground font-medium">
@@ -418,12 +417,9 @@ export function BillingPage() {
             </div>
           ) : (
             <>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-                Billing &amp; Plan
-              </h1>
+              <h1 className="text-3xl font-semibold tracking-tight">Billing</h1>
               <p className="text-sm text-muted-foreground">
-                Manage your subscription, view remaining credits, and upgrade
-                anytime.
+                Manage your subscription and shared credit balance.
               </p>
             </>
           )}
@@ -442,7 +438,7 @@ export function BillingPage() {
         )}
       </div>
 
-      {/* ── Current plan / credits summary ── */}
+      <h2 className="text-lg font-semibold">One balance across Blynta</h2>
       {profileLoading || credits.isPending ? (
         <CurrentPlanBarSkeleton />
       ) : (
@@ -455,8 +451,17 @@ export function BillingPage() {
         />
       )}
 
-      {/* ── Plan cards grid ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      <div className="flex items-center justify-between gap-3 border-t pt-5">
+        <h2 className="text-lg font-semibold">Plans</h2>
+        <AppButton
+          variant="outline"
+          size="sm"
+          onClick={() => setCreditsHelpOpen(true)}
+        >
+          How credits work
+        </AppButton>
+      </div>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {profileLoading || catalog.isPending
           ? [0, 1, 2].map((i) => <PlanCardSkeleton key={i} />)
           : PLAN_PRESENTATION.map((plan) => (
@@ -492,58 +497,6 @@ export function BillingPage() {
         </div>
       )}
 
-      <section className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight">
-              One balance across Blynta
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Create clips and finish your edits with the same credits.
-            </p>
-          </div>
-          <AppButton
-            variant="outline"
-            size="sm"
-            className="self-start"
-            onClick={() => setCreditsHelpOpen(true)}
-          >
-            How credits work
-          </AppButton>
-        </div>
-        <div className="grid gap-3 md:grid-cols-3">
-          {[
-            {
-              Icon: Scissors,
-              title: "AI Clips",
-              copy: "Turn long videos into highlights. Credits cover source processing and delivered clips.",
-            },
-            {
-              Icon: WandSparkles,
-              title: "Studio",
-              copy: "Edit and preview for free. Use your shared credits when you export in the cloud.",
-            },
-            {
-              Icon: Wallet,
-              title: "Your credits, together",
-              copy: "Subscription credits join your balance. Review the maximum cost before starting paid work.",
-            },
-          ].map(({ Icon, title, copy }) => (
-            <AppCardRoot
-              key={title}
-              className="block gap-0 rounded-2xl border-border/60 bg-card p-5 text-base shadow-none"
-            >
-              <div className="mb-4 inline-flex rounded-xl bg-primary/10 p-2.5 text-primary">
-                <Icon className="size-5" aria-hidden="true" />
-              </div>
-              <h3 className="text-sm font-semibold">{title}</h3>
-              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                {copy}
-              </p>
-            </AppCardRoot>
-          ))}
-        </div>
-      </section>
       <HowCreditsWork
         open={creditsHelpOpen}
         onOpenChange={setCreditsHelpOpen}

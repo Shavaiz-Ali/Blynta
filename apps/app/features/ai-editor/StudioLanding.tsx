@@ -11,7 +11,6 @@ import {
 import { PageContent } from "@/components/layout/PageContent";
 import { useViewMode } from "@/features/dashboard/use-view-mode";
 import {
-  LibraryCount,
   LibraryHeading,
   LibraryToolbar,
   LibraryItems,
@@ -35,12 +34,10 @@ export function StudioLanding() {
   const clips = useStudioClips(query, sort, page, true, filter);
   const changing = clips.isPlaceholderData || search.trim() !== query;
   return (
-    <PageContent
-      toolbar={<LibraryCount count={clips.data?.total} label="clips" />}
-    >
+    <PageContent>
       <LibraryHeading
         title="AI Studio"
-        description="Edit your clips using AI."
+        description="Choose a clip to open its editing workspace."
       />
       <LibraryToolbar
         filter={filter}
@@ -86,7 +83,7 @@ export function StudioLanding() {
       ) : !clips.data?.items.length ? (
         <AppCard
           useDefaultClasses={false}
-          contentClassName="flex flex-col items-center px-6 py-14 text-center"
+          contentClassName="flex flex-col items-center px-6 py-9 text-center"
         >
           <h2 className="text-lg font-bold">
             {query
@@ -129,9 +126,9 @@ export function StudioLanding() {
             <AppButton
               className="mt-5"
               nativeButton={false}
-              render={<Link href="/dashboard" />}
+              render={<Link href="/short-clips" />}
             >
-              Create New Clips
+              New short clips
             </AppButton>
           )}
         </AppCard>

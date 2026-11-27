@@ -81,10 +81,10 @@ export default async function LoginPage({
       header={
         <>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Welcome back
+            Sign in
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Enter your credentials below to sign in
+            Continue to your Blynta workspace.
           </p>
         </>
       }

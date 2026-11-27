@@ -22,7 +22,7 @@
 }
 @container studio (min-width: 880px) {
   .split {
-    grid-template-columns: minmax(0, 1.1fr) minmax(380px, 0.9fr);
+    grid-template-columns: minmax(0, 1.55fr) minmax(350px, 1fr);
   }
   .preview,
   .chat {

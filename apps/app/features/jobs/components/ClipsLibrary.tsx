@@ -9,7 +9,6 @@ import { PageContent } from "@/components/layout/PageContent";
 import { AppButton } from "@blynta/ui";
 import { AppCard } from "@blynta/ui";
 import {
-  LibraryCount,
   LibraryHeading,
   LibraryToolbar,
   LibraryItems,
@@ -21,9 +20,6 @@ import {
   FilmIcon,
   PlusIcon,
   AlertTriangleIcon,
-  YoutubeIcon,
-  CheckCircleIcon,
-  LightbulbIcon,
 } from "@/features/dashboard/icons";
 
 type StatusFilter =
@@ -36,44 +32,6 @@ const ACTIVE_STATUSES: JobStatus[] = [
   JobStatus.DETECTING_HIGHLIGHTS,
   JobStatus.CUTTING_CLIPS,
 ];
-
-function EmptyStateTips() {
-  const tips = [
-    {
-      icon: <YoutubeIcon className="h-4 w-4 text-[#FF0000]" />,
-      title: "Long-form YouTube videos work best",
-      desc: "Podcasts, interviews, and talking-head videos produce the highest engagement.",
-    },
-    {
-      icon: <CheckCircleIcon className="h-4 w-4" />,
-      title: "Automated AI clipping",
-      desc: "Blynta scores virality, trims pauses, and burns styled dynamic subtitles.",
-    },
-    {
-      icon: <LightbulbIcon className="h-4 w-4" />,
-      title: "Clean audio = sharper clips",
-      desc: "Minimizing heavy background tracks yields precise speech transcription.",
-    },
-  ];
-  return (
-    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-8 text-left w-full max-w-2xl">
-      {tips.map((t, i) => (
-        <li
-          key={i}
-          className="flex flex-col p-3.5 rounded-xl bg-card border border-border/70 shadow-2xs"
-        >
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary mb-2">
-            {t.icon}
-          </div>
-          <p className="text-xs font-semibold text-foreground">{t.title}</p>
-          <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
-            {t.desc}
-          </p>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export function ClipsLibrary() {
   const router = useRouter();
@@ -148,17 +106,11 @@ export function ClipsLibrary() {
     });
   }, [allJobs, statusFilter, searchQuery, sortBy]);
 
-  const contextualToolbar = <LibraryCount count={total} label="videos" />;
-
   return (
-    <PageContent toolbar={contextualToolbar}>
+    <PageContent>
       <LibraryHeading
-        title={
-          <>
-            Clips Library<span className="text-primary">.</span>
-          </>
-        }
-        description="Turn your long-form videos into high-performing viral shorts."
+        title="My Clips"
+        description={`${total} uploaded or linked ${total === 1 ? "video" : "videos"}`}
         action={
           <AppButton
             variant="default"
@@ -167,7 +119,7 @@ export function ClipsLibrary() {
             icon={<PlusIcon className="h-4 w-4" />}
             className="self-start md:self-auto h-9 font-semibold shadow-sm"
           >
-            Create New Clips
+            New short clips
           </AppButton>
         }
       />
@@ -228,14 +180,13 @@ export function ClipsLibrary() {
       ) : statusFilter === "all" && total === 0 ? (
         /* Zero videos onboarding empty state */
         <AppCard className=" overflow-hidden" useDefaultClasses={false}>
-          <div className="px-6 py-14 flex flex-col items-center text-center">
+          <div className="px-6 py-9 flex flex-col items-center text-center">
             <div className="h-14 w-14 rounded-md bg-primary/10 flex items-center justify-center mb-4 text-primary border border-primary/20">
               <FilmIcon className="h-7 w-7" />
             </div>
             <h3 className="text-lg font-bold text-foreground">No videos yet</h3>
             <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground max-w-md">
-              Upload or paste a long-form video link to start automatically
-              extracting high-performing viral shorts.
+              Start with a YouTube or Vimeo link.
             </p>
             <AppButton
               variant="default"
@@ -244,9 +195,8 @@ export function ClipsLibrary() {
               icon={<PlusIcon className="h-4 w-4" />}
               className="mt-5 font-semibold shadow-sm"
             >
-              Create your first video
+              Create your first clips
             </AppButton>
-            <EmptyStateTips />
           </div>
         </AppCard>
       ) : filteredJobs.length === 0 ? (
