@@ -1,11 +1,14 @@
 "use client";
 import { Avatar, AvatarImage, AvatarFallback } from "../primitives/avatar";
+import { cn } from "../lib/utils";
 export function AppIdentityAvatar({
   name,
   src,
+  className,
 }: {
   name: string;
   src?: string | null;
+  className?: string;
 }) {
   const initials = (name || "?")
     .trim()
@@ -15,7 +18,10 @@ export function AppIdentityAvatar({
     .join("")
     .toUpperCase();
   return (
-    <Avatar className="h-8 w-8 rounded-lg overflow-hidden" aria-label={name}>
+    <Avatar
+      className={cn("h-8 w-8 rounded-lg overflow-hidden", className)}
+      aria-label={name}
+    >
       {src && <AvatarImage src={src} alt={name} className="object-cover" />}
       <AvatarFallback className="rounded-lg bg-primary/15 text-primary text-xs font-bold">
         {initials}

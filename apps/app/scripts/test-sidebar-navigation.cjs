@@ -93,6 +93,7 @@ const { AppShell, navGroups } = load("components/layout/AppShell.tsx", {
   "@blynta/ui": {
     ...workspace,
     AppButton: container,
+    AppCreditsControl: container,
     AppProductHeader: container,
   },
   "@/components/ui/separator": { Separator: () => null },
@@ -108,6 +109,10 @@ const { AppShell, navGroups } = load("components/layout/AppShell.tsx", {
     AvatarFallback: container,
   },
   "@/lib/utils": load("lib/utils.ts"),
+  "@/features/billing/queries": { useCreditBalance: () => ({}) },
+  "@/features/jobs/studio-navigation": {
+    studioHomeUrl: () => "https://studio.example.test",
+  },
   "@/features/auth/queries": { useCurrentUser: () => ({ data: null }) },
   "@/features/dashboard/components/InviteMembersDialog": {
     InviteMembersDialog: () => null,
@@ -130,12 +135,13 @@ const { AppShell, navGroups } = load("components/layout/AppShell.tsx", {
 const items = navGroups.flatMap((group) => group.items);
 
 test("every actual sidebar item uses segment-safe section matching", () => {
-  assert.equal(items.length, 14);
+  assert.equal(items.length, 12);
   for (const item of items) {
-    assert.equal(isNavItemActive(item.href, item), !item.disabled, item.label);
+    const internal = !item.disabled && !item.external;
+    assert.equal(isNavItemActive(item.href, item), internal, item.label);
     assert.equal(
       isNavItemActive(`${item.href}/123/details`, item),
-      !item.disabled,
+      internal,
       item.label,
     );
     assert.equal(isNavItemActive(`${item.href}-old`, item), false, item.label);
@@ -180,8 +186,13 @@ for (const pathname of [
       if (expectedHref) {
         assert.ok(active[0][1].includes(`href="${expectedHref}"`));
         assert.match(active[0][1], /\bbg-selected\b/);
-        assert.match(active[0][1], /\btext-primary\b/);
+        assert.match(active[0][1], /\btext-sidebar-accent-foreground\b/);
+        assert.doesNotMatch(active[0][1], /before:|border-l|shadow/);
       }
+      assert.match(
+        nav,
+        /href="https:\/\/studio\.example\.test" target="_blank" rel="noopener noreferrer"/,
+      );
     }
   });
 }

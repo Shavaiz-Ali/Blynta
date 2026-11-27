@@ -55,6 +55,8 @@ for (const [route, title] of Object.entries({
       (html.match(/aria-label="View credit balance"/g) || []).length,
       1,
     );
+    assert.match(html, /50 credits/);
+    assert.match(html, /aria-label="Breadcrumb"/);
     assert.match(html, /Notifications/);
     assert.match(html, /Layout Preview/);
     assert.equal(getAppRoute(route).workspace, route === "/studio/clip-1");
@@ -95,7 +97,8 @@ test("shared shell owns collapse and drawer state across route changes", () => {
         return {};
       },
     },
-    "@blynta/ui": { AppSidebar: Sidebar },
+    "@/features/billing/queries": { useCreditBalance: () => ({}) },
+    "@blynta/ui": { AppSidebar: Sidebar, AppCreditsControl() {} },
     "./AppHeader": { AppHeader: Header },
     "@/components/ui/sheet": { Sheet },
     "@/features/dashboard/components/InviteMembersDialog": {
@@ -219,20 +222,24 @@ test("profile keeps the shared account menu and existing destinations", () => {
       "@blynta/auth/client": { logoutProduct() {} },
     },
   );
-  const tree = UserDropdown({ profile: { name: "Account" } });
+  const onInvite = () => {};
+  const tree = UserDropdown({ profile: { name: "Account" }, onInvite });
   assert.deepEqual(
-    tree.props.links.map((link) => link.render.props.href),
-    ["/profile", "/billing"],
+    tree.props.links.flatMap((link) =>
+      link.render ? [link.render.props.href] : [],
+    ),
+    ["/profile", "/activity", "/billing"],
+  );
+  assert.equal(
+    tree.props.links.find((link) => link.label === "Invite members").onClick,
+    onInvite,
   );
   assert.equal(typeof tree.props.onSignOut, "function");
 });
 
-test("loading and failed profile queries retain all global controls and session identity", () => {
+test("the header retains session identity before the profile query resolves", () => {
   const fixture = createFixture();
   const { AppHeaderRight } = load("components/layout/AppHeaderRight.tsx", {
-    "@/features/billing/queries": {
-      useCreditBalance: () => ({ data: undefined }),
-    },
     "@blynta/auth/react": {
       useSession: () => ({ data: { user: { name: "Session User" } } }),
     },
@@ -243,14 +250,11 @@ test("loading and failed profile queries retain all global controls and session 
         React.createElement("button", null, "Notifications"),
     },
   });
-  for (const profileError of [false, true]) {
-    const html = renderToStaticMarkup(
-      React.createElement(AppHeaderRight, { profileError }),
-    );
-    assert.match(html, /View credit balance/);
-    assert.match(html, /Notifications/);
-    assert.match(html, /Session User/);
-  }
+  const html = renderToStaticMarkup(
+    React.createElement(AppHeaderRight, { onInvite() {} }),
+  );
+  assert.match(html, /Notifications/);
+  assert.match(html, /Session User/);
   assert.ok(fixture.AppShell);
 });
 

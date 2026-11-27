@@ -4,6 +4,8 @@ type AppRoute = {
   pageHeading?: boolean;
 };
 
+export const newProjectHref = "/short-clips";
+
 /** Match URL segments, including dynamic descendants, without substring matches. */
 const sections = {
   dashboard: { title: "Home", pageHeading: true },

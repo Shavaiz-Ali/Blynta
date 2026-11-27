@@ -1,7 +1,16 @@
 "use client";
 
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
-import { Menu, PanelLeft, Zap, Bell, Sun, Check } from "lucide-react";
+import {
+  Menu,
+  PanelLeft,
+  Zap,
+  Bell,
+  Sun,
+  Check,
+  ChevronDown,
+  ChevronRight,
+} from "lucide-react";
 import { useTheme } from "next-themes";
 import { AppHeader } from "./AppWorkspace";
 import { AppButton } from "./AppButton";
@@ -31,6 +40,7 @@ export function AppProductHeader({
   sidebarId,
   mobileNavigationId,
   mobileNavigationOpen,
+  appearance = "default",
   children,
 }: {
   collapsed: boolean;
@@ -39,16 +49,27 @@ export function AppProductHeader({
   sidebarId?: string;
   mobileNavigationId?: string;
   mobileNavigationOpen?: boolean;
+  appearance?: "default" | "workspace";
   children: ReactNode;
 }) {
+  const workspace = appearance === "workspace";
   return (
-    <AppHeader>
+    <AppHeader
+      className={
+        workspace
+          ? "h-16 gap-3 bg-background px-3 backdrop-blur-none md:gap-4 xl:px-6"
+          : undefined
+      }
+    >
       <AppButton
         type="button"
         variant="ghost"
         size="icon"
         onClick={onMenu}
-        className="md:hidden h-8 w-8 rounded-lg -ml-1"
+        className={cn(
+          "md:hidden h-8 w-8 rounded-lg -ml-1",
+          workspace && "m-0 h-10 w-10 rounded-md",
+        )}
         aria-label="Open menu"
         aria-expanded={mobileNavigationOpen}
         aria-controls={mobileNavigationOpen ? mobileNavigationId : undefined}
@@ -61,7 +82,11 @@ export function AppProductHeader({
           variant="ghost"
           size="icon"
           onClick={onCollapse}
-          className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground"
+          className={cn(
+            "h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground",
+            workspace &&
+              "h-9 w-10 rounded-lg border-border text-foreground [&_svg]:size-5",
+          )}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}
@@ -69,7 +94,7 @@ export function AppProductHeader({
         >
           <PanelLeft className="h-4.5 w-4.5" />
         </AppButton>
-        <div className="h-5 w-px bg-border/80 shrink-0" />
+        {!workspace && <div className="h-5 w-px bg-border/80 shrink-0" />}
       </div>
       <div className="flex-1 min-w-0 flex items-center">{children}</div>
     </AppHeader>
@@ -78,16 +103,26 @@ export function AppProductHeader({
 
 export function AppHeaderActions({
   credits,
+  theme,
+  appearance = "default",
   notifications,
   account,
 }: {
-  credits: ReactNode;
+  credits?: ReactNode;
+  theme?: ReactNode;
+  appearance?: "default" | "workspace";
   notifications: ReactNode;
   account: ReactNode;
 }) {
   return (
-    <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+    <div
+      className={cn(
+        "ml-auto flex items-center gap-1.5 sm:gap-2",
+        appearance === "workspace" && "shrink-0 gap-1 sm:gap-4",
+      )}
+    >
       {credits}
+      {theme}
       {notifications}
       {account}
     </div>
@@ -103,6 +138,7 @@ export function AppCreditsControl({
   error,
   billingLink,
   usageLink,
+  appearance = "default",
 }: {
   balance?: number;
   reserved?: number;
@@ -112,23 +148,56 @@ export function AppCreditsControl({
   error?: string;
   billingLink?: ReactElement;
   usageLink?: ReactElement;
+  appearance?: "default" | "summary" | "icon";
 }) {
   const paid = plan === "pro" || plan === "business";
+  const icon = (
+    <Zap className="size-5 shrink-0 fill-current" aria-hidden="true" />
+  );
   return (
     <AppPopover
       contentClassName="w-64 p-4 rounded-xl"
       trigger={
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-card border border-border/80 hover:border-primary/40 text-xs font-semibold text-foreground transition-colors shadow-xs cursor-pointer"
+          className={cn(
+            "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-card border border-border/80 hover:border-primary/40 text-xs font-semibold text-foreground transition-colors shadow-xs cursor-pointer",
+            appearance === "summary" &&
+              "flex w-full min-w-0 gap-2.5 bg-background p-2 text-left shadow-none hover:bg-muted",
+            appearance === "icon" &&
+              "mx-auto flex size-10 justify-center bg-selected p-0 text-primary shadow-none",
+          )}
           title="View credit balance"
           aria-label="View credit balance"
         >
-          <Zap className="h-3.5 w-3.5 text-primary fill-primary shrink-0" />
-          <span className="tabular-nums font-bold">{balance ?? "—"}</span>
-          <span className="text-[11px] text-muted-foreground hidden sm:inline font-normal">
-            credits
-          </span>
+          {appearance === "summary" ? (
+            <>
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-selected text-primary">
+                {icon}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold tabular-nums">
+                  {balance ?? "—"} credits
+                </span>
+                {plan && (
+                  <span className="block truncate text-xs font-normal capitalize text-muted-foreground">
+                    {plan} plan
+                  </span>
+                )}
+              </span>
+              <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+            </>
+          ) : appearance === "icon" ? (
+            icon
+          ) : (
+            <>
+              <Zap className="h-3.5 w-3.5 text-primary fill-primary shrink-0" />
+              <span className="tabular-nums font-bold">{balance ?? "—"}</span>
+              <span className="text-[11px] text-muted-foreground hidden sm:inline font-normal">
+                credits
+              </span>
+            </>
+          )}
         </button>
       }
     >
@@ -214,19 +283,23 @@ export interface AppAccountIdentity {
   avatarUrl?: string | null;
   plan?: string | null;
 }
-export interface AppAccountLink {
-  label: string;
-  render: ReactElement;
-}
+export type AppAccountLink = { label: string } & (
+  | { render: ReactElement; onClick?: never }
+  | { render?: never; onClick: () => void }
+);
+
 export function AppAccountMenu({
   profile,
   links,
   onSignOut,
+  appearance = "default",
 }: {
   profile: AppAccountIdentity;
   links: AppAccountLink[];
   onSignOut: (onSuccess: () => Promise<void>) => void | Promise<void>;
+  appearance?: "default" | "workspace";
 }) {
+  const workspace = appearance === "workspace";
   const paid = profile.plan === "pro" || profile.plan === "business";
   const { theme, setTheme } = useTheme();
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -260,15 +333,33 @@ export function AppAccountMenu({
       <DropdownMenu>
         <DropdownMenuTrigger
           ref={menuTrigger}
-          className="flex items-center gap-2.5 rounded-lg p-1 pr-2 hover:bg-muted/60 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40 cursor-pointer"
+          className={cn(
+            "flex items-center gap-2.5 rounded-lg p-1 pr-2 hover:bg-muted/60 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40 cursor-pointer",
+            workspace && "min-h-10 gap-1.5 p-1 sm:gap-2.5",
+          )}
           aria-label="User menu"
         >
-          <div className="hidden sm:flex flex-col items-end leading-tight text-right min-w-0">
-            <span className="max-w-40 truncate text-xs font-semibold text-foreground">
+          <div
+            className={cn(
+              "hidden sm:flex flex-col items-end leading-tight text-right min-w-0",
+              workspace && "order-1 items-start text-left",
+            )}
+          >
+            <span
+              className={cn(
+                "max-w-40 truncate text-xs font-semibold text-foreground",
+                workspace && "max-w-32 text-sm",
+              )}
+            >
               {profile.name || profile.email || "Your account"}
             </span>
             {profile.plan && (
-              <span className="text-[11px] capitalize text-muted-foreground">
+              <span
+                className={cn(
+                  "text-[11px] capitalize text-muted-foreground",
+                  workspace && "text-xs",
+                )}
+              >
                 {profile.plan} plan
               </span>
             )}
@@ -276,7 +367,16 @@ export function AppAccountMenu({
           <AppIdentityAvatar
             name={profile.name || profile.email || "User"}
             src={profile.avatarUrl}
+            className={
+              workspace ? "order-0 size-8 rounded-full sm:size-10" : undefined
+            }
           />
+          {workspace && (
+            <ChevronDown
+              className="order-2 size-4 shrink-0"
+              aria-hidden="true"
+            />
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
@@ -307,6 +407,7 @@ export function AppAccountMenu({
             <DropdownMenuItem
               key={link.label}
               render={link.render}
+              onClick={link.onClick}
               className="rounded-lg text-xs cursor-pointer"
             >
               {link.label}
@@ -407,12 +508,14 @@ export function AppNotificationControl({
   open: controlledOpen,
   onOpenChange,
   className,
+  indicator = "count",
 }: {
   unreadCount?: number;
   children: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   className?: string;
+  indicator?: "count" | "dot";
 }) {
   const [localOpen, setLocalOpen] = useState(false);
   const open = controlledOpen ?? localOpen;
@@ -441,13 +544,19 @@ export function AppNotificationControl({
           {count > 0 && (
             <span
               className={cn(
-                "absolute -top-0.5 -right-0.5 flex items-center justify-center rounded-full bg-primary font-bold text-primary-foreground tabular-nums shadow-xs animate-in zoom-in-50 duration-200",
-                count > 9
-                  ? "h-4 min-w-4 px-1 text-[9px]"
-                  : "h-3.5 w-3.5 text-[9px]",
+                "absolute flex items-center justify-center rounded-full bg-primary font-bold text-primary-foreground tabular-nums",
+                indicator === "dot"
+                  ? "top-1.5 right-1.5 size-2.5 border border-background"
+                  : cn(
+                      "-top-0.5 -right-0.5 shadow-xs animate-in zoom-in-50 duration-200",
+                      count > 9
+                        ? "h-4 min-w-4 px-1 text-[9px]"
+                        : "h-3.5 w-3.5 text-[9px]",
+                    ),
               )}
+              aria-hidden="true"
             >
-              {count > 99 ? "99+" : count}
+              {indicator === "count" && (count > 99 ? "99+" : count)}
             </span>
           )}
         </AppButton>

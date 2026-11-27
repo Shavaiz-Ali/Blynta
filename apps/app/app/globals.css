@@ -2,9 +2,5 @@
 @import "tailwindcss";
 @import "@blynta/ui/styles/theme";
 @import "@blynta/ui/styles/production";
+@import "./workspace-theme.css";
 @source "../../../packages/ui/src";
-
-.production-shell > div > header {
-  background: var(--card);
-  backdrop-filter: none;
-}
