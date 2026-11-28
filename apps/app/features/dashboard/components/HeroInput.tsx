@@ -7,7 +7,21 @@ import {
   modelSelectionError,
 } from "@/features/ai-editor/ModelSelector";
 import Link from "next/link";
-import { toast } from "sonner";
+import { toast } from "@blynta/ui/primitives/sonner";
+import {
+  AppButton,
+  AppDialog,
+  AppInput,
+  AppDisclosure,
+  AppMediaComposer,
+  AppSkeleton,
+  AppSelect,
+  AppTextarea,
+} from "@blynta/ui";
+import { Link2, CircleHelp, History } from "lucide-react";
+import { PageHeading } from "@/components/layout/PageHeading";
+import { LongClipSettings } from "@/features/production/LongClipSettings";
+import { useLongClipDraft } from "@/features/production/use-long-clip-draft";
 import {
   SourcePlatform,
   useCreateJob,
@@ -15,18 +29,7 @@ import {
   type StylePresetInfo,
 } from "@/features/jobs";
 import { useCurrentUser } from "@/features/auth/queries";
-import { cn } from "@/lib/utils";
-import {
-  CoinsIcon,
-  AlertTriangleIcon,
-  CrownIcon,
-  CheckIcon,
-  ArrowRightIcon,
-  SlidersIcon,
-} from "../icons";
-import { AppButton } from "@blynta/ui";
-import { AppCardRoot, AppInput, AppTextarea, AppSelect } from "@blynta/ui";
-import { AppDialog } from "@blynta/ui";
+import { ArrowRightIcon, SlidersIcon } from "../icons";
 import { useCreditBalance } from "@/features/billing/queries";
 import { ApiError, axiosClient } from "@/config/axiosClient";
 import type { CreditEstimate } from "@blynta/types";
@@ -34,6 +37,11 @@ import { useRouter } from "next/navigation";
 import { HowCreditsWork } from "@/features/billing/components/HowCreditsWork";
 import { generationSourceUrl } from "../generation-input";
 import { GenerationConfirmation } from "./GenerationConfirmation";
+
+const CLIP_FORMATS = [
+  { value: "short", label: "Short Clips" },
+  { value: "long", label: "Long Clips" },
+];
 
 function authorizationValues(estimate: CreditEstimate) {
   return JSON.stringify([
@@ -59,24 +67,20 @@ const PRESETS_FALLBACK: StylePresetInfo[] = [
   { key: "motivational", label: "Motivational", isPro: true },
 ];
 
-const PRESET_META: Record<string, { icon: string; description: string }> = {
+const PRESET_META: Record<string, { description: string }> = {
   default: {
-    icon: "✨",
     description:
       "Natural AI highlight detection with clean Montserrat subtitles",
   },
   meme: {
-    icon: "😂",
     description:
       "Prioritizes punchlines & twists with bold animated pop captions",
   },
   sad: {
-    icon: "🥺",
     description:
       "Prioritizes heartfelt & sincere moments with elegant serif captions",
   },
   motivational: {
-    icon: "⚡",
     description:
       "Prioritizes inspiring advice & high energy with dynamic captions",
   },
@@ -86,13 +90,21 @@ interface HeroInputProps {
   onSuccess?: () => void;
   initialSourceUrl?: string;
   reviewJobId?: string;
+  initialMode?: "short" | "long";
+  workspace?: boolean;
 }
 
 export function HeroInput({
   onSuccess,
   initialSourceUrl = "",
   reviewJobId,
+  initialMode = "short",
+  workspace = false,
 }: HeroInputProps) {
+  const [mode, setMode] = React.useState(initialMode);
+  const long = useLongClipDraft();
+  const submitButton = React.useRef<HTMLButtonElement>(null);
+  const sourceInput = React.useRef<HTMLInputElement>(null);
   const { data: profile } = useCurrentUser();
   const balance = useCreditBalance();
   const [creditsHelpOpen, setCreditsHelpOpen] = React.useState(false);
@@ -127,7 +139,7 @@ export function HeroInput({
   const [aiModel, setAiModel] = React.useState<string>("auto");
   const models = useAvailableEditingModels("highlight_detection");
 
-  const { mutate, isPending, failureReason, reset } = useCreateJob({
+  const { mutate, isPending, reset } = useCreateJob({
     onSuccess: (data) => {
       submittingRef.current = false;
       setChecking(false);
@@ -140,7 +152,7 @@ export function HeroInput({
       setCustomPrompt("");
       setAiModel("auto");
       setAdvancedOpen(false);
-      toast.success("Video ingested! AI clip generation started.");
+      toast.success("Short Clips queued.");
       router.push(`/short-clips/${data._id || data.id}`);
       onSuccess?.();
     },
@@ -148,54 +160,51 @@ export function HeroInput({
       submittingRef.current = false;
       setChecking(false);
       setConfirmationError(
-        "Couldn’t start generation. Try again to check the latest estimate.",
-      );
-      toast.error(
         err instanceof Error
           ? err.message
-          : "Failed to submit video. Please try again.",
+          : "Couldn’t start generation. Try again.",
       );
     },
   });
 
-  const isCustomPromptSet = customPrompt.trim().length > 0;
-  const isCustomModelSet = aiModel !== "auto";
-  const hasAdvancedOverrides = isCustomPromptSet || isCustomModelSet;
-  const platformError =
-    failureReason instanceof Error ? failureReason.message : undefined;
-  const submitDisabled =
-    !url.trim() ||
-    isPending ||
-    estimating ||
+  const shortMode = mode === "short";
+  const busy = shortMode
+    ? isPending || estimating || checking
+    : long.review.estimating || long.review.submitting;
+  const shortBlocked =
     !balance.data?.enabled ||
-    !!modelSelectionError(models.data, aiModel) ||
-    !!presets.find((p) => p.key === stylePreset && p.isPro && !isPaid);
-
+    !!balance.error ||
+    !!modelSelectionError(models.data, aiModel);
+  const canChangeMode = !busy && !confirmation && !long.review.quote;
   async function handleSubmit(e?: React.FormEvent) {
     e?.preventDefault();
-    if (estimatingRef.current || submittingRef.current || isPending) return;
-    if (modelSelectionError(models.data, aiModel)) {
-      setFieldError(modelSelectionError(models.data, aiModel));
-      return;
-    }
-    if (!url.trim()) {
-      setFieldError("Paste a YouTube or Vimeo video link to get started.");
-      return;
-    }
-
-    if (presets.find((p) => p.key === stylePreset && p.isPro && !isPaid)) {
-      setFieldError("This highlight style requires a paid plan.");
-      return;
-    }
+    if (busy || estimatingRef.current || submittingRef.current) return;
     let sourceUrl: string;
     try {
       sourceUrl = generationSourceUrl(url);
     } catch (error) {
-      setFieldError((error as Error).message);
+      setFieldError(
+        url.trim()
+          ? (error as Error).message
+          : "Paste a YouTube or Vimeo video link.",
+      );
+      sourceInput.current?.focus();
       return;
     }
-
     setFieldError(undefined);
+    if (!shortMode) {
+      long.review.request({
+        sourceUrl,
+        durationRange: long.durationRange,
+        instruction: long.instruction.trim() || undefined,
+      });
+      return;
+    }
+    if (shortBlocked) return;
+    if (presets.find((p) => p.key === stylePreset && p.isPro && !isPaid)) {
+      setFieldError("This highlight style requires a paid plan.");
+      return;
+    }
     reset();
 
     const body: Parameters<typeof mutate>[0] = {
@@ -350,210 +359,280 @@ export function HeroInput({
     }
   }
 
+  const modelIssue = !models.isPending
+    ? modelSelectionError(models.data, aiModel)
+    : undefined;
+
+  const shortSettings = (
+    <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+      <AppSelect
+        aria-label="Highlight style"
+        label="Highlight style"
+        labelClassName="text-muted-foreground"
+        size="sm"
+        value={stylePreset}
+        onValueChange={setStylePreset}
+        wrapperClassName="w-44 max-w-full"
+        disabled={busy}
+        contentClassName="min-w-56 max-w-[calc(100vw-2rem)]"
+        options={presets.map((preset) => ({
+          value: preset.key,
+          label: preset.label + (preset.isPro && !isPaid ? " · Pro" : ""),
+          description: PRESET_META[preset.key]?.description,
+          disabled: preset.isPro && !isPaid,
+        }))}
+      />
+      <div className="flex min-w-0 flex-wrap items-start gap-1 pt-5">
+        <AppDisclosure
+          title="AI model"
+          defaultOpen={false}
+          className="mt-0 max-w-full"
+          triggerClassName="w-fit min-h-8 text-muted-foreground"
+        >
+          <div className="w-52 max-w-full">
+            <ModelSelector
+              data={models.data}
+              loading={models.isPending}
+              error={models.isError}
+              selected={aiModel}
+              onChange={setAiModel}
+              disabled={busy}
+              compact
+              field
+            />
+          </div>
+        </AppDisclosure>
+        <AppButton
+          variant="ghost"
+          size="sm"
+          disabled={busy}
+          onClick={() => setAdvancedOpen(true)}
+          icon={<SlidersIcon className="size-4" />}
+          aria-haspopup="dialog"
+          className="min-h-8 text-muted-foreground"
+        >
+          {customPrompt ? "Edit focus instructions" : "Focus instructions"}
+        </AppButton>
+      </div>
+    </div>
+  );
   return (
     <div className="w-full">
-      <AppCardRoot className="flex-col gap-0 rounded-xl border bg-card shadow-none">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3.5 sm:px-6">
-          <h2 className="text-sm font-semibold">New short clips</h2>
+      {workspace && (
+        <PageHeading
+          title={
+            shortMode
+              ? "Turn long videos into short clips"
+              : "Find the best longer moments"
+          }
+          description={
+            shortMode
+              ? "Find the best moments in a video and turn them into vertical clips."
+              : "Extract meaningful segments while preserving the original video format."
+          }
+          actions={
+            !shortMode && (
+              <AppButton
+                variant="outline"
+                nativeButton={false}
+                render={<Link href="/job-history?tool=long" />}
+                role="link"
+                className="min-h-9"
+                icon={<History className="size-4" aria-hidden="true" />}
+              >
+                Analysis history
+              </AppButton>
+            )
+          }
+        />
+      )}
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className={workspace ? "mt-7 space-y-4 sm:mt-8" : "space-y-4"}
+      >
+        <AppMediaComposer
+          settings={
+            shortMode ? (
+              shortSettings
+            ) : (
+              <LongClipSettings draft={long} disabled={busy} />
+            )
+          }
+        >
+          <AppInput
+            ref={sourceInput}
+            label="Source video link"
+            labelClassName="sr-only"
+            type="text"
+            name="sourceUrl"
+            inputMode="url"
+            autoComplete="url"
+            enterKeyHint="go"
+            required
+            value={url}
+            onChange={(event) => {
+              setUrl(event.target.value);
+              setFieldError(undefined);
+              long.review.resetEstimate();
+            }}
+            prefixIcon={<Link2 className="size-[18px]" aria-hidden="true" />}
+            helperText="Use a YouTube or Vimeo link Blynta can access."
+            error={
+              fieldError || (!shortMode ? long.review.estimateError : undefined)
+            }
+            placeholder="Paste a video link"
+            disabled={busy}
+            size="lg"
+            className="h-12 rounded-lg bg-background pl-10 text-base shadow-none placeholder:text-muted-foreground dark:bg-background"
+          />
+          <AppSelect
+            aria-label="Clip format"
+            value={mode}
+            disabled={!canChangeMode}
+            onValueChange={(value) => {
+              if (value !== "short" && value !== "long") return;
+              setMode(value);
+              setFieldError(undefined);
+              long.review.resetEstimate();
+            }}
+            options={CLIP_FORMATS}
+            triggerClassName="h-12 rounded-lg bg-background px-3.5"
+          />
           <AppButton
-            type="button"
+            ref={submitButton}
+            type="submit"
+            isLoading={busy}
+            disabled={shortMode && shortBlocked}
+            icon={<ArrowRightIcon className="size-4" />}
+            iconPosition="right"
+            className="h-12 w-full px-4 font-semibold hover:bg-(--primary-hover)"
+          >
+            {shortMode ? "Review credits" : "Review analysis cost"}
+          </AppButton>
+        </AppMediaComposer>
+        {shortMode && models.isPending && (
+          <div role="status" aria-label="Checking model availability">
+            <AppSkeleton aria-hidden="true" className="h-3.5 w-32" />
+          </div>
+        )}
+        {shortMode && modelIssue && (
+          <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+            <p role="alert">{modelIssue}</p>
+            {models.isError && (
+              <AppButton
+                variant="link"
+                size="sm"
+                onClick={() => void models.refetch()}
+              >
+                Retry models
+              </AppButton>
+            )}
+          </div>
+        )}
+        {shortMode && balance.data && !balance.data.enabled && (
+          <p role="alert" className="text-sm text-warning">
+            New processing is temporarily unavailable because usage-based
+            billing is inactive.
+          </p>
+        )}
+        {shortMode && balance.error && (
+          <div role="alert" className="text-sm text-destructive">
+            Credit balance unavailable.{" "}
+            <AppButton
+              variant="link"
+              size="sm"
+              onClick={() => void balance.refetch()}
+            >
+              Retry balance
+            </AppButton>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+          {workspace && (
+            <ul
+              aria-label="Expected output"
+              className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground"
+            >
+              {(shortMode
+                ? [
+                    "Vertical 9:16 MP4",
+                    "AI-selected highlights",
+                    "Burned-in captions",
+                  ]
+                : [
+                    "Up to three ranked suggestions",
+                    "Original aspect ratio",
+                    "Adjustable segment boundaries",
+                  ]
+              ).map((item) => (
+                <li key={item} className="flex items-center gap-2">
+                  <span
+                    className="size-1 rounded-full bg-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          )}
+          <AppButton
             variant="ghost"
             size="sm"
             onClick={() => setCreditsHelpOpen(true)}
-            className="h-auto px-2 py-1 text-xs text-muted-foreground"
+            className="min-h-8 text-muted-foreground"
+            icon={<CircleHelp className="size-4" aria-hidden="true" />}
           >
-            <CoinsIcon className="size-3.5" />
             How credits work
           </AppButton>
         </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-6">
-          <div>
-            <label htmlFor="video-url-input" className="text-sm font-medium">
-              Source video link
-            </label>
-            <p
-              id="short-source-hint"
-              className="mt-1 text-sm text-muted-foreground"
-            >
-              Use a YouTube or Vimeo link Blynta can access.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <AppInput
-                id="video-url-input"
-                type="text"
-                inputMode="url"
-                autoComplete="url"
-                required
-                value={url}
-                onChange={(e) => {
-                  setUrl(e.target.value);
-                  if (fieldError) setFieldError(undefined);
-                }}
-                placeholder="Paste a YouTube or Vimeo link…"
-                className={cn(
-                  "h-11 w-full rounded-lg border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground",
-                  url && "pr-16",
-                  fieldError
-                    ? "border-destructive ring-1 ring-destructive/30"
-                    : undefined,
-                )}
-                disabled={isPending || estimating}
-                aria-invalid={!!fieldError}
-                aria-describedby={
-                  fieldError || platformError
-                    ? "short-source-hint generation-input-error"
-                    : "short-source-hint"
-                }
-              />
-              {url && (
-                <AppButton
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  aria-label="Clear video URL"
-                  disabled={isPending || estimating}
-                  onClick={() => {
-                    setUrl("");
-                    setFieldError(undefined);
-                    reset();
-                  }}
-                  className="absolute right-1 top-1.5"
-                >
-                  Clear
-                </AppButton>
-              )}
-            </div>
-          </div>
-
-          {/* Error */}
-          {(fieldError || platformError) && (
-            <p
-              id="generation-input-error"
-              role="alert"
-              className="flex items-center gap-1.5 text-xs text-destructive px-1 pt-1"
-            >
-              <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0" />
-              {fieldError || platformError}
-            </p>
-          )}
-          <div className="space-y-3 border-t pt-4">
-            <h3 className="text-sm font-medium">Highlight settings</h3>
-            <div className="flex min-w-0 flex-wrap items-start gap-2">
-              <div className="min-w-0 w-full sm:w-auto">
-                <ModelSelector
-                  data={models.data}
-                  loading={models.isPending}
-                  error={models.isError}
-                  selected={aiModel}
-                  onChange={setAiModel}
-                  disabled={isPending || checking || !!confirmation}
-                />
-              </div>
-
-              <AppSelect
-                aria-label="Highlight style"
-                size="sm"
-                value={stylePreset}
-                onValueChange={setStylePreset}
-                disabled={isPending || estimating || !!confirmation}
-                wrapperClassName="w-full sm:w-44"
-                options={presets.map((p) => ({
-                  value: p.key,
-                  label: (
-                    <span>
-                      {PRESET_META[p.key]?.icon} {p.label}
-                      {p.isPro ? " · Pro" : ""}
-                    </span>
-                  ),
-                  description: PRESET_META[p.key]?.description,
-                  disabled: p.isPro && !isPaid,
-                }))}
-              />
-              <AppButton
-                type="button"
-                variant="ghost"
-                disabled={isPending || estimating || !!confirmation}
-                onClick={() => setAdvancedOpen(true)}
-                className={cn(
-                  "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors",
-                  hasAdvancedOverrides
-                    ? "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
-                    : "border-border/70 bg-background text-muted-foreground hover:border-border hover:bg-muted/60 hover:text-foreground",
-                )}
-              >
-                <SlidersIcon className="h-3.5 w-3.5" />
-                <span>Focus instructions</span>
-                {!isPaid && (
-                  <span className="rounded bg-primary/10 px-1 py-px text-[8px] font-bold uppercase tracking-wider text-primary">
-                    Pro
-                  </span>
-                )}
-                {hasAdvancedOverrides && (
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <CheckIcon className="h-2.5 w-2.5" />
-                  </span>
-                )}
-              </AppButton>
-            </div>
-            <AppButton
-              type="submit"
-              disabled={submitDisabled}
-              isLoading={isPending || estimating}
-              icon={<ArrowRightIcon className="h-3.5 w-3.5" />}
-              iconPosition="right"
-              className="mt-2 min-h-10 w-full sm:w-auto"
-            >
-              Review credits
-            </AppButton>
-          </div>
-        </form>
-        {balance.data && !balance.data.enabled && (
-          <p role="alert" className="px-4 pb-4 text-sm text-warning sm:px-6">
-            Usage-based billing is not active. New processing is temporarily
-            unavailable.
-          </p>
-        )}
-        {balance.error && (
-          <div
-            role="alert"
-            className="px-4 pb-4 text-sm text-destructive sm:px-6"
-          >
-            Credit balance unavailable.{" "}
-            <AppButton
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => void balance.refetch()}
-            >
-              Try again
-            </AppButton>
-          </div>
-        )}
-      </AppCardRoot>
-
-      <GenerationConfirmation
-        estimate={confirmation?.estimate}
-        available={
-          verifiedAvailable === undefined ||
-          balance.data?.available !== verifiedAvailable.prior
-            ? (balance.data?.available ?? confirmation?.estimate.available ?? 0)
-            : verifiedAvailable.available
-        }
-        busy={isPending || checking}
-        checking={checking}
-        enabled={!!balance.data?.enabled && !balance.error}
-        error={confirmationError}
-        onCancel={() => {
-          if (!submittingRef.current && !isPending) {
-            setConfirmation(null);
-            setConfirmationError(undefined);
+      </form>
+      {!shortMode ? (
+        <GenerationConfirmation
+          mode="analysis"
+          estimate={long.review.quote}
+          available={long.review.quote?.availableCredits ?? 0}
+          enabled
+          busy={long.review.submitting}
+          checking={long.review.checking}
+          error={long.review.submissionError}
+          summary={
+            long.review.quote && (
+              <p>
+                {long.review.quote.title} ·{" "}
+                {long.review.quote.durationRange.replace("-", "–")} minutes
+              </p>
+            )
           }
-        }}
-        onApprove={approveGeneration}
-      />
+          returnFocus={() => submitButton.current}
+          onCancel={long.review.dismiss}
+          onApprove={() => void long.review.approve()}
+        />
+      ) : (
+        <GenerationConfirmation
+          returnFocus={() => submitButton.current}
+          estimate={confirmation?.estimate}
+          available={
+            verifiedAvailable === undefined ||
+            balance.data?.available !== verifiedAvailable.prior
+              ? (balance.data?.available ??
+                confirmation?.estimate.available ??
+                0)
+              : verifiedAvailable.available
+          }
+          busy={isPending || checking}
+          checking={checking}
+          enabled={!!balance.data?.enabled && !balance.error}
+          error={confirmationError}
+          onCancel={() => {
+            if (!submittingRef.current && !isPending) {
+              setConfirmation(null);
+              setConfirmationError(undefined);
+            }
+          }}
+          onApprove={approveGeneration}
+        />
+      )}
       <HowCreditsWork
         open={creditsHelpOpen}
         onOpenChange={setCreditsHelpOpen}
@@ -578,32 +657,16 @@ export function HeroInput({
         }
       >
         {!isPaid ? (
-          <div className="relative overflow-hidden rounded-xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card p-4 sm:p-5 shadow-xs">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3.5">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/15 text-primary">
-                  <CrownIcon className="h-4.5 w-4.5" />
-                </div>
-                <div className="space-y-1">
-                  <h4 className="text-sm font-bold text-foreground">
-                    Advanced AI models and custom prompts
-                  </h4>
-                  <p className="max-w-lg text-xs leading-relaxed text-muted-foreground">
-                    Upgrade to select deeper reasoning models and tell Blynta
-                    exactly which moments to prioritize.
-                  </p>
-                </div>
-              </div>
-              <Link href="/billing" className="shrink-0">
-                <AppButton
-                  size="sm"
-                  className="cursor-pointer"
-                  icon={<CrownIcon className="h-3.5 w-3.5" />}
-                >
-                  Upgrade plan
-                </AppButton>
-              </Link>
-            </div>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Custom focus instructions are available on paid plans.
+            </p>
+            <Link
+              href="/billing"
+              className="font-medium text-primary underline"
+            >
+              View plans
+            </Link>
           </div>
         ) : (
           <div className="space-y-4">

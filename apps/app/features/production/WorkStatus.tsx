@@ -1,4 +1,5 @@
 import { Check, CircleAlert, Clock3, Minus } from "lucide-react";
+import { AppStatusBadge } from "@blynta/ui";
 import type { LongClipStage } from "@blynta/types";
 
 export const longClipStages: Record<LongClipStage, string> = {
@@ -10,6 +11,22 @@ export const longClipStages: Record<LongClipStage, string> = {
   uploading: "Preparing download",
 };
 
+const terminal = {
+  completed: { label: "Completed", tone: "success", icon: Check },
+  no_suggestions: { label: "No suggestions", tone: "neutral", icon: Minus },
+  failed: { label: "Failed", tone: "destructive", icon: CircleAlert },
+  cancelled: { label: "Cancelled", tone: "neutral", icon: Minus },
+  pending: { label: "Queued", tone: "warning", icon: Clock3 },
+  queued: { label: "Queued", tone: "warning", icon: Clock3 },
+} as const;
+
+const processing: Record<string, string> = {
+  transcribing: "Transcribing",
+  detecting_highlights: "Finding highlights",
+  cutting_clips: "Creating clips",
+  cancelling: "Cancelling",
+};
+
 export function WorkStatus({
   status,
   stage,
@@ -17,63 +34,21 @@ export function WorkStatus({
   status: string;
   stage?: LongClipStage;
 }) {
-  if (status === "completed" || status === "no_suggestions") {
-    return (
-      <Status
-        icon={Check}
-        label={status === "completed" ? "Completed" : "No suggestions"}
-        className="text-success"
-      />
-    );
-  }
-  if (status === "failed") {
-    return (
-      <Status icon={CircleAlert} label="Failed" className="text-destructive" />
-    );
-  }
-  if (status === "cancelled") {
-    return (
-      <Status
-        icon={Minus}
-        label="Cancelled"
-        className="text-muted-foreground"
-      />
-    );
-  }
+  const known = Object.hasOwn(terminal, status)
+    ? terminal[status as keyof typeof terminal]
+    : undefined;
+  const Icon = known?.icon ?? Clock3;
+  const label =
+    known?.label ??
+    (stage && longClipStages[stage]) ??
+    processing[status] ??
+    "Processing";
   return (
-    <Status
-      icon={Clock3}
-      label={
-        stage
-          ? longClipStages[stage]
-          : ({
-              pending: "Queued",
-              queued: "Queued",
-              transcribing: "Transcribing",
-              detecting_highlights: "Finding highlights",
-              cutting_clips: "Creating clips",
-              cancelling: "Cancelling",
-            }[status] ?? "Processing")
-      }
-      className="text-primary"
-    />
-  );
-}
-
-function Status({
-  icon: Icon,
-  label,
-  className,
-}: {
-  icon: typeof Check;
-  label: string;
-  className: string;
-}) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 text-xs font-medium ${className}`}
+    <AppStatusBadge
+      tone={known?.tone ?? "info"}
+      icon={<Icon aria-hidden="true" />}
     >
-      <Icon className="size-3.5 shrink-0" aria-hidden="true" /> {label}
-    </span>
+      {label}
+    </AppStatusBadge>
   );
 }

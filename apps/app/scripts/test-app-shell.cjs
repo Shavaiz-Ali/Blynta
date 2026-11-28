@@ -56,6 +56,7 @@ for (const [route, title] of Object.entries({
       1,
     );
     assert.match(html, /50 credits/);
+    assert.match(html, /aria-label="Invite"/);
     assert.match(html, /aria-label="Breadcrumb"/);
     assert.match(html, /Notifications/);
     assert.match(html, /Layout Preview/);
@@ -79,6 +80,7 @@ test("shared shell owns collapse and drawer state across route changes", () => {
   const { AppShell } = load("components/layout/AppShell.tsx", {
     react: {
       ...React,
+      useRef: (current) => ({ current }),
       useState(initial) {
         const i = cursor++;
         if (!(i in state)) state[i] = initial;

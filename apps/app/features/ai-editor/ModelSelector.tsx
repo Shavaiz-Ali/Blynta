@@ -1,5 +1,5 @@
 "use client";
-import { AppSelect, AppButton, AppSpinner } from "@blynta/ui";
+import { AppSelect, AppButton, AppSpinner, AppSkeleton } from "@blynta/ui";
 import type { AvailableEditingModels } from "./models";
 export function modelSelectionError(
   data: AvailableEditingModels | undefined,
@@ -23,6 +23,7 @@ export function ModelSelector({
   onChange,
   disabled = false,
   compact = false,
+  field = false,
 }: {
   data?: AvailableEditingModels;
   loading: boolean;
@@ -31,7 +32,14 @@ export function ModelSelector({
   onChange: (id: string) => void;
   disabled?: boolean;
   compact?: boolean;
+  field?: boolean;
 }) {
+  if (field && loading)
+    return (
+      <div role="status" aria-label="Checking model availability">
+        <AppSkeleton className="h-8 w-full" />
+      </div>
+    );
   if (loading)
     return (
       <div
@@ -46,7 +54,11 @@ export function ModelSelector({
     return (
       <p
         role="status"
-        className="max-w-sm text-xs leading-5 text-muted-foreground"
+        className={
+          field
+            ? "flex min-h-8 items-center text-xs text-muted-foreground"
+            : "max-w-sm text-xs leading-5 text-muted-foreground"
+        }
       >
         {compact
           ? "Models unavailable"
@@ -81,7 +93,13 @@ export function ModelSelector({
           value={selected}
           onValueChange={onChange}
           disabled={disabled}
-          wrapperClassName={compact ? "min-w-0 w-32" : "min-w-0 w-full sm:w-64"}
+          wrapperClassName={
+            field
+              ? "min-w-0 w-full"
+              : compact
+                ? "min-w-0 w-32"
+                : "min-w-0 w-full sm:w-64"
+          }
           options={[
             {
               value: "auto",

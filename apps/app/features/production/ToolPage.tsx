@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Captions, FileText, Scissors, Video } from "lucide-react";
 import { buttonVariants } from "@blynta/ui/primitives/button";
 import { PageContent } from "@/components/layout/PageContent";
+import { PageHeading } from "@/components/layout/PageHeading";
 import { cn } from "@/lib/utils";
 
 export function ToolLink({
@@ -68,25 +69,10 @@ export function ToolPage({
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const { icon: Icon, title, description } = productionTools[tool];
+  const { title, description } = productionTools[tool];
   return (
     <PageContent>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-3.5">
-          <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-selected text-primary">
-            <Icon className="size-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              {title}
-            </h1>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              {description}
-            </p>
-          </div>
-        </div>
-        {actions}
-      </div>
+      <PageHeading title={title} description={description} actions={actions} />
       {children}
     </PageContent>
   );
@@ -100,7 +86,7 @@ export function ToolPanel({
   children: ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-xl border bg-card">
+    <section className="min-w-0 overflow-hidden rounded-lg border bg-card">
       <h2 className="border-b px-4 py-3.5 text-sm font-semibold sm:px-6">
         {title}
       </h2>

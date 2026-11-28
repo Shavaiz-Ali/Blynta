@@ -40,6 +40,9 @@ function load(relative, mocks = {}) {
           AppCard: wrapper,
           AppCardRoot: wrapper,
           AppTabs: wrapper,
+          AppPanelTabs: wrapper,
+          AppMediaComposer: wrapper,
+          AppDisclosure: wrapper,
           AppTabsContent: wrapper,
           AppListSkeleton: ({ label }) =>
             React.createElement(
@@ -88,6 +91,18 @@ function load(relative, mocks = {}) {
           { get: (_, key) => mocks[id][key] ?? defaults[key] },
         );
       }
+      if (id === "@blynta/ui/primitives/sonner")
+        return mocks.sonner ?? { toast: {} };
+      if (id === "@/features/production/LongClipSettings")
+        return { LongClipSettings: () => null };
+      if (id === "@/features/production/use-long-clip-draft")
+        return {
+          useLongClipDraft: () => ({
+            durationRange: "5-10",
+            instruction: "",
+            review: { resetEstimate() {} },
+          }),
+        };
       if (id === "@/features/ai-editor/models")
         return {
           useAvailableEditingModels: () => ({
@@ -109,6 +124,8 @@ function load(relative, mocks = {}) {
         };
       if (id === "@/features/ai-editor/ModelSelector")
         return load("apps/app/features/ai-editor/ModelSelector.tsx", mocks);
+      if (id === "@/components/layout/PageHeading")
+        return load("apps/app/components/layout/PageHeading.tsx", mocks);
       if (id.startsWith(".") && !mocks[id]) {
         for (const ext of [".ts", ".tsx"]) {
           const candidate = path.resolve(path.dirname(filename), id + ext);
@@ -1264,7 +1281,7 @@ test("automatic budget is reviewed before approval and an insufficient balance b
   );
   elements(
     tree,
-    (e) => e.type === ui.AppInput && e.props.id === "video-url-input",
+    (e) => e.type === ui.AppInput && e.props.name === "sourceUrl",
   )[0].props.onChange({
     target: { value: "https://youtube.com/watch?v=example" },
   });
@@ -1386,7 +1403,10 @@ test("automatic budget is reviewed before approval and an insufficient balance b
   await elements(tree, (e) => e.type === "form")[0].props.onSubmit();
   tree = hooks.render(HeroInput);
   assert.match(
-    renderToStaticMarkup(elements(tree, (e) => e.type === "form")[0]),
+    elements(
+      tree,
+      (e) => e.type === ui.AppInput && e.props.name === "sourceUrl",
+    )[0].props.error,
     /Check your video link and try again/,
   );
   assert.equal(submissions.length, 2);

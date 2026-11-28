@@ -1,24 +1,28 @@
 "use client";
 
 import { useState } from "react";
+import { newProjectHref } from "@/components/layout/routes";
 import Link from "next/link";
-import { AppButton, AppDropdown, AppMediaCard } from "@blynta/ui";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@blynta/ui/primitives/dropdown-menu";
+  AppButton,
+  AppDropdown,
+  AppMediaCard,
+  AppQueryState,
+  AppTable,
+  type AppTableColumn,
+  type AppTablePaginationProps,
+} from "@blynta/ui";
+import { DropdownMenuItem } from "@blynta/ui/primitives/dropdown-menu";
 import { Skeleton } from "@blynta/ui/primitives/skeleton";
 import {
   ArrowDownUp,
   ArrowRight,
+  ArrowUpRight,
   Check,
-  Ellipsis,
   EllipsisVertical,
   Film,
-  History,
+  FolderOpen,
+  RefreshCw,
 } from "lucide-react";
 import { formatDistanceToNowStrict } from "date-fns";
 import type { LongClipJob } from "@blynta/types";
@@ -82,161 +86,165 @@ function openLabel(entry: Entry) {
   return entry.tool === "Short Clips" ? "View clips" : "Review";
 }
 
-function WorkList({
-  entries,
-  loading,
-  empty,
-}: {
-  entries: Entry[];
-  loading: boolean;
-  empty: string;
-}) {
-  if (entries.length === 0)
-    return (
-      <div
-        className="flex items-center gap-3 px-5 py-7 text-sm text-muted-foreground"
-        role={loading ? "status" : undefined}
-      >
-        <History className="size-5 shrink-0" aria-hidden="true" />{" "}
-        {loading ? "Loading jobs…" : empty}
+const columns: AppTableColumn<Entry>[] = [
+  {
+    id: "title",
+    label: "Source video",
+    skeleton: (
+      <div className="flex items-center gap-3">
+        <Skeleton className="aspect-video w-12 shrink-0 sm:w-22" />
+        <div className="grid w-full gap-1.5">
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-3 w-12" />
+        </div>
       </div>
-    );
+    ),
+    cell: (entry) => <HistoryVideo entry={entry} />,
+  },
+  {
+    id: "status",
+    label: "Status",
+    className: "w-24 sm:w-36",
+    skeleton: <Skeleton className="h-5 w-16 max-w-full" />,
+    cell: (entry) => <WorkStatus status={entry.status} stage={entry.stage} />,
+  },
+  {
+    id: "updated",
+    label: "Last activity",
+    className: "hidden w-40 @min-[43rem]/job-history:table-cell",
+    cell: (entry) => <ActivityTime entry={entry} />,
+  },
+  {
+    id: "action",
+    label: "Actions",
+    align: "right",
+    className: "w-[70px] sm:w-30",
+    skeleton: <Skeleton className="ml-auto h-4 w-8 sm:w-16" />,
+    cell: (entry) => {
+      const action = openLabel(entry);
+      return (
+        <Link
+          href={entry.href}
+          aria-label={action + " · " + entry.title}
+          className="inline-flex min-h-9 min-w-7 items-center justify-end gap-1 rounded-sm text-xs font-medium hover:text-primary hover:underline"
+        >
+          <span className="hidden sm:inline">{action}</span>
+          <ArrowUpRight className="size-4 sm:hidden" aria-hidden="true" />
+        </Link>
+      );
+    },
+  },
+];
+
+function ActivityTime({ entry }: { entry: Entry }) {
+  return activityTime(entry) > 0 ? (
+    <time dateTime={entry.updatedAt} className="text-xs text-muted-foreground">
+      {formatDate(entry.updatedAt)}
+    </time>
+  ) : null;
+}
+
+function HistoryVideo({ entry }: { entry: Entry }) {
+  const [failed, setFailed] = useState<string | null>();
   return (
-    <table className="w-full table-fixed text-left text-sm">
-      <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
-        <tr>
-          <th scope="col" className="px-4 py-2.5 font-medium">
-            Video
-          </th>
-          <th
-            scope="col"
-            className="hidden w-28 px-3 font-medium lg:table-cell"
-          >
-            Tool
-          </th>
-          <th scope="col" className="w-25 px-2 font-medium sm:w-32">
-            Status
-          </th>
-          <th
-            scope="col"
-            className="hidden w-40 px-3 font-medium lg:table-cell"
-          >
-            Last activity
-          </th>
-          <th scope="col" className="w-12 lg:w-40">
-            <span className="sr-only">Actions</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody className="divide-y">
-        {entries.map((entry) => {
-          const action =
-            entry.status === "completed"
-              ? entry.tool === "Short Clips"
-                ? "View clips"
-                : "Review suggestions"
-              : "Open job";
-          return (
-            <tr key={`${entry.tool}-${entry.id}`} className="hover:bg-muted/45">
-              <th scope="row" className="px-4 py-2.5 font-medium">
-                <Link
-                  href={entry.href}
-                  className="flex min-w-0 items-center gap-3 rounded-sm"
-                >
-                  <span className="relative hidden aspect-video w-16 shrink-0 place-items-center overflow-hidden rounded border bg-muted text-muted-foreground sm:grid">
-                    {entry.thumbnail ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={entry.thumbnail}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="absolute inset-0 size-full object-cover"
-                      />
-                    ) : (
-                      <Film className="size-4" aria-hidden="true" />
-                    )}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="line-clamp-2 break-words">
-                      {entry.title}
-                    </span>
-                    <span className="mt-0.5 block text-xs font-normal text-muted-foreground lg:hidden">
-                      {entry.tool}
-                    </span>
-                  </span>
-                </Link>
-              </th>
-              <td className="hidden px-3 text-xs text-muted-foreground lg:table-cell">
-                {entry.tool}
-              </td>
-              <td className="px-2">
-                <WorkStatus status={entry.status} stage={entry.stage} />
-              </td>
-              <td className="hidden px-3 text-xs tabular-nums text-muted-foreground lg:table-cell">
-                <time dateTime={entry.updatedAt}>
-                  {formatDate(entry.updatedAt)}
-                </time>
-              </td>
-              <td className="px-2 text-right lg:px-4">
-                <Link
-                  href={entry.href}
-                  className="hidden whitespace-nowrap rounded-sm text-xs font-medium hover:underline lg:inline-flex"
-                >
-                  {action}
-                </Link>
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <AppButton
-                        variant="ghost"
-                        size="icon"
-                        className="lg:hidden"
-                        aria-label={`Actions for ${entry.title}`}
-                      >
-                        <Ellipsis className="size-4" />
-                      </AppButton>
-                    }
-                  />
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem render={<Link href={entry.href} />}>
-                      {action}
-                    </DropdownMenuItem>
-                    <DropdownMenuLabel>
-                      Updated {formatDate(entry.updatedAt)}
-                    </DropdownMenuLabel>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <div className="relative grid aspect-video w-12 shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-muted-foreground sm:w-22">
+        {entry.thumbnail && failed !== entry.thumbnail ? (
+          // eslint-disable-next-line @next/next/no-img-element -- Source media can use other image origins.
+          <img
+            src={entry.thumbnail}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 size-full object-cover"
+            onError={() => setFailed(entry.thumbnail)}
+          />
+        ) : (
+          <Film className="size-4" aria-hidden="true" />
+        )}
+      </div>
+      <div className="min-w-0">
+        <Link
+          href={entry.href}
+          title={entry.title}
+          className="block truncate rounded-sm text-sm font-medium hover:text-primary"
+        >
+          {entry.title}
+        </Link>
+        {entry.duration && entry.duration > 0 ? (
+          <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+            {formatTimestamp(entry.duration)}
+          </p>
+        ) : null}
+        <div className="@min-[43rem]/job-history:hidden">
+          <ActivityTime entry={entry} />
+        </div>
+      </div>
+    </div>
   );
 }
 
-function LoadError({
-  message,
+function WorkList({
+  entries,
+  loading,
+  fetching,
+  error,
   onRetry,
+  empty,
+  pagination,
 }: {
-  message: string;
+  entries: Entry[];
+  loading: boolean;
+  fetching: boolean;
+  error: boolean;
   onRetry: () => void;
+  empty: string;
+  pagination?: AppTablePaginationProps;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b px-5 py-2">
-      <p role="alert" className="text-sm text-destructive">
-        {message}
-      </p>
-      <AppButton
-        variant="ghost"
-        size="sm"
-        aria-label={`Retry: ${message}`}
-        onClick={onRetry}
-      >
-        Retry
-      </AppButton>
-    </div>
+    <AppTable
+      data={entries}
+      columns={columns}
+      getRowKey={(row) => row.href}
+      label="Clip jobs"
+      appearance="surface"
+      isLoading={loading}
+      isFetching={fetching}
+      loadingLabel="Loading jobs"
+      errorState={
+        error &&
+        (entries.length ? (
+          <div className="mb-2 flex items-center justify-end gap-2 text-xs text-muted-foreground">
+            <span>Couldn’t refresh jobs</span>
+            <AppButton
+              variant="ghost"
+              size="sm"
+              onClick={onRetry}
+              isLoading={fetching}
+            >
+              Retry
+            </AppButton>
+          </div>
+        ) : (
+          <AppQueryState
+            appearance="centered"
+            title="Couldn’t load jobs"
+            description="Something went wrong while loading your job history."
+            onRetry={onRetry}
+            retrying={fetching}
+          />
+        ))
+      }
+      emptyState={
+        <AppQueryState
+          appearance="centered"
+          className="border-0"
+          icon={<FolderOpen className="size-5" />}
+          title={empty}
+          description="Jobs appear here after you start processing a video."
+        />
+      }
+      pagination={pagination}
+    />
   );
 }
 
@@ -373,6 +381,14 @@ export function RecentWork() {
   const short = useJobs({ page: 1, limit: 5 });
   const long = useLongClipHistory(5);
   const pending = short.isPending || long.isPending;
+  const failed = short.isError || long.isError;
+  const refreshing = short.isFetching || long.isFetching;
+  const retrying =
+    (short.isError && short.isFetching) || (long.isError && long.isFetching);
+  function retryRecent() {
+    if (short.isError) void short.refetch();
+    if (long.isError) void long.refetch();
+  }
   const entries = [
     ...(short.data?.jobs ?? []).map(shortEntry),
     ...(long.data?.pages[0]?.items ?? []).map(longEntry),
@@ -394,6 +410,19 @@ export function RecentWork() {
           Recent Projects
         </h2>
         <div className="ml-auto flex items-center gap-2">
+          {entries.length > 0 && failed && (
+            <AppButton
+              size="icon"
+              variant="ghost"
+              isLoading={retrying}
+              onClick={retryRecent}
+              title="Some projects couldn’t be loaded. Retry"
+              aria-label="Retry loading recent projects"
+              className="text-muted-foreground"
+            >
+              <RefreshCw className="size-4" aria-hidden="true" />
+            </AppButton>
+          )}
           {entries.length > 1 && (
             <AppDropdown
               trigger={
@@ -429,19 +458,7 @@ export function RecentWork() {
           </Link>
         </div>
       </div>
-      <div aria-busy={pending}>
-        {short.error && (
-          <LoadError
-            message="Couldn’t load recent Short Clips."
-            onRetry={() => void short.refetch()}
-          />
-        )}
-        {long.error && (
-          <LoadError
-            message="Couldn’t load recent Long Clips."
-            onRetry={() => void long.refetch()}
-          />
-        )}
+      <div aria-busy={entries.length > 0 && refreshing ? true : undefined}>
         {entries.length > 0 && (
           <ul className={styles.grid}>
             {entries.map((entry) => (
@@ -452,7 +469,11 @@ export function RecentWork() {
           </ul>
         )}
         {pending && entries.length === 0 && (
-          <div aria-label="Loading jobs" role="status" className={styles.grid}>
+          <div
+            aria-label="Loading recent projects"
+            role="status"
+            className={styles.grid}
+          >
             {Array.from({ length: 4 }, (_, index) => (
               <AppMediaCard
                 key={index}
@@ -460,26 +481,52 @@ export function RecentWork() {
                 aria-hidden="true"
               >
                 <Skeleton className="aspect-video w-full rounded-none" />
-                <div className="space-y-2 p-3">
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-3 w-1/2" />
+                <div className="px-3 pt-3">
+                  <Skeleton className="h-5 w-3/4" />
+                </div>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-1 px-3 pb-3 pt-1.5">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                      <Skeleton className="h-3 w-12" />
+                    </div>
+                    <Skeleton className="h-5 w-20" />
+                  </div>
+                  <Skeleton className="mb-2 mr-2 h-4 w-1" />
                 </div>
               </AppMediaCard>
             ))}
           </div>
         )}
-        {pending && entries.length > 0 && (
-          <p role="status" className="mt-3 text-xs text-muted-foreground">
-            Loading more recent jobs…
-          </p>
-        )}
-        {!pending && entries.length === 0 && (
-          <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
-            {short.error || long.error
-              ? "No jobs loaded."
-              : "Choose a tool to start your first job."}
-          </p>
-        )}
+        {!pending &&
+          entries.length === 0 &&
+          (failed ? (
+            <AppQueryState
+              appearance="centered"
+              title="Couldn’t load recent projects"
+              description={
+                short.isError && long.isError
+                  ? "Something went wrong while loading your projects. Please try again."
+                  : "Some projects couldn’t be loaded. Try again to finish loading your recent work."
+              }
+              onRetry={retryRecent}
+              retrying={retrying}
+            />
+          ) : (
+            <AppQueryState
+              appearance="centered"
+              icon={<FolderOpen className="size-5" />}
+              title="No projects yet"
+              description="Create your first project to start turning videos into clips."
+            >
+              <AppButton
+                nativeButton={false}
+                render={<Link href={newProjectHref} />}
+              >
+                New Project
+              </AppButton>
+            </AppQueryState>
+          ))}
       </div>
     </section>
   );
@@ -493,42 +540,27 @@ function ShortHistory() {
   const [page, setPage] = useState(1);
   const query = useJobs({ page, limit: 20 });
   return (
-    <>
-      {query.error && (
-        <LoadError
-          message={query.error.message}
-          onRetry={() => void query.refetch()}
-        />
-      )}
-      <WorkList
-        entries={(query.data?.jobs ?? []).map(shortEntry)}
-        loading={query.isPending}
-        empty={query.error ? "No jobs loaded." : "No Short Clips jobs yet."}
-      />
-      {(page > 1 || (query.data?.totalPages ?? 0) > 1) && (
-        <div className="flex items-center justify-between gap-3 border-t px-5 py-3">
-          <AppButton
-            size="sm"
-            variant="outline"
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
-          >
-            Previous
-          </AppButton>
-          <span className="font-mono text-xs text-muted-foreground">
-            Page {page}
-          </span>
-          <AppButton
-            size="sm"
-            variant="outline"
-            disabled={!query.data || page >= query.data.totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            Next
-          </AppButton>
-        </div>
-      )}
-    </>
+    <WorkList
+      entries={(query.data?.jobs ?? []).map(shortEntry)}
+      loading={query.isPending}
+      fetching={query.isFetching}
+      error={query.isError}
+      onRetry={() => void query.refetch()}
+      pagination={
+        page > 1 || (query.data?.totalPages ?? 0) > 1
+          ? {
+              page,
+              totalPages: query.data?.totalPages ?? page,
+              total: query.data?.total,
+              pageSize: 20,
+              visibleCount: query.data?.jobs.length,
+              onPageChange: setPage,
+              itemLabel: "jobs",
+            }
+          : undefined
+      }
+      empty="No Short Clips jobs yet"
+    />
   );
 }
 
@@ -536,25 +568,23 @@ function LongHistory() {
   const query = useLongClipHistory();
   return (
     <>
-      {query.error && (
-        <LoadError
-          message={query.error.message}
-          onRetry={() => void query.refetch()}
-        />
-      )}
       <WorkList
         entries={
           query.data?.pages.flatMap((page) => page.items.map(longEntry)) ?? []
         }
         loading={query.isPending}
-        empty={query.error ? "No jobs loaded." : "No Long Clips analyses yet."}
+        fetching={query.isFetching}
+        error={query.isError}
+        onRetry={() => void query.refetch()}
+        empty="No Long Clips analyses yet"
       />
       {query.hasNextPage && (
-        <div className="border-t px-5 py-3">
+        <div className="mt-4 flex justify-end">
           <AppButton
             size="sm"
             variant="outline"
             disabled={query.isFetching}
+            isLoading={query.isFetchingNextPage}
             onClick={() => void query.fetchNextPage()}
           >
             Load older jobs

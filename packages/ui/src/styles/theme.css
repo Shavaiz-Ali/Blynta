@@ -136,6 +136,7 @@
 @theme inline {
   --color-selected: var(--selected, var(--accent));
   --color-success: var(--success, #166534);
+  --color-info: var(--info, var(--foreground));
   --color-warning: var(--warning, #854d0e);
   --color-background: var(--background);
   --color-foreground: var(--foreground);

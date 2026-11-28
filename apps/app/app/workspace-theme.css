@@ -12,7 +12,8 @@
   --selected: #fce5d8;
   --sidebar: #fcfbfa;
   --sidebar-accent-foreground: #ac3908;
-  --success: #15803d;
+  --success: #147437;
+  --info: #225b93;
   --warning: #a04a08;
   --destructive: #c6202b;
   --focus: #c44808;
@@ -43,6 +44,7 @@
   --sidebar: #1e1b1b;
   --sidebar-accent-foreground: #ffac80;
   --success: #81d59b;
+  --info: #9ec8ff;
   --warning: #f4bb78;
   --destructive: #ff9aa0;
   --focus: #ffa16e;
@@ -56,4 +58,42 @@
   --home-captions-ink: #cbb2ff;
   --home-transcript-surface: #233c2d;
   --home-transcript-ink: #9bdfac;
+}
+
+.workspace-navigation-scroll {
+  --navigation-scrollbar: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--navigation-scrollbar) transparent;
+}
+
+.workspace-navigation-scroll:is(:hover, :focus-within) {
+  --navigation-scrollbar: var(--muted-foreground);
+}
+
+@media (hover: none) {
+  .workspace-navigation-scroll {
+    --navigation-scrollbar: var(--muted-foreground);
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  .workspace-navigation-scroll {
+    scrollbar-width: auto;
+  }
+  .workspace-navigation-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .workspace-navigation-scroll::-webkit-scrollbar-thumb {
+    border-radius: 6px;
+    background: var(--navigation-scrollbar);
+  }
+  .workspace-navigation-scroll::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .workspace-navigation-scroll {
+    scrollbar-color: auto;
+  }
 }

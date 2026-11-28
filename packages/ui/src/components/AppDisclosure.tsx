@@ -8,11 +8,13 @@ export function AppDisclosure({
   children,
   defaultOpen = true,
   className,
+  triggerClassName,
 }: {
   title: string;
   children: ReactNode;
   defaultOpen?: boolean;
   className?: string;
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
@@ -21,7 +23,7 @@ export function AppDisclosure({
       <AppButton
         variant="ghost"
         size="sm"
-        className="w-full justify-start"
+        className={cn("w-full justify-start", triggerClassName)}
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}

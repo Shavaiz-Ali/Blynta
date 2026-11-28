@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useRef,
   useState,
   type ComponentType,
   type SVGProps,
@@ -18,12 +19,12 @@ import {
   Film,
   House,
   Layers,
-  Plus,
   Scissors,
   Share2,
   Sparkles,
   SquarePlay,
   Upload,
+  UserPlus,
 } from "lucide-react";
 import {
   AppButton,
@@ -99,21 +100,19 @@ function SidebarContent({
   collapsed,
   credits,
   onNavigate,
+  onInvite,
 }: {
   collapsed: boolean;
   credits: ReactNode;
   onNavigate?: () => void;
+  onInvite: (button: HTMLButtonElement) => void;
 }) {
   const pathname = usePathname();
 
+  const inset = collapsed ? "px-2" : "px-4 xl:px-5";
   return (
-    <div
-      className={cn(
-        "flex h-full min-h-0 flex-col",
-        collapsed ? "px-2" : "px-4 xl:px-5",
-      )}
-    >
-      <div className="shrink-0 pb-4 pt-5">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className={cn("shrink-0 pb-4 pt-5", inset)}>
         <Link
           href="/dashboard"
           onClick={onNavigate}
@@ -136,75 +135,80 @@ function SidebarContent({
           )}
         </Link>
         <AppButton
-          nativeButton={false}
-          render={<Link href={newProjectHref} onClick={onNavigate} />}
-          aria-label="Create New"
+          onClick={(event) => onInvite(event.currentTarget)}
+          aria-label="Invite"
+          aria-haspopup="dialog"
           className={cn(
             "mt-5 h-10 w-full rounded-lg font-semibold hover:bg-(--primary-hover)",
             collapsed && "mx-auto flex w-10 px-0",
           )}
-          icon={<Plus className="size-5" aria-hidden="true" />}
+          icon={<UserPlus className="size-5" aria-hidden="true" />}
         >
-          {!collapsed && "Create New"}
+          {!collapsed && "Invite"}
         </AppButton>
       </div>
 
-      <nav
-        aria-label="Workspace navigation"
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1.5 pb-3 pt-1.5 [scrollbar-width:thin]"
-      >
-        {navGroups.map(({ title, items }) => (
-          <div
-            key={title}
-            className="flex flex-col gap-0.5 border-sidebar-border not-first:border-t not-first:pt-3"
-          >
-            {!collapsed && (
-              <p className="px-1 pb-1 text-xs font-semibold uppercase text-muted-foreground">
-                {title}
-              </p>
-            )}
-            {items.map((item) => (
-              <AppSidebarItem
-                key={item.label}
-                label={item.label}
-                icon={<item.icon />}
-                active={isNavItemActive(pathname, item)}
-                collapsed={collapsed}
-                disabled={item.disabled}
-                href={item.href}
-                aria-label={
-                  item.external && !item.disabled
-                    ? "Blynta Studio (opens in a new tab)"
-                    : collapsed
-                      ? item.label
-                      : undefined
-                }
-                appearance="soft"
-                onClick={onNavigate}
-                badge={
-                  item.external && !item.disabled ? (
-                    <ArrowUpRight className="size-4" aria-hidden="true" />
-                  ) : undefined
-                }
-                renderLink={(props) =>
-                  item.external ? (
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      {...props}
-                    />
-                  ) : (
-                    <Link href={item.href} {...props} />
-                  )
-                }
-              />
-            ))}
-          </div>
-        ))}
-      </nav>
+      <div className="workspace-navigation-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
+        <nav
+          aria-label="Workspace navigation"
+          className={cn(
+            "space-y-3 pb-3 pt-1.5",
+            collapsed ? "px-3.5" : "px-[22px] xl:px-[26px]",
+          )}
+        >
+          {navGroups.map(({ title, items }) => (
+            <div
+              key={title}
+              className="flex flex-col gap-0.5 border-sidebar-border not-first:border-t not-first:pt-3"
+            >
+              {!collapsed && (
+                <p className="px-1 pb-1 text-xs font-semibold uppercase text-muted-foreground">
+                  {title}
+                </p>
+              )}
+              {items.map((item) => (
+                <AppSidebarItem
+                  key={item.label}
+                  label={item.label}
+                  icon={<item.icon />}
+                  active={isNavItemActive(pathname, item)}
+                  collapsed={collapsed}
+                  disabled={item.disabled}
+                  href={item.href}
+                  aria-label={
+                    item.external && !item.disabled
+                      ? "Blynta Studio (opens in a new tab)"
+                      : collapsed
+                        ? item.label
+                        : undefined
+                  }
+                  appearance="soft"
+                  onClick={onNavigate}
+                  badge={
+                    item.external && !item.disabled ? (
+                      <ArrowUpRight className="size-4" aria-hidden="true" />
+                    ) : undefined
+                  }
+                  renderLink={(props) =>
+                    item.external ? (
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        {...props}
+                      />
+                    ) : (
+                      <Link href={item.href} {...props} />
+                    )
+                  }
+                />
+              ))}
+            </div>
+          ))}
+        </nav>
+      </div>
 
-      <div className="shrink-0 pb-4 pt-2">{credits}</div>
+      <div className={cn("shrink-0 pb-4 pt-2", inset)}>{credits}</div>
     </div>
   );
 }
@@ -216,6 +220,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const inviteTrigger = useRef<HTMLElement | null>(null);
+  function openInvite(trigger: HTMLElement | null) {
+    inviteTrigger.current = trigger;
+    setInviteOpen(true);
+  }
   const plan = credits.data?.plan ?? profile?.plan;
 
   const creditControl = (iconOnly: boolean) => (
@@ -253,6 +262,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <SidebarContent
           collapsed={collapsed}
           credits={creditControl(collapsed)}
+          onInvite={openInvite}
         />
       </AppSidebar>
 
@@ -272,6 +282,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             collapsed={false}
             credits={creditControl(false)}
             onNavigate={() => setMobileOpen(false)}
+            onInvite={openInvite}
           />
         </SheetContent>
       </Sheet>
@@ -282,7 +293,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           mobileNavigationOpen={mobileOpen}
           onCollapse={() => setCollapsed((previous) => !previous)}
           onMenu={() => setMobileOpen(true)}
-          onInvite={() => setInviteOpen(true)}
+          onInvite={() =>
+            openInvite(document.querySelector('[aria-label="User menu"]'))
+          }
           profile={profile}
           plan={plan}
         />
@@ -298,7 +311,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      <InviteMembersDialog open={inviteOpen} onOpenChange={setInviteOpen} />
+      <InviteMembersDialog
+        open={inviteOpen}
+        onOpenChange={setInviteOpen}
+        returnFocus={() => inviteTrigger.current ?? false}
+      />
     </div>
   );
 }

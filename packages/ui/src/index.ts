@@ -101,6 +101,7 @@ export { Skeleton as AppSkeleton } from "./primitives/skeleton";
 
 export { AppViewModeToggle } from "./components/AppViewModeToggle";
 export type { ViewMode } from "./components/AppViewModeToggle";
+export { AppMediaComposer } from "./components/AppMediaComposer";
 export { AppMediaCard } from "./components/AppMediaCard";
 
 export { AppResizeHandle } from "./components/AppResizeHandle";
@@ -121,6 +122,7 @@ export * from "./primitives/table";
 export * from "./primitives/switch";
 export { AppPagination } from "./components/AppPagination";
 export { AppQueryState } from "./components/AppQueryState";
+export { AppStatusBadge } from "./components/AppStatusBadge";
 
 export { AppListSkeleton } from "./components/AppListSkeleton";
 export { AppListEmptyState } from "./components/AppListEmptyState";
@@ -134,3 +136,7 @@ export {
 export type { AppTableRowProps } from "./components/AppTableRow";
 export { AppTablePagination } from "./components/AppTablePagination";
 export type { AppTablePaginationProps } from "./components/AppTablePagination";
+
+export { AppPanelTabs } from "./components/AppPanelTabs";
+
+export type { AppTableColumn, AppTableSort } from "./components/AppTable";

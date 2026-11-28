@@ -263,6 +263,7 @@ export function GenerationConfirmation({
       bodyClassName="min-h-0 overflow-y-auto py-5"
       dismissible={!busy}
       showCloseButton={!busy}
+      finalFocus={returnFocus}
       footer={
         <>
           <AppButton
