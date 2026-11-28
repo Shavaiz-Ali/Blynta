@@ -161,10 +161,6 @@
     ) {
     backdrop-filter: blur(10px);
   }
-
-  .workspace-rail {
-    backdrop-filter: blur(6px);
-  }
 }
 
 :root:has(.production-shell)
@@ -325,6 +321,7 @@ body:has(.production-shell) {
 .workspace-rail {
   width: clamp(4rem, 5.5vw, 5.7rem);
   margin-block: clamp(0.6rem, 2.2dvh, 1.5rem) clamp(0.75rem, 3dvh, 3rem);
+  overflow: clip;
 }
 
 .workspace-rail[data-collapsed="false"] {
@@ -332,27 +329,8 @@ body:has(.production-shell) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .workspace-rail[data-toggled][data-collapsed="false"]
-    .workspace-rail-content {
-    animation: workspace-rail-expand 150ms ease-out;
-  }
-
-  .workspace-rail[data-toggled][data-collapsed="true"] .workspace-rail-content {
-    animation: workspace-rail-collapse 120ms ease-out;
-  }
-}
-
-@keyframes workspace-rail-expand {
-  from {
-    translate: -0.375rem;
-    opacity: 0.8;
-  }
-}
-
-@keyframes workspace-rail-collapse {
-  from {
-    translate: 0.25rem;
-    opacity: 0.8;
+  .workspace-rail {
+    transition: width 300ms ease-in-out;
   }
 }
 
@@ -368,11 +346,43 @@ body:has(.production-shell) {
   padding-inline: var(--rail-inset);
   overflow-y: auto;
   overscroll-behavior-y: contain;
+}
+
+.workspace-rail-content,
+.workspace-rail-nav {
+  scrollbar-color: var(--muted-foreground) transparent;
   scrollbar-width: thin;
 }
 
 .workspace-rail[data-collapsed="true"] .workspace-rail-content {
   scrollbar-gutter: stable both-edges;
+}
+
+@media (height >= 24rem) {
+  .workspace-rail .workspace-rail-content {
+    overflow: visible;
+  }
+
+  .workspace-rail .workspace-rail-nav {
+    flex: 0 1 auto;
+    min-block-size: 0;
+    margin-inline: -0.25rem;
+    padding-inline: 0.25rem;
+    padding-block-start: 0.1875rem;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .workspace-rail[data-collapsed="true"] .workspace-rail-nav {
+    scrollbar-gutter: stable both-edges;
+  }
+}
+
+@media (height < 48rem) {
+  .workspace-rail .workspace-rail-content {
+    --rail-gap: 0.3125rem;
+    --rail-section-gap: 0.3125rem;
+  }
 }
 
 .workspace-rail-top,

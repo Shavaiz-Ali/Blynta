@@ -240,8 +240,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: profile, isError } = useCurrentUser();
   const credits = useCreditBalance();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [sidebarExpanded, setSidebarExpanded] = useState<boolean>();
-  const collapsed = !sidebarExpanded;
+  const [collapsed, setCollapsed] = useState(true);
   const [inviteOpen, setInviteOpen] = useState(false);
   const inviteTrigger = useRef<HTMLElement | null>(null);
   const mobileTrigger = useRef<HTMLButtonElement>(null);
@@ -297,13 +296,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           id="app-sidebar"
           collapsed={collapsed}
           data-collapsed={collapsed}
-          data-toggled={sidebarExpanded !== undefined || undefined}
           variant="floating"
           className="workspace-rail"
         >
           <SidebarContent
             collapsed={collapsed}
-            onToggle={() => setSidebarExpanded((previous) => !previous)}
+            onToggle={() => setCollapsed((previous) => !previous)}
             onInvite={openInvite}
           />
         </AppSidebar>
