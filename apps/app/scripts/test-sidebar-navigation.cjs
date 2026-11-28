@@ -93,7 +93,12 @@ const { AppShell, navGroups } = load("components/layout/AppShell.tsx", {
   "@/components/logo": { BlyntaLogo: () => null },
   "@blynta/ui": {
     ...workspace,
-    AppButton: container,
+    AppButton: (props) =>
+      React.createElement("button", {
+        className: props.className,
+        "aria-label": props["aria-label"],
+        "aria-controls": props["aria-controls"],
+      }),
     AppCreditsControl: container,
     AppLogoutDialog: () => null,
     AppProductHeader: container,
@@ -236,7 +241,7 @@ test("desktop rail puts the home brand and collapse control above navigation", (
   assert.ok(rail);
   assert.match(
     rail,
-    /aria-label="Blynta home".*?aria-label="Expand sidebar".*?<nav\b/s,
+    /class="workspace-rail-toggle"[^>]*aria-label="Expand sidebar"[^>]*aria-controls="app-sidebar".*?aria-label="Blynta home".*?<nav\b/s,
   );
   assert.doesNotMatch(rail, /Create clips/);
 });

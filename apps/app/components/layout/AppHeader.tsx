@@ -45,7 +45,11 @@ export function AppHeader({
           <Menu aria-hidden="true" />
         </AppButton>
         <WorkspaceBrand className="workspace-header-brand" />
-        {!pageHeading && <h1 className="sr-only">{title}</h1>}
+        {pageHeading ? (
+          <span className="workspace-header-title">{title}</span>
+        ) : (
+          <h1 className="workspace-header-title">{title}</h1>
+        )}
         <AppHeaderRight
           profile={profile}
           plan={plan}

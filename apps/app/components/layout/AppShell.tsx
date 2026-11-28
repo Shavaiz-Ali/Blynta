@@ -14,13 +14,13 @@ import {
   Activity,
   ArrowUpRight,
   CalendarDays,
+  ChevronLeft,
   Clapperboard,
   CreditCard,
   Film,
   House,
   Layers,
   LogOut,
-  PanelLeft,
   Settings,
   Share2,
   Sparkles,
@@ -28,6 +28,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import {
+  AppButton,
   AppCreditsControl,
   AppLogoutDialog,
   AppSidebar,
@@ -35,6 +36,11 @@ import {
   AppSidebarItem,
 } from "@blynta/ui";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useCurrentUser } from "@/features/auth/queries";
 import { useCreditBalance } from "@/features/billing/queries";
 import { InviteMembersDialog } from "@/features/dashboard/components/InviteMembersDialog";
@@ -100,12 +106,10 @@ export const navGroups: NavGroup[] = [
 function SidebarContent({
   collapsed,
   onNavigate,
-  onToggle,
   onInvite,
   onLogout,
 }: {
   collapsed: boolean;
-  onToggle?: () => void;
   onNavigate?: () => void;
   onInvite: (trigger: HTMLElement) => void;
   onLogout: (trigger: HTMLElement) => void;
@@ -119,20 +123,6 @@ function SidebarContent({
           className="workspace-rail-brand"
           onNavigate={onNavigate}
         />
-        {onToggle && (
-          <AppSidebarItem
-            appearance="soft"
-            label="Collapse sidebar"
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-controls="app-sidebar"
-            aria-expanded={!collapsed}
-            icon={<PanelLeft />}
-            className="workspace-nav-item workspace-rail-toggle"
-            collapsed={collapsed}
-            keepLabel
-            onClick={onToggle}
-          />
-        )}
       </div>
 
       <nav aria-label="Workspace navigation" className="workspace-rail-nav">
@@ -275,9 +265,27 @@ export function AppShell({ children }: { children: ReactNode }) {
           variant="floating"
           className="workspace-rail"
         >
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <AppButton
+                  variant="ghost"
+                  size="icon"
+                  className="workspace-rail-toggle"
+                  aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                  aria-controls="app-sidebar"
+                  aria-expanded={!collapsed}
+                  icon={<ChevronLeft aria-hidden="true" />}
+                  onClick={() => setCollapsed((previous) => !previous)}
+                />
+              }
+            />
+            <TooltipContent side="bottom" sideOffset={8} aria-hidden="true">
+              {collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            </TooltipContent>
+          </Tooltip>
           <SidebarContent
             collapsed={collapsed}
-            onToggle={() => setCollapsed((previous) => !previous)}
             onInvite={openInvite}
             onLogout={openLogout}
           />

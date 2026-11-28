@@ -49,6 +49,7 @@ for (const [route, title] of Object.entries({
     assert.equal((html.match(/<main\b/g) || []).length, 1);
     const header = html.match(/<header\b.*?<\/header>/)?.[0];
     assert.match(header, /aria-label="Blynta home"/);
+    assert.ok(header.includes(`class="workspace-header-title">${title}<`));
     if (getAppRoute(route).pageHeading) assert.doesNotMatch(header, /<h1\b/);
     else assert.ok(header.includes(`>${title}</h1>`));
     assert.equal(
@@ -115,6 +116,7 @@ test("shared shell owns collapse and drawer state across route changes", () => {
     "@/features/billing/queries": { useCreditBalance: () => ({}) },
     "@blynta/ui": {
       AppSidebar: Sidebar,
+      AppButton() {},
       AppCreditsControl() {},
       AppLogoutDialog() {},
     },
@@ -130,7 +132,9 @@ test("shared shell owns collapse and drawer state across route changes", () => {
   };
   let tree = render();
   assert.equal(tree.find((el) => el.type === Sidebar).props.collapsed, true);
-  tree.find((el) => el.props.onToggle).props.onToggle();
+  tree
+    .find((el) => el.props.render?.props["aria-controls"] === "app-sidebar")
+    .props.render.props.onClick();
   pathname = "/studio/clip-1";
   tree = render();
   assert.equal(tree.find((el) => el.type === Sidebar).props.collapsed, false);
