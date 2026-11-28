@@ -1,9 +1,8 @@
 .home {
   container: home / inline-size;
-  width: 100%;
-  max-width: 128rem;
-  margin-inline: min(4rem, max(0rem, (100% - 128rem) / 2)) auto;
-  padding: clamp(0.65rem, 2.9vw, 1.875rem) var(--workspace-edge) 3rem 0;
+  width: min(90rem, calc(100% - var(--workspace-edge)));
+  margin-inline: auto;
+  padding-block: clamp(0.65rem, 2.9vw, 1.875rem) 3rem;
 }
 
 .headingRow {
@@ -154,12 +153,23 @@
   height: clamp(1rem, 1.65cqi, 1.5rem);
 }
 
-.settingControl > span:last-child {
+.settingControl:not(.modelStatus) > span:last-child {
   opacity: 0.78;
 }
 
 .settingControl:disabled {
   cursor: not-allowed;
+}
+
+.modelStatus {
+  grid-template-columns: auto minmax(0, 1fr);
+  cursor: default;
+}
+
+.modelStatus > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .modelField {
@@ -177,7 +187,7 @@
   background-color: var(--glass-control-fill);
 }
 
-.shortFields .submit {
+.fields .submit {
   grid-column: 1 / -1;
 }
 
@@ -417,25 +427,16 @@
 }
 
 @container home (width >= 33rem) {
-  .shortFields {
+  .fields {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .shortFields .submit {
+  .fields .submit {
     grid-column: auto;
   }
 }
 
 @container home (width >= 48rem) {
-  .fields:not(.shortFields) {
-    grid-template-columns:
-      minmax(0, 1fr) clamp(10.5rem, 16cqi, 14rem)
-      clamp(9rem, 13.5cqi, 12rem);
-  }
-  .fields:not(.shortFields) .source {
-    grid-column: auto;
-  }
-
   .settingsColumns {
     grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
   }
@@ -449,14 +450,14 @@
 }
 
 @container home (width >= 54rem) {
-  .shortFields {
+  .fields {
     grid-template-columns:
       minmax(0, 1fr) clamp(11.5rem, 14.5cqi, 15rem)
       clamp(11.5rem, 14.5cqi, 15rem)
       clamp(9rem, 12.5cqi, 12rem);
   }
 
-  .shortFields .source {
+  .fields .source {
     grid-column: auto;
   }
 }
@@ -471,6 +472,6 @@
 
 @media (width < 48rem) {
   .home {
-    padding-inline-start: var(--workspace-edge);
+    width: calc(100% - 2 * var(--workspace-edge));
   }
 }

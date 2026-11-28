@@ -15,7 +15,7 @@ export function generationSourceUrl(value: string) {
       /^https?:\/\//i.test(trimmed) ? trimmed : "https://" + trimmed,
     );
   } catch {
-    throw Error("Paste a valid YouTube or Vimeo video link.");
+    throw Error("Paste a valid YouTube video link.");
   }
   if (
     url.protocol !== "https:" ||
@@ -24,6 +24,6 @@ export function generationSourceUrl(value: string) {
     !hosts.has(url.hostname) ||
     url.href.length > 2048
   )
-    throw Error("Use a YouTube or Vimeo HTTPS video link.");
+    throw Error("Use a YouTube HTTPS video link.");
   return url.href;
 }

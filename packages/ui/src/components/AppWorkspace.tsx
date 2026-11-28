@@ -30,7 +30,7 @@ export function AppSidebar({
       className={cn(
         "hidden md:flex shrink-0 flex-col text-sidebar-foreground",
         variant === "floating"
-          ? "min-h-0 transition-[width] duration-200 ease-in-out motion-reduce:transition-none"
+          ? "min-h-0"
           : [
               "h-screen border-r border-sidebar-border bg-sidebar transition-all duration-300 ease-in-out",
               collapsed ? "w-[60px]" : "w-[220px] lg:w-[240px]",

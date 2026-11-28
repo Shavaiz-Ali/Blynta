@@ -241,9 +241,7 @@ export function HeroInput({
       sourceUrl = generationSourceUrl(url);
     } catch (error) {
       setFieldError(
-        url.trim()
-          ? (error as Error).message
-          : "Paste a YouTube or Vimeo video link.",
+        url.trim() ? (error as Error).message : "Paste a YouTube video link.",
       );
       sourceInput.current?.focus();
       return;
@@ -723,11 +721,7 @@ export function HeroInput({
       >
         <AppMediaComposer
           className={dashboard ? "workspace-glass-panel" : undefined}
-          fieldsClassName={
-            dashboard
-              ? `${styles.fields}${shortMode ? ` ${styles.shortFields}` : ""}`
-              : undefined
-          }
+          fieldsClassName={dashboard ? styles.fields : undefined}
           settingsClassName={dashboard ? styles.settings : undefined}
           settings={
             dashboard ? (
@@ -763,16 +757,12 @@ export function HeroInput({
               />
             }
             helperText={
-              dashboard
-                ? undefined
-                : "Use a YouTube or Vimeo link Blynta can access."
+              dashboard ? undefined : "Use a YouTube link Blynta can access."
             }
             error={
               fieldError || (!shortMode ? long.review.estimateError : undefined)
             }
-            placeholder={
-              dashboard ? "Paste a YouTube or Vimeo link" : "Paste a video link"
-            }
+            placeholder="Paste a YouTube link"
             disabled={busy}
             size="lg"
             wrapperClassName={dashboard ? styles.source : undefined}
@@ -782,20 +772,29 @@ export function HeroInput({
                 : "h-12 rounded-lg bg-background pl-10 text-base shadow-none placeholder:text-muted-foreground dark:bg-background"
             }
           />
-          {dashboard && shortMode && (
+          {dashboard && (
             <div className={styles.modelField}>
-              <ModelSelector
-                data={models.data}
-                loading={models.isPending}
-                error={models.isError}
-                selected={aiModel}
-                onChange={setAiModel}
-                disabled={busy}
-                triggerClassName={`workspace-glass-control ${styles.settingControl}`}
-                prefixIcon={<Cpu />}
-                compact
-                field
-              />
+              {shortMode ? (
+                <ModelSelector
+                  data={models.data}
+                  loading={models.isPending}
+                  error={models.isError}
+                  selected={aiModel}
+                  onChange={setAiModel}
+                  disabled={busy}
+                  triggerClassName={`workspace-glass-control ${styles.settingControl}`}
+                  prefixIcon={<Cpu aria-hidden="true" />}
+                  compact
+                  field
+                />
+              ) : (
+                <p
+                  className={`workspace-glass-control ${styles.settingControl} ${styles.modelStatus}`}
+                >
+                  <Cpu aria-hidden="true" />
+                  <span>AI model: Auto</span>
+                </p>
+              )}
             </div>
           )}
           {dashboard ? (
