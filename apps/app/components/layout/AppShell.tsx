@@ -139,7 +139,7 @@ function SidebarContent({
                   onNavigate?.();
                 }}
               >
-                {!collapsed && "Create clips"}
+                {collapsed ? undefined : "Create clips"}
               </AppButton>
             }
           />
@@ -211,7 +211,7 @@ function SidebarContent({
                 className="workspace-rail-button"
                 icon={<UserPlus aria-hidden="true" />}
               >
-                {!collapsed && "Invite people"}
+                {collapsed ? undefined : "Invite people"}
               </AppButton>
             }
           />
@@ -230,7 +230,7 @@ function SidebarContent({
                   className="workspace-rail-button"
                   icon={<PanelLeft aria-hidden="true" />}
                 >
-                  {!collapsed && "Collapse sidebar"}
+                  {collapsed ? undefined : "Collapse sidebar"}
                 </AppButton>
               }
             />
@@ -304,6 +304,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <AppSidebar
           id="app-sidebar"
           collapsed={collapsed}
+          data-collapsed={collapsed}
           className="workspace-rail"
         >
           <SidebarContent

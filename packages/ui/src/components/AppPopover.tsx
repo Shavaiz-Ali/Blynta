@@ -6,6 +6,7 @@ import { cn } from "../lib/utils";
 
 export interface AppPopoverProps {
   title?: React.ReactNode;
+  "aria-label"?: string;
   /** The element that toggles the popover open/closed. */
   trigger: React.ReactElement;
   /** Popover body. */
@@ -34,6 +35,7 @@ export interface AppPopoverProps {
 export function AppPopover({
   trigger,
   title,
+  "aria-label": ariaLabel,
   children,
   align = "end",
   side = "bottom",
@@ -46,6 +48,7 @@ export function AppPopover({
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger render={trigger} />
       <PopoverContent
+        aria-label={ariaLabel}
         align={align}
         side={side}
         sideOffset={sideOffset}

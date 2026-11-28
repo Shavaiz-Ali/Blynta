@@ -14,6 +14,7 @@ import {
   AppInput,
   AppDisclosure,
   AppMediaComposer,
+  AppPopover,
   AppSkeleton,
   AppSelect,
   AppTextarea,
@@ -22,7 +23,10 @@ import {
   Captions,
   Clock3,
   History,
+  Info,
   Link2,
+  LockKeyhole,
+  RectangleHorizontal,
   RectangleVertical,
   Sparkles,
   CircleHelp,
@@ -41,7 +45,7 @@ import { useCurrentUser } from "@/features/auth/queries";
 import { ArrowRightIcon, SlidersIcon } from "../icons";
 import { useCreditBalance } from "@/features/billing/queries";
 import { ApiError, axiosClient } from "@/config/axiosClient";
-import type { CreditEstimate } from "@blynta/types";
+import { LONG_CLIP_DURATION_RANGES, type CreditEstimate } from "@blynta/types";
 import { useRouter } from "next/navigation";
 import { HowCreditsWork } from "@/features/billing/components/HowCreditsWork";
 import { generationSourceUrl } from "../generation-input";
@@ -52,6 +56,58 @@ const CLIP_FORMATS = [
   { value: "short", label: "Short Clips" },
   { value: "long", label: "Long Clips" },
 ];
+
+const DASHBOARD_DURATIONS = [
+  {
+    value: "short",
+    label: "Under 1 minute",
+    description: "Create vertical clips",
+  },
+  ...LONG_CLIP_DURATION_RANGES.map((value) => ({
+    value,
+    label: value.replace("-", "–") + " minutes",
+    description: "Find longer segments in the source format",
+  })),
+];
+
+function OutputSetting({
+  label,
+  value,
+  icon,
+  description,
+  configurableAtExport = false,
+}: {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+  description: string;
+  configurableAtExport?: boolean;
+}) {
+  const Indicator = configurableAtExport ? Info : LockKeyhole;
+  return (
+    <AppPopover
+      aria-label={label}
+      contentClassName="w-60 max-w-[calc(100vw-2rem)] gap-1 p-3.5"
+      align="start"
+      trigger={
+        <button
+          type="button"
+          className={`workspace-glass-control ${styles.settingControl}`}
+          aria-label={`${label}: ${value}`}
+        >
+          {icon}
+          <span>{value}</span>
+          <Indicator className={styles.settingIndicator} aria-hidden="true" />
+        </button>
+      }
+    >
+      <p className="font-medium">{label}</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        {description}
+      </p>
+    </AppPopover>
+  );
+}
 
 function authorizationValues(estimate: CreditEstimate) {
   return JSON.stringify([
@@ -194,6 +250,23 @@ export function HeroInput({
     !!balance.error ||
     !!modelSelectionError(models.data, aiModel);
   const canChangeMode = !busy && !confirmation && !long.review.quote;
+
+  function changeDashboardDuration(value: string) {
+    const range = LONG_CLIP_DURATION_RANGES.find(
+      (duration) => duration === value,
+    );
+    if (range) {
+      long.setDurationRange(range);
+      setMode("long");
+    } else if (value === "short") {
+      setMode("short");
+    } else {
+      return;
+    }
+    setFieldError(undefined);
+    long.review.resetEstimate();
+  }
+
   async function handleSubmit(e?: React.FormEvent) {
     e?.preventDefault();
     if (busy || estimatingRef.current || submittingRef.current) return;
@@ -389,19 +462,21 @@ export function HeroInput({
   }));
   const dashboardSettings = (
     <>
-      <div className={styles.highlight}>
-        <Sparkles className="size-5" aria-hidden="true" />
-        <label htmlFor="dashboard-highlight-style">Highlight style</label>
-        <AppSelect
-          id="dashboard-highlight-style"
-          value={stylePreset}
-          onValueChange={setStylePreset}
-          wrapperClassName={styles.highlightSelect}
-          triggerClassName={styles.highlightControl}
-          disabled={busy}
-          options={presetsOptions}
-        />
-      </div>
+      {shortMode && (
+        <div className={styles.highlight}>
+          <Sparkles className="size-5" aria-hidden="true" />
+          <label htmlFor="dashboard-highlight-style">Highlight style</label>
+          <AppSelect
+            id="dashboard-highlight-style"
+            value={stylePreset}
+            onValueChange={setStylePreset}
+            wrapperClassName={styles.highlightSelect}
+            triggerClassName={`workspace-glass-control ${styles.highlightControl}`}
+            disabled={busy}
+            options={presetsOptions}
+          />
+        </div>
+      )}
       <AppButton
         ref={advancedTrigger}
         variant="ghost"
@@ -499,7 +574,7 @@ export function HeroInput({
         className={workspace ? "mt-7 space-y-4 sm:mt-8" : "space-y-4"}
       >
         <AppMediaComposer
-          className={dashboard ? styles.composer : undefined}
+          className={dashboard ? "workspace-glass-panel" : undefined}
           fieldsClassName={dashboard ? styles.fields : undefined}
           settingsClassName={dashboard ? styles.settings : undefined}
           settings={
@@ -529,7 +604,12 @@ export function HeroInput({
               setFieldError(undefined);
               long.review.resetEstimate();
             }}
-            prefixIcon={<Link2 className="size-[18px]" aria-hidden="true" />}
+            prefixIcon={
+              <Link2
+                className={dashboard ? styles.sourceIcon : "size-[18px]"}
+                aria-hidden="true"
+              />
+            }
             helperText={
               dashboard
                 ? undefined
@@ -546,21 +626,50 @@ export function HeroInput({
             wrapperClassName={dashboard ? styles.source : undefined}
             className={
               dashboard
-                ? styles.sourceControl
+                ? `workspace-glass-control ${styles.sourceControl}`
                 : "h-12 rounded-lg bg-background pl-10 text-base shadow-none placeholder:text-muted-foreground dark:bg-background"
             }
           />
           {dashboard ? (
             <>
-              <span className={styles.output}>
-                <Clock3 aria-hidden="true" /> Up to 1 minute
-              </span>
-              <span className={styles.output}>
-                <RectangleVertical aria-hidden="true" /> 9:16 Vertical
-              </span>
-              <span className={styles.output}>
-                <Captions aria-hidden="true" /> Auto captions
-              </span>
+              <AppSelect
+                aria-label="Clip duration"
+                value={shortMode ? "short" : long.durationRange}
+                onValueChange={changeDashboardDuration}
+                disabled={!canChangeMode}
+                options={DASHBOARD_DURATIONS}
+                prefixIcon={<Clock3 />}
+                wrapperClassName="min-w-0"
+                triggerClassName={`workspace-glass-control ${styles.settingControl}`}
+                contentClassName="min-w-[min(15rem,calc(100vw-2rem))]"
+              />
+              <OutputSetting
+                label="Aspect ratio"
+                value={shortMode ? "9:16 Vertical" : "Original ratio"}
+                icon={
+                  shortMode ? (
+                    <RectangleVertical aria-hidden="true" />
+                  ) : (
+                    <RectangleHorizontal aria-hidden="true" />
+                  )
+                }
+                description={
+                  shortMode
+                    ? "Short Clips renders vertical video in 9:16."
+                    : "Long Clips exports in the source video’s aspect ratio."
+                }
+              />
+              <OutputSetting
+                label="Captions"
+                value={shortMode ? "Auto captions" : "Set at export"}
+                icon={<Captions aria-hidden="true" />}
+                description={
+                  shortMode
+                    ? "Short Clips automatically adds captions. The highlight style controls their look."
+                    : "Choose whether to include captions when you export a Long Clips segment."
+                }
+                configurableAtExport={!shortMode}
+              />
             </>
           ) : (
             <AppSelect
@@ -581,7 +690,10 @@ export function HeroInput({
             ref={submitButton}
             type="submit"
             isLoading={
-              busy || (dashboard && (models.isPending || balance.isPending))
+              busy ||
+              (dashboard &&
+                shortMode &&
+                (models.isPending || balance.isPending))
             }
             disabled={shortMode && shortBlocked}
             icon={<ArrowRightIcon className="size-4" />}
@@ -593,7 +705,9 @@ export function HeroInput({
             }
           >
             {dashboard
-              ? "Create Clips"
+              ? shortMode
+                ? "Create Clips"
+                : "Review analysis"
               : shortMode
                 ? "Review credits"
                 : "Review analysis cost"}
@@ -737,7 +851,9 @@ export function HeroInput({
         title={dashboard ? "More settings" : "Guide your highlights"}
         description={
           dashboard
-            ? "Choose a model and guide the highlights Blynta looks for."
+            ? shortMode
+              ? "Choose a model and guide the highlights Blynta looks for."
+              : "Guide the topics Blynta looks for during analysis."
             : "Tell Blynta which moments to prioritize, what to avoid, or what kind of clips you want."
         }
         finalFocus={dashboard ? () => advancedTrigger.current : undefined}
@@ -751,96 +867,117 @@ export function HeroInput({
           </AppButton>
         }
       >
-        {dashboard && (
-          <div className="mb-5 space-y-3">
-            <ModelSelector
-              data={models.data}
-              loading={models.isPending}
-              error={models.isError}
-              selected={aiModel}
-              onChange={setAiModel}
-              disabled={busy}
-              field
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <AppButton
-                variant="outline"
-                nativeButton={false}
-                render={<Link href="/long-clips" />}
-              >
-                Open Long Clips
-              </AppButton>
-              <AppButton
-                variant="ghost"
-                onClick={() => {
-                  setAdvancedOpen(false);
-                  setCreditsHelpOpen(true);
-                }}
-              >
-                How credits work
-              </AppButton>
-            </div>
-          </div>
-        )}
-        {!isPaid ? (
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Custom focus instructions are available on paid plans.
-            </p>
-            <Link
-              href="/billing"
-              className="font-medium text-primary underline"
-            >
-              View plans
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-4">
+        {dashboard && !shortMode ? (
+          <div className="space-y-2">
             <label
-              htmlFor="custom-focus-instructions"
-              className={dashboard ? "text-sm font-medium" : "sr-only"}
+              htmlFor="dashboard-topic-guidance"
+              className="text-sm font-medium"
             >
-              Focus instructions
+              Topic guidance (optional)
             </label>
             <AppTextarea
-              id="custom-focus-instructions"
-              rows={6}
+              id="dashboard-topic-guidance"
+              value={long.instruction}
+              onChange={(event) => long.setInstruction(event.target.value)}
               maxLength={2000}
-              value={customPrompt}
-              onChange={(e) => setCustomPrompt(e.target.value)}
-              placeholder="Focus on the funniest reactions and unexpected moments. Prefer clips that make sense without extra context. Avoid long introductions, repeated jokes, and quiet sections."
-              className="min-h-40 resize-y text-sm leading-6"
+              rows={4}
+              placeholder="Which topics should we look for?"
             />
-            <div className="flex flex-wrap gap-2">
-              {[
-                "Find surprising opinions and strong reactions.",
-                "Prioritize educational moments with practical advice.",
-                "Avoid introductions and repetitive sections.",
-              ].map((example) => (
-                <AppButton
-                  key={example}
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  contentClassName="whitespace-normal"
-                  className="h-auto py-2 text-left text-xs"
-                  onClick={() =>
-                    setCustomPrompt((p) =>
-                      (p.trim() ? p.trim() + "\n" + example : example).slice(
-                        0,
-                        2000,
-                      ),
-                    )
-                  }
-                >
-                  {example}
-                </AppButton>
-              ))}
-            </div>
-            <p className="text-right text-xs text-muted-foreground">
-              {customPrompt.length}/2000
-            </p>
           </div>
+        ) : (
+          <>
+            {dashboard && (
+              <div className="mb-5 space-y-3">
+                <ModelSelector
+                  data={models.data}
+                  loading={models.isPending}
+                  error={models.isError}
+                  selected={aiModel}
+                  onChange={setAiModel}
+                  disabled={busy}
+                  field
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <AppButton
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href="/long-clips" />}
+                  >
+                    Open Long Clips
+                  </AppButton>
+                  <AppButton
+                    variant="ghost"
+                    onClick={() => {
+                      setAdvancedOpen(false);
+                      setCreditsHelpOpen(true);
+                    }}
+                  >
+                    How credits work
+                  </AppButton>
+                </div>
+              </div>
+            )}
+            {!isPaid ? (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Custom focus instructions are available on paid plans.
+                </p>
+                <Link
+                  href="/billing"
+                  className="font-medium text-primary underline"
+                >
+                  View plans
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <label
+                  htmlFor="custom-focus-instructions"
+                  className={dashboard ? "text-sm font-medium" : "sr-only"}
+                >
+                  Focus instructions
+                </label>
+                <AppTextarea
+                  id="custom-focus-instructions"
+                  rows={6}
+                  maxLength={2000}
+                  value={customPrompt}
+                  onChange={(e) => setCustomPrompt(e.target.value)}
+                  placeholder="Focus on the funniest reactions and unexpected moments. Prefer clips that make sense without extra context. Avoid long introductions, repeated jokes, and quiet sections."
+                  className="min-h-40 resize-y text-sm leading-6"
+                />
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    "Find surprising opinions and strong reactions.",
+                    "Prioritize educational moments with practical advice.",
+                    "Avoid introductions and repetitive sections.",
+                  ].map((example) => (
+                    <AppButton
+                      key={example}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      contentClassName="whitespace-normal"
+                      className="h-auto py-2 text-left text-xs"
+                      onClick={() =>
+                        setCustomPrompt((p) =>
+                          (p.trim()
+                            ? p.trim() + "\n" + example
+                            : example
+                          ).slice(0, 2000),
+                        )
+                      }
+                    >
+                      {example}
+                    </AppButton>
+                  ))}
+                </div>
+                <p className="text-right text-xs text-muted-foreground">
+                  {customPrompt.length}/2000
+                </p>
+              </div>
+            )}
+          </>
         )}
       </AppDialog>
     </div>

@@ -35,13 +35,14 @@ export function NotificationDropdown({
 
   return (
     <div
+      data-slot="notification-dropdown"
       className={cn(
         "flex flex-col w-[350px] sm:w-[380px] min-h-[260px] sm:min-h-[280px] max-h-[420px] max-w-[calc(100vw-2rem)] select-none bg-card text-card-foreground",
         className,
       )}
     >
       {/* ── Header ── */}
-      <div className="flex items-center justify-between px-4 py-3 bg-card shrink-0">
+      <div className="flex items-center justify-between px-4 py-3 shrink-0">
         <div className="flex items-center gap-2.5">
           <h3 className="text-sm font-semibold text-foreground tracking-tight">
             Notifications

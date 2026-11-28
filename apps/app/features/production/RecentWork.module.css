@@ -70,9 +70,7 @@
 }
 
 .switcher {
-  border: 1px solid var(--border);
   border-radius: var(--workspace-control-radius);
-  background: var(--workspace-glass);
 }
 
 .switcher > button {
@@ -91,6 +89,10 @@
   display: grid;
   gap: clamp(0.8rem, 1.3cqi, 1.25rem);
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+.mediaCard {
+  border-radius: 1rem;
 }
 
 @container home (width >= 69rem) {
@@ -193,6 +195,7 @@
   border: 0;
   border-radius: 0.55rem;
   background: transparent;
+  box-shadow: none;
 }
 
 .list [data-slot="card"]:hover {

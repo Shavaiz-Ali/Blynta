@@ -33,6 +33,7 @@ export interface AppSelectProps {
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   placeholder?: string;
+  prefixIcon?: React.ReactNode;
   disabled?: boolean;
   size?: AppSelectSize;
   className?: string;
@@ -62,6 +63,7 @@ export function AppSelect({
   defaultValue,
   onValueChange,
   placeholder = "Select an option",
+  prefixIcon,
   disabled,
   size = "default",
   className,
@@ -142,7 +144,15 @@ export function AppSelect({
             className,
           )}
         >
-          <SelectValue placeholder={placeholder}>
+          {prefixIcon && (
+            <span aria-hidden="true" className="flex shrink-0 items-center">
+              {prefixIcon}
+            </span>
+          )}
+          <SelectValue
+            placeholder={placeholder}
+            className={prefixIcon ? "min-w-0 flex-1 text-start" : undefined}
+          >
             {selectedLabel !== undefined ? (
               <span className="truncate">{selectedLabel}</span>
             ) : undefined}

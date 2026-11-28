@@ -255,8 +255,7 @@ function WorkList({
   );
 }
 
-const mediaCard =
-  "rounded-[1rem] border-border shadow-none hover:border-input hover:bg-card hover:shadow-none";
+const mediaCard = `workspace-glass-card ${styles.mediaCard}`;
 const sorts = [
   {
     id: "recent",
@@ -488,7 +487,7 @@ export function RecentWork() {
           />
           <AppViewModeToggle
             iconOnly
-            className={styles.switcher}
+            className={`workspace-glass-control ${styles.switcher}`}
             mode={mode ?? "grid"}
             onChange={setMode}
           />

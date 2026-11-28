@@ -29,8 +29,16 @@
   --workspace-gap: clamp(1rem, 2.5vw, 2.625rem);
   --workspace-panel-radius: 1.4rem;
   --workspace-control-radius: 0.85rem;
-  --workspace-glass: color-mix(in srgb, var(--card) 88%, transparent);
   --workspace-editorial: Georgia, "Times New Roman", serif;
+  --glass-panel-fill: var(--card);
+  --glass-control-fill: var(--surface-elevated);
+  --glass-card-fill: var(--card);
+  --glass-overlay-fill: var(--card);
+  --glass-edge: var(--border);
+  --glass-edge-hover: var(--input);
+  --glass-highlight: rgb(255 255 255 / 0.75);
+  --glass-panel-shadow: 0 5px 16px -10px rgb(0 0 0 / 0.25);
+  --glass-overlay-shadow: 0 10px 28px -12px rgb(0 0 0 / 0.3);
 }
 
 :root.dark:has(.production-shell) {
@@ -55,6 +63,108 @@
   --warning: #efc575;
   --destructive: #ffa0a9;
   --info: #9dc7f8;
+  --glass-highlight: rgb(255 255 255 / 0.14);
+  --glass-panel-shadow: 0 5px 16px -9px rgb(0 0 0 / 0.65);
+  --glass-overlay-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.82);
+}
+
+@supports (background-color: color-mix(in srgb, white, transparent)) {
+  :root:has(.production-shell) {
+    --glass-panel-fill: color-mix(in srgb, var(--card) 64%, transparent);
+    --glass-control-fill: color-mix(
+      in srgb,
+      var(--surface-elevated) 71%,
+      transparent
+    );
+    --glass-card-fill: color-mix(in srgb, var(--card) 80%, transparent);
+    --glass-overlay-fill: color-mix(in srgb, var(--card) 92%, transparent);
+    --glass-edge: color-mix(in srgb, var(--foreground) 16%, transparent);
+    --glass-edge-hover: color-mix(in srgb, var(--foreground) 33%, transparent);
+  }
+}
+
+:is(.workspace-glass-panel, .workspace-rail, .workspace-glass-card) {
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-panel-shadow);
+}
+
+:is(.workspace-glass-panel, .workspace-rail) {
+  border-radius: var(--workspace-panel-radius);
+  background-color: var(--glass-panel-fill);
+}
+
+.workspace-glass-card {
+  background-color: var(--glass-card-fill);
+}
+
+.workspace-glass-card:hover {
+  border-color: var(--glass-edge-hover);
+}
+
+:is(.workspace-glass-control, .workspace-header-credits) {
+  border: 1px solid var(--glass-edge);
+  background-color: var(--glass-control-fill);
+  box-shadow: inset 0 1px 0
+    color-mix(in srgb, var(--glass-highlight) 45%, transparent);
+}
+
+:is(button, a, input).workspace-glass-control:hover,
+.workspace-glass-control:is([data-open], [aria-expanded="true"]),
+.workspace-header-credits:hover {
+  border-color: var(--glass-edge-hover);
+}
+
+:is(.workspace-glass-control, .workspace-header-credits):focus-visible {
+  border-color: var(--focus);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:root:has(.production-shell [data-workspace-dashboard])
+  :is(
+    [data-slot="select-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="popover-content"],
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"]
+  ) {
+  border-color: var(--glass-edge);
+  background-color: var(--glass-overlay-fill);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-overlay-shadow);
+}
+
+:root:has(.production-shell [data-workspace-dashboard])
+  [data-slot="dialog-content"] {
+  border: 1px solid var(--glass-edge);
+}
+
+:root:has(.production-shell [data-workspace-dashboard])
+  [data-slot="popover-content"]
+  [data-slot="notification-dropdown"] {
+  background-color: transparent;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  :root:has(.production-shell [data-workspace-dashboard])
+    :is(
+      [data-slot="select-content"],
+      [data-slot="dropdown-menu-content"],
+      [data-slot="dropdown-menu-sub-content"],
+      [data-slot="popover-content"],
+      [data-slot="dialog-content"],
+      [data-slot="sheet-content"]
+    ) {
+    backdrop-filter: blur(10px);
+  }
+
+  .workspace-rail {
+    backdrop-filter: blur(6px);
+  }
 }
 
 :root:has(.production-shell)
@@ -118,6 +228,13 @@
   color: var(--foreground);
 }
 
+.workspace-header-notifications:is(:hover, [aria-expanded="true"]),
+.workspace-header-account
+  [aria-label="User menu"]:is(:hover, [aria-expanded="true"]) {
+  background-color: var(--glass-panel-fill);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
 .workspace-header-notifications svg {
   width: 1.35rem;
   height: 1.35rem;
@@ -126,9 +243,7 @@
 .workspace-header-credits {
   padding-inline: clamp(0.55rem, 1.1vw, 1rem);
   border-radius: var(--workspace-control-radius);
-  background: var(--workspace-glass);
   font-size: 0.875rem;
-  box-shadow: none;
 }
 
 .workspace-header-credits > span {
@@ -192,14 +307,10 @@
   width: clamp(4rem, 5.5vw, 5.7rem);
   height: auto;
   margin-block: clamp(0.6rem, 2.5vh, 1.5rem) clamp(0.75rem, 5vh, 3rem);
-  border: 1px solid var(--border);
-  border-radius: var(--workspace-panel-radius);
-  background: var(--workspace-glass);
-  backdrop-filter: blur(12px);
   transition: width 180ms ease;
 }
 
-.workspace-rail:has([aria-expanded="true"]) {
+.workspace-rail[data-collapsed="false"] {
   width: 13.5rem;
 }
 
@@ -275,8 +386,9 @@
 }
 
 .workspace-create {
+  --create-size: clamp(2.65rem, 4vw, 3.5rem);
   width: 100%;
-  height: clamp(2.65rem, 4vw, 3.5rem);
+  height: var(--create-size);
   border-radius: var(--workspace-control-radius);
   box-shadow: none;
   background: var(--workspace-action);
@@ -292,16 +404,19 @@
   height: 1.4rem;
 }
 
-.workspace-rail:not(:has([aria-expanded="true"])) .workspace-create,
-.workspace-rail:not(:has([aria-expanded="true"])) .workspace-rail-button {
+.workspace-rail[data-collapsed="true"] .workspace-rail-button {
   width: var(--rail-item);
   margin-inline: auto;
   justify-content: center;
   padding-inline: 0;
 }
 
-.workspace-rail:not(:has([aria-expanded="true"])) .workspace-create {
-  width: clamp(2.65rem, 4vw, 3.5rem);
+.workspace-rail[data-collapsed="true"] .workspace-create {
+  display: grid;
+  place-items: center;
+  width: var(--create-size);
+  justify-self: center;
+  padding: 0;
 }
 
 .workspace-mobile-menu {

@@ -15,7 +15,7 @@ import styles from "./DashboardHome.module.css";
 
 export function DashboardHome() {
   return (
-    <div className={styles.home}>
+    <div className={styles.home} data-workspace-dashboard="">
       <section aria-labelledby="home-heading">
         <div className={styles.headingRow}>
           <div>
@@ -25,7 +25,10 @@ export function DashboardHome() {
               Video <em>Studio.</em>
             </h1>
           </div>
-          <nav aria-label="Creation tools" className={styles.tools}>
+          <nav
+            aria-label="Creation tools"
+            className={`workspace-glass-panel ${styles.tools}`}
+          >
             <button
               type="button"
               className={styles.activeTool}
@@ -37,6 +40,7 @@ export function DashboardHome() {
             <Tooltip>
               <TooltipTrigger
                 render={<Link href={productionTools.captions.href} />}
+                className="workspace-glass-control"
               >
                 <Captions aria-hidden="true" /> Add Captions
               </TooltipTrigger>
@@ -47,6 +51,7 @@ export function DashboardHome() {
             <Tooltip>
               <TooltipTrigger
                 render={<Link href={productionTools.transcript.href} />}
+                className="workspace-glass-control"
               >
                 <FileText aria-hidden="true" /> Transcribe
               </TooltipTrigger>
