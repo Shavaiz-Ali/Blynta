@@ -126,6 +126,9 @@ function load(relative, mocks = {}) {
         return load("apps/app/features/ai-editor/ModelSelector.tsx", mocks);
       if (id === "@/components/layout/PageHeading")
         return load("apps/app/components/layout/PageHeading.tsx", mocks);
+      if (id === "@/components/layout/routes")
+        return load("apps/app/components/layout/routes.ts", mocks);
+      if (id.endsWith(".module.css")) return { default: {} };
       if (id.startsWith(".") && !mocks[id]) {
         for (const ext of [".ts", ".tsx"]) {
           const candidate = path.resolve(path.dirname(filename), id + ext);
@@ -1233,7 +1236,7 @@ test("automatic budget is reviewed before approval and an insufficient balance b
   const { HeroInput } = load(
     "apps/app/features/dashboard/components/HeroInput.tsx",
     {
-      react: hooks.react,
+      react: { ...hooks.react, useEffect() {} },
       "@/features/jobs": {
         SourcePlatform: { YOUTUBE: "youtube" },
         useStylePresets: () => ({ data: [] }),

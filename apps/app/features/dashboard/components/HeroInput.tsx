@@ -18,8 +18,17 @@ import {
   AppSelect,
   AppTextarea,
 } from "@blynta/ui";
-import { Link2, CircleHelp, History } from "lucide-react";
+import {
+  Captions,
+  Clock3,
+  History,
+  Link2,
+  RectangleVertical,
+  Sparkles,
+  CircleHelp,
+} from "lucide-react";
 import { PageHeading } from "@/components/layout/PageHeading";
+import { creationInputId } from "@/components/layout/routes";
 import { LongClipSettings } from "@/features/production/LongClipSettings";
 import { useLongClipDraft } from "@/features/production/use-long-clip-draft";
 import {
@@ -37,6 +46,7 @@ import { useRouter } from "next/navigation";
 import { HowCreditsWork } from "@/features/billing/components/HowCreditsWork";
 import { generationSourceUrl } from "../generation-input";
 import { GenerationConfirmation } from "./GenerationConfirmation";
+import styles from "./DashboardHome.module.css";
 
 const CLIP_FORMATS = [
   { value: "short", label: "Short Clips" },
@@ -92,6 +102,7 @@ interface HeroInputProps {
   reviewJobId?: string;
   initialMode?: "short" | "long";
   workspace?: boolean;
+  dashboard?: boolean;
 }
 
 export function HeroInput({
@@ -100,11 +111,18 @@ export function HeroInput({
   reviewJobId,
   initialMode = "short",
   workspace = false,
+  dashboard = false,
 }: HeroInputProps) {
   const [mode, setMode] = React.useState(initialMode);
   const long = useLongClipDraft();
   const submitButton = React.useRef<HTMLButtonElement>(null);
   const sourceInput = React.useRef<HTMLInputElement>(null);
+  const advancedTrigger = React.useRef<HTMLButtonElement>(null);
+  React.useEffect(() => {
+    if (dashboard && window.location.hash === `#${creationInputId}`) {
+      sourceInput.current?.focus();
+    }
+  }, [dashboard]);
   const { data: profile } = useCurrentUser();
   const balance = useCreditBalance();
   const [creditsHelpOpen, setCreditsHelpOpen] = React.useState(false);
@@ -363,6 +381,40 @@ export function HeroInput({
     ? modelSelectionError(models.data, aiModel)
     : undefined;
 
+  const presetsOptions = presets.map((preset) => ({
+    value: preset.key,
+    label: preset.label + (preset.isPro && !isPaid ? " · Pro" : ""),
+    description: PRESET_META[preset.key]?.description,
+    disabled: preset.isPro && !isPaid,
+  }));
+  const dashboardSettings = (
+    <>
+      <div className={styles.highlight}>
+        <Sparkles className="size-5" aria-hidden="true" />
+        <label htmlFor="dashboard-highlight-style">Highlight style</label>
+        <AppSelect
+          id="dashboard-highlight-style"
+          value={stylePreset}
+          onValueChange={setStylePreset}
+          wrapperClassName={styles.highlightSelect}
+          triggerClassName={styles.highlightControl}
+          disabled={busy}
+          options={presetsOptions}
+        />
+      </div>
+      <AppButton
+        ref={advancedTrigger}
+        variant="ghost"
+        className={styles.moreSettings}
+        disabled={busy}
+        onClick={() => setAdvancedOpen(true)}
+        icon={<SlidersIcon className="size-5" />}
+        aria-haspopup="dialog"
+      >
+        More settings
+      </AppButton>
+    </>
+  );
   const shortSettings = (
     <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
       <AppSelect
@@ -375,12 +427,7 @@ export function HeroInput({
         wrapperClassName="w-44 max-w-full"
         disabled={busy}
         contentClassName="min-w-56 max-w-[calc(100vw-2rem)]"
-        options={presets.map((preset) => ({
-          value: preset.key,
-          label: preset.label + (preset.isPro && !isPaid ? " · Pro" : ""),
-          description: PRESET_META[preset.key]?.description,
-          disabled: preset.isPro && !isPaid,
-        }))}
+        options={presetsOptions}
       />
       <div className="flex min-w-0 flex-wrap items-start gap-1 pt-5">
         <AppDisclosure
@@ -452,8 +499,13 @@ export function HeroInput({
         className={workspace ? "mt-7 space-y-4 sm:mt-8" : "space-y-4"}
       >
         <AppMediaComposer
+          className={dashboard ? styles.composer : undefined}
+          fieldsClassName={dashboard ? styles.fields : undefined}
+          settingsClassName={dashboard ? styles.settings : undefined}
           settings={
-            shortMode ? (
+            dashboard ? (
+              dashboardSettings
+            ) : shortMode ? (
               shortSettings
             ) : (
               <LongClipSettings draft={long} disabled={busy} />
@@ -461,6 +513,7 @@ export function HeroInput({
           }
         >
           <AppInput
+            id={dashboard ? creationInputId : undefined}
             ref={sourceInput}
             label="Source video link"
             labelClassName="sr-only"
@@ -477,41 +530,76 @@ export function HeroInput({
               long.review.resetEstimate();
             }}
             prefixIcon={<Link2 className="size-[18px]" aria-hidden="true" />}
-            helperText="Use a YouTube or Vimeo link Blynta can access."
+            helperText={
+              dashboard
+                ? undefined
+                : "Use a YouTube or Vimeo link Blynta can access."
+            }
             error={
               fieldError || (!shortMode ? long.review.estimateError : undefined)
             }
-            placeholder="Paste a video link"
+            placeholder={
+              dashboard ? "Paste a YouTube or Vimeo link" : "Paste a video link"
+            }
             disabled={busy}
             size="lg"
-            className="h-12 rounded-lg bg-background pl-10 text-base shadow-none placeholder:text-muted-foreground dark:bg-background"
+            wrapperClassName={dashboard ? styles.source : undefined}
+            className={
+              dashboard
+                ? styles.sourceControl
+                : "h-12 rounded-lg bg-background pl-10 text-base shadow-none placeholder:text-muted-foreground dark:bg-background"
+            }
           />
-          <AppSelect
-            aria-label="Clip format"
-            value={mode}
-            disabled={!canChangeMode}
-            onValueChange={(value) => {
-              if (value !== "short" && value !== "long") return;
-              setMode(value);
-              setFieldError(undefined);
-              long.review.resetEstimate();
-            }}
-            options={CLIP_FORMATS}
-            triggerClassName="h-12 rounded-lg bg-background px-3.5"
-          />
+          {dashboard ? (
+            <>
+              <span className={styles.output}>
+                <Clock3 aria-hidden="true" /> Up to 1 minute
+              </span>
+              <span className={styles.output}>
+                <RectangleVertical aria-hidden="true" /> 9:16 Vertical
+              </span>
+              <span className={styles.output}>
+                <Captions aria-hidden="true" /> Auto captions
+              </span>
+            </>
+          ) : (
+            <AppSelect
+              aria-label="Clip format"
+              value={mode}
+              disabled={!canChangeMode}
+              onValueChange={(value) => {
+                if (value !== "short" && value !== "long") return;
+                setMode(value);
+                setFieldError(undefined);
+                long.review.resetEstimate();
+              }}
+              options={CLIP_FORMATS}
+              triggerClassName="h-12 rounded-lg bg-background px-3.5"
+            />
+          )}
           <AppButton
             ref={submitButton}
             type="submit"
-            isLoading={busy}
+            isLoading={
+              busy || (dashboard && (models.isPending || balance.isPending))
+            }
             disabled={shortMode && shortBlocked}
             icon={<ArrowRightIcon className="size-4" />}
             iconPosition="right"
-            className="h-12 w-full px-4 font-semibold hover:bg-(--primary-hover)"
+            className={
+              dashboard
+                ? styles.submit
+                : "h-12 w-full px-4 font-semibold hover:bg-(--primary-hover)"
+            }
           >
-            {shortMode ? "Review credits" : "Review analysis cost"}
+            {dashboard
+              ? "Create Clips"
+              : shortMode
+                ? "Review credits"
+                : "Review analysis cost"}
           </AppButton>
         </AppMediaComposer>
-        {shortMode && models.isPending && (
+        {shortMode && models.isPending && !dashboard && (
           <div role="status" aria-label="Checking model availability">
             <AppSkeleton aria-hidden="true" className="h-3.5 w-32" />
           </div>
@@ -548,44 +636,46 @@ export function HeroInput({
             </AppButton>
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-          {workspace && (
-            <ul
-              aria-label="Expected output"
-              className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground"
+        {!dashboard && (
+          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+            {workspace && (
+              <ul
+                aria-label="Expected output"
+                className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground"
+              >
+                {(shortMode
+                  ? [
+                      "Vertical 9:16 MP4",
+                      "AI-selected highlights",
+                      "Burned-in captions",
+                    ]
+                  : [
+                      "Up to three ranked suggestions",
+                      "Original aspect ratio",
+                      "Adjustable segment boundaries",
+                    ]
+                ).map((item) => (
+                  <li key={item} className="flex items-center gap-2">
+                    <span
+                      className="size-1 rounded-full bg-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <AppButton
+              variant="ghost"
+              size="sm"
+              onClick={() => setCreditsHelpOpen(true)}
+              className="min-h-8 text-muted-foreground"
+              icon={<CircleHelp className="size-4" aria-hidden="true" />}
             >
-              {(shortMode
-                ? [
-                    "Vertical 9:16 MP4",
-                    "AI-selected highlights",
-                    "Burned-in captions",
-                  ]
-                : [
-                    "Up to three ranked suggestions",
-                    "Original aspect ratio",
-                    "Adjustable segment boundaries",
-                  ]
-              ).map((item) => (
-                <li key={item} className="flex items-center gap-2">
-                  <span
-                    className="size-1 rounded-full bg-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          )}
-          <AppButton
-            variant="ghost"
-            size="sm"
-            onClick={() => setCreditsHelpOpen(true)}
-            className="min-h-8 text-muted-foreground"
-            icon={<CircleHelp className="size-4" aria-hidden="true" />}
-          >
-            How credits work
-          </AppButton>
-        </div>
+              How credits work
+            </AppButton>
+          </div>
+        )}
       </form>
       {!shortMode ? (
         <GenerationConfirmation
@@ -644,8 +734,13 @@ export function HeroInput({
         size="md"
         contentClassName="sm:max-w-xl"
         bodyClassName="max-h-[70vh] overflow-y-auto"
-        title="Guide your highlights"
-        description="Tell Blynta which moments to prioritize, what to avoid, or what kind of clips you want."
+        title={dashboard ? "More settings" : "Guide your highlights"}
+        description={
+          dashboard
+            ? "Choose a model and guide the highlights Blynta looks for."
+            : "Tell Blynta which moments to prioritize, what to avoid, or what kind of clips you want."
+        }
+        finalFocus={dashboard ? () => advancedTrigger.current : undefined}
         footer={
           <AppButton
             type="button"
@@ -656,6 +751,37 @@ export function HeroInput({
           </AppButton>
         }
       >
+        {dashboard && (
+          <div className="mb-5 space-y-3">
+            <ModelSelector
+              data={models.data}
+              loading={models.isPending}
+              error={models.isError}
+              selected={aiModel}
+              onChange={setAiModel}
+              disabled={busy}
+              field
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <AppButton
+                variant="outline"
+                nativeButton={false}
+                render={<Link href="/long-clips" />}
+              >
+                Open Long Clips
+              </AppButton>
+              <AppButton
+                variant="ghost"
+                onClick={() => {
+                  setAdvancedOpen(false);
+                  setCreditsHelpOpen(true);
+                }}
+              >
+                How credits work
+              </AppButton>
+            </div>
+          </div>
+        )}
         {!isPaid ? (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
@@ -670,7 +796,10 @@ export function HeroInput({
           </div>
         ) : (
           <div className="space-y-4">
-            <label htmlFor="custom-focus-instructions" className="sr-only">
+            <label
+              htmlFor="custom-focus-instructions"
+              className={dashboard ? "text-sm font-medium" : "sr-only"}
+            >
               Focus instructions
             </label>
             <AppTextarea

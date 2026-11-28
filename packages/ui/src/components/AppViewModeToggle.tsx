@@ -1,16 +1,43 @@
 "use client";
 import { LayoutGrid, List } from "lucide-react";
+import { AppButton } from "./AppButton";
 import { AppTabs } from "./AppTabs";
 export type ViewMode = "grid" | "list";
 export function AppViewModeToggle({
   mode,
   onChange,
   className,
+  iconOnly = false,
 }: {
   mode: ViewMode;
   onChange: (mode: ViewMode) => void;
   className?: string;
+  iconOnly?: boolean;
 }) {
+  if (iconOnly) {
+    return (
+      <div role="group" aria-label="Project view" className={className}>
+        {(
+          [
+            { value: "grid", label: "Grid view", Icon: LayoutGrid },
+            { value: "list", label: "List view", Icon: List },
+          ] as const
+        ).map(({ value, label, Icon }) => (
+          <AppButton
+            key={value}
+            variant="ghost"
+            size="icon"
+            aria-label={label}
+            title={label}
+            aria-pressed={value === mode}
+            onClick={() => onChange(value)}
+          >
+            <Icon aria-hidden="true" />
+          </AppButton>
+        ))}
+      </div>
+    );
+  }
   return (
     <AppTabs
       value={mode}

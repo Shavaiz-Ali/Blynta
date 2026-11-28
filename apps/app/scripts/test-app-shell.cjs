@@ -47,17 +47,15 @@ for (const [route, title] of Object.entries({
     assert.equal((html.match(/data-app-header=/g) || []).length, 1);
     assert.equal((html.match(/<header\b/g) || []).length, 1);
     assert.equal((html.match(/<main\b/g) || []).length, 1);
-    assert.match(
-      html,
-      new RegExp(
-        `>${title}</${getAppRoute(route).pageHeading ? "span" : "h1"}>`,
-      ),
-    );
+    const header = html.match(/<header\b.*?<\/header>/)?.[0];
+    assert.match(header, /aria-label="Blynta home"/);
+    if (getAppRoute(route).pageHeading) assert.doesNotMatch(header, /<h1\b/);
+    else assert.ok(header.includes(`>${title}</h1>`));
     assert.equal(
       (html.match(/aria-label="View credit balance"/g) || []).length,
       1,
     );
-    assert.match(html, /50 credits/);
+    assert.match(header, />50<\/span><span[^>]*>credits<\/span>/);
     assert.match(html, /aria-label="Invite people"/);
     const breadcrumb = getAppRoute(route).breadcrumb;
     if (breadcrumb) {
@@ -126,12 +124,11 @@ test("shared shell owns collapse and drawer state across route changes", () => {
     return elements(AppShell({ children: "content" }));
   };
   let tree = render();
-  assert.equal(tree.find((el) => el.type === Sidebar).props.collapsed, false);
-  tree.find((el) => el.type === Header).props.onCollapse();
+  assert.equal(tree.find((el) => el.type === Sidebar).props.collapsed, true);
+  tree.find((el) => el.props.onToggle).props.onToggle();
   pathname = "/studio/clip-1";
   tree = render();
-  assert.equal(tree.find((el) => el.type === Sidebar).props.collapsed, true);
-  assert.equal(tree.find((el) => el.type === Header).props.collapsed, true);
+  assert.equal(tree.find((el) => el.type === Sidebar).props.collapsed, false);
   tree.find((el) => el.type === Header).props.onMenu();
   tree = render();
   assert.equal(tree.find((el) => el.type === Sheet).props.open, true);

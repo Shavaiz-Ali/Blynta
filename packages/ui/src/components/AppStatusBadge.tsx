@@ -9,16 +9,38 @@ const tones = {
   destructive: "bg-destructive/12 text-destructive",
   neutral: "bg-muted text-muted-foreground",
 };
+const inlineTones = {
+  success: "text-success",
+  info: "text-info",
+  warning: "text-warning",
+  destructive: "text-destructive",
+  neutral: "text-muted-foreground",
+};
 
 export function AppStatusBadge({
   tone,
   icon,
   children,
+  appearance = "badge",
 }: {
   tone: keyof typeof tones;
   icon?: ReactNode;
   children: ReactNode;
+  appearance?: "badge" | "inline";
 }) {
+  if (appearance === "inline") {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 font-medium [&>svg]:size-3.5",
+          inlineTones[tone],
+        )}
+      >
+        {icon}
+        {children}
+      </span>
+    );
+  }
   return (
     <Badge
       variant="secondary"

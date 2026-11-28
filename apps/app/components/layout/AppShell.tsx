@@ -7,7 +7,6 @@ import {
   type SVGProps,
   type ReactNode,
 } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -19,6 +18,7 @@ import {
   Film,
   House,
   Layers,
+  PanelLeft,
   Plus,
   Scissors,
   Share2,
@@ -34,6 +34,11 @@ import {
   AppSidebarItem,
 } from "@blynta/ui";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useCurrentUser } from "@/features/auth/queries";
 import { useCreditBalance } from "@/features/billing/queries";
 import { InviteMembersDialog } from "@/features/dashboard/components/InviteMembersDialog";
@@ -44,7 +49,13 @@ import {
 import { studioHomeUrl } from "@/features/jobs/studio-navigation";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "./AppHeader";
-import { getAppRoute, newProjectHref } from "./routes";
+import {
+  creationInputId,
+  focusCreation,
+  getAppRoute,
+  homeCreationHref,
+  newProjectHref,
+} from "./routes";
 
 interface NavGroup {
   title: string;
@@ -94,66 +105,50 @@ export const navGroups: NavGroup[] = [
 
 function SidebarContent({
   collapsed,
-  credits,
   onNavigate,
+  onToggle,
   onInvite,
+  onCreate,
 }: {
   collapsed: boolean;
-  credits: ReactNode;
+  onToggle?: () => void;
   onNavigate?: () => void;
   onInvite: (button: HTMLButtonElement) => void;
+  onCreate?: () => void;
 }) {
   const pathname = usePathname();
 
-  const inset = collapsed ? "px-2.5" : "px-3";
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className={cn("shrink-0 pb-3 pt-3", inset)}>
-        <Link
-          href="/dashboard"
-          onClick={onNavigate}
-          className={cn(
-            "flex min-h-9 items-center gap-2 rounded-md",
-            collapsed ? "justify-center" : "w-fit px-2",
-          )}
-          aria-label="Blynta home"
-        >
-          <Image
-            src="/blynta-workspace-mark.svg"
-            width={21}
-            height={26}
-            alt=""
-            loading="eager"
+    <div className="workspace-rail-content">
+      <div className="workspace-rail-top">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <AppButton
+                nativeButton={false}
+                render={<Link href={homeCreationHref} />}
+                aria-label="Create clips"
+                className="workspace-create"
+                icon={<Plus aria-hidden="true" />}
+                onClick={(event) => {
+                  if (pathname === "/dashboard") {
+                    event.preventDefault();
+                    if (onCreate) onCreate();
+                    else focusCreation();
+                  }
+                  onNavigate?.();
+                }}
+              >
+                {!collapsed && "Create clips"}
+              </AppButton>
+            }
           />
-          {!collapsed && (
-            <span className="text-[1.4375rem] font-bold leading-none tracking-[-0.055em]">
-              Blynta
-            </span>
-          )}
-        </Link>
-        <AppButton
-          nativeButton={false}
-          render={<Link href={newProjectHref} onClick={onNavigate} />}
-          aria-label="Create clips"
-          title={collapsed ? "Create clips" : undefined}
-          className={cn(
-            "mt-4 h-9 w-full rounded-md font-semibold shadow-none hover:bg-(--primary-hover)",
-            collapsed && "mx-auto flex w-9 px-0",
-          )}
-          icon={<Plus className="size-4" aria-hidden="true" />}
-        >
-          {!collapsed && "Create clips"}
-        </AppButton>
+          <TooltipContent side="right">Create clips</TooltipContent>
+        </Tooltip>
       </div>
 
-      <div className="workspace-navigation-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
-        <nav
-          aria-label="Workspace navigation"
-          className={cn(
-            "space-y-3.5 pb-2 pt-1",
-            inset,
-          )}
-        >
+      <div className="workspace-navigation-scroll">
+        <nav aria-label="Workspace navigation" className="workspace-rail-nav">
           {navGroups.map(({ title, items }) => (
             <div
               key={title}
@@ -204,22 +199,46 @@ function SidebarContent({
         </nav>
       </div>
 
-      <div className={cn("shrink-0 space-y-1 pb-3 pt-2", inset)}>
-        <AppButton
-          variant="ghost"
-          onClick={(event) => onInvite(event.currentTarget)}
-          aria-label="Invite people"
-          aria-haspopup="dialog"
-          title={collapsed ? "Invite people" : undefined}
-          className={cn(
-            "h-9 w-full justify-start gap-2.5 rounded-md px-2.5 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground",
-            collapsed && "mx-auto flex w-9 justify-center px-0",
-          )}
-          icon={<UserPlus className="size-4" aria-hidden="true" />}
-        >
-          {!collapsed && "Invite people"}
-        </AppButton>
-        {credits}
+      <div className="workspace-rail-footer">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <AppButton
+                variant="ghost"
+                onClick={(event) => onInvite(event.currentTarget)}
+                aria-label="Invite people"
+                aria-haspopup="dialog"
+                className="workspace-rail-button"
+                icon={<UserPlus aria-hidden="true" />}
+              >
+                {!collapsed && "Invite people"}
+              </AppButton>
+            }
+          />
+          <TooltipContent side="right">Invite people</TooltipContent>
+        </Tooltip>
+        {onToggle && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <AppButton
+                  variant="ghost"
+                  aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                  aria-controls="app-sidebar"
+                  aria-expanded={!collapsed}
+                  onClick={onToggle}
+                  className="workspace-rail-button"
+                  icon={<PanelLeft aria-hidden="true" />}
+                >
+                  {!collapsed && "Collapse sidebar"}
+                </AppButton>
+              }
+            />
+            <TooltipContent side="right">
+              {collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            </TooltipContent>
+          </Tooltip>
+        )}
       </div>
     </div>
   );
@@ -230,23 +249,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: profile, isError } = useCurrentUser();
   const credits = useCreditBalance();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [inviteOpen, setInviteOpen] = useState(false);
   const inviteTrigger = useRef<HTMLElement | null>(null);
+  const mobileTrigger = useRef<HTMLButtonElement>(null);
+  const mobileNavigation = useRef<HTMLDivElement>(null);
+  const creatingFromDrawer = useRef(false);
   function openInvite(trigger: HTMLElement | null) {
-    inviteTrigger.current = trigger;
+    inviteTrigger.current = mobileNavigation.current?.contains(trigger)
+      ? mobileTrigger.current
+      : trigger;
+    setMobileOpen(false);
     setInviteOpen(true);
   }
   const plan = credits.data?.plan ?? profile?.plan;
 
-  const creditControl = (iconOnly: boolean) => (
+  const creditControl = (
     <AppCreditsControl
-      appearance={iconOnly ? "icon" : "compact"}
-      triggerClassName={
-        iconOnly
-          ? "size-9 rounded-md border-0 bg-transparent text-muted-foreground hover:bg-sidebar-accent hover:text-primary [&_svg]:size-4"
-          : "hover:bg-sidebar-accent"
-      }
+      triggerClassName="workspace-header-credits"
       balance={credits.data?.available ?? profile?.creditsBalance}
       reserved={credits.data?.reserved ?? profile?.creditsReserved}
       resetAt={credits.data?.nextRenewal ?? undefined}
@@ -257,79 +277,78 @@ export function AppShell({ children }: { children: ReactNode }) {
           ? "Account credits could not be loaded."
           : undefined
       }
-      billingLink={
-        <Link href="/billing" onClick={() => setMobileOpen(false)} />
-      }
+      billingLink={<Link href="/billing" />}
     />
   );
 
   return (
-    <div className="production-shell flex h-dvh min-h-0 overflow-hidden bg-background text-foreground">
+    <div className="production-shell">
       <a
         href="#workspace-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2"
       >
         Skip to content
       </a>
-      <AppSidebar
-        id="app-sidebar"
-        collapsed={collapsed}
-        className={cn(
-          "h-full motion-reduce:transition-none",
-          collapsed ? "w-16" : "w-[228px] lg:w-[228px]",
-        )}
-      >
-        <SidebarContent
+      <AppHeader
+        menuRef={mobileTrigger}
+        mobileNavigationOpen={mobileOpen}
+        onMenu={() => setMobileOpen(true)}
+        onInvite={() =>
+          openInvite(document.querySelector('[aria-label="User menu"]'))
+        }
+        credits={creditControl}
+        profile={profile}
+        plan={plan}
+      />
+      <div className="workspace-body">
+        <AppSidebar
+          id="app-sidebar"
           collapsed={collapsed}
-          credits={creditControl(collapsed)}
-          onInvite={openInvite}
-        />
-      </AppSidebar>
+          className="workspace-rail"
+        >
+          <SidebarContent
+            collapsed={collapsed}
+            onToggle={() => setCollapsed((previous) => !previous)}
+            onInvite={openInvite}
+          />
+        </AppSidebar>
+        <main
+          id="workspace-content"
+          tabIndex={-1}
+          className={cn("workspace-main", workspace && "lg:overflow-hidden!")}
+        >
+          {children}
+        </main>
+      </div>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent
+          ref={mobileNavigation}
           id="app-mobile-navigation"
           side="left"
-          finalFocus={() =>
-            document.querySelector<HTMLButtonElement>(
-              'button[aria-label="Open menu"]',
-            )
-          }
-          className="w-[min(280px,85vw)] bg-sidebar p-0 text-sidebar-foreground"
+          finalFocus={() => {
+            if (creatingFromDrawer.current) {
+              creatingFromDrawer.current = false;
+              return (
+                document.getElementById(creationInputId) ??
+                mobileTrigger.current
+              );
+            }
+            return mobileTrigger.current;
+          }}
+          className="w-[min(280px,85vw)] bg-sidebar p-0 pt-10 text-sidebar-foreground"
         >
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <SidebarContent
             collapsed={false}
-            credits={creditControl(false)}
+            onCreate={() => {
+              creatingFromDrawer.current = true;
+            }}
             onNavigate={() => setMobileOpen(false)}
             onInvite={openInvite}
           />
         </SheetContent>
       </Sheet>
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <AppHeader
-          collapsed={collapsed}
-          mobileNavigationOpen={mobileOpen}
-          onCollapse={() => setCollapsed((previous) => !previous)}
-          onMenu={() => setMobileOpen(true)}
-          onInvite={() =>
-            openInvite(document.querySelector('[aria-label="User menu"]'))
-          }
-          profile={profile}
-          plan={plan}
-        />
-        <main
-          id="workspace-content"
-          tabIndex={-1}
-          className={cn(
-            "min-h-0 min-w-0 w-full flex-1 overflow-y-auto",
-            workspace && "lg:overflow-hidden",
-          )}
-        >
-          {children}
-        </main>
-      </div>
 
       <InviteMembersDialog
         open={inviteOpen}

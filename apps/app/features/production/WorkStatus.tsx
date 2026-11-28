@@ -30,9 +30,11 @@ const processing: Record<string, string> = {
 export function WorkStatus({
   status,
   stage,
+  appearance = "badge",
 }: {
   status: string;
   stage?: LongClipStage;
+  appearance?: "badge" | "inline";
 }) {
   const known = Object.hasOwn(terminal, status)
     ? terminal[status as keyof typeof terminal]
@@ -45,6 +47,7 @@ export function WorkStatus({
     "Processing";
   return (
     <AppStatusBadge
+      appearance={appearance}
       tone={known?.tone ?? "info"}
       icon={<Icon aria-hidden="true" />}
     >

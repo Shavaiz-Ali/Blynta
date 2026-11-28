@@ -6,6 +6,12 @@ type AppRoute = {
 };
 
 export const newProjectHref = "/short-clips";
+export const creationInputId = "create-clips";
+export const homeCreationHref = `/dashboard#${creationInputId}`;
+
+export function focusCreation() {
+  document.getElementById(creationInputId)?.focus();
+}
 
 const jobsParent = { title: "Jobs", href: "/job-history" };
 const clipsParent = { title: "My Clips", href: "/my-clips" };

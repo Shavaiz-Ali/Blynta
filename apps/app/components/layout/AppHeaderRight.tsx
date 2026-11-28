@@ -1,6 +1,6 @@
 "use client";
 
-import { AppHeaderActions, ThemeToggle } from "@blynta/ui";
+import type { ReactNode } from "react";
 import { useSession } from "@blynta/auth/react";
 import type { UserProfile } from "@/features/auth/types";
 import { UserDropdown } from "@/features/dashboard/components/UserDropdown";
@@ -10,25 +10,22 @@ export function AppHeaderRight({
   profile,
   plan,
   onInvite,
+  credits,
 }: {
   profile?: UserProfile;
   plan?: string;
   onInvite: () => void;
+  credits: ReactNode;
 }) {
   const { data: session } = useSession();
   return (
-    <AppHeaderActions
-      appearance="workspace"
-      theme={
-        <ThemeToggle className="size-9 rounded-md border-transparent bg-transparent text-muted-foreground hover:text-foreground [&_svg]:size-4" />
-      }
-      notifications={
-        <NotificationBell
-          indicator="dot"
-          className="size-9 rounded-md text-muted-foreground hover:text-foreground [&_svg]:size-4"
-        />
-      }
-      account={
+    <div className="workspace-header-actions">
+      <NotificationBell
+        indicator="dot"
+        className="workspace-header-notifications"
+      />
+      {credits}
+      <div className="workspace-header-account">
         <UserDropdown
           profile={{
             name: profile?.name || session?.user?.name,
@@ -38,7 +35,7 @@ export function AppHeaderRight({
           }}
           onInvite={onInvite}
         />
-      }
-    />
+      </div>
+    </div>
   );
 }

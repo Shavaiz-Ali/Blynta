@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { newProjectHref } from "@/components/layout/routes";
+import { focusCreation, homeCreationHref } from "@/components/layout/routes";
 import Link from "next/link";
 import {
   AppButton,
@@ -9,6 +9,7 @@ import {
   AppMediaCard,
   AppQueryState,
   AppTable,
+  AppViewModeToggle,
   type AppTableColumn,
   type AppTablePaginationProps,
 } from "@blynta/ui";
@@ -19,7 +20,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  EllipsisVertical,
+  Ellipsis,
   Film,
   FolderOpen,
   RefreshCw,
@@ -27,6 +28,7 @@ import {
 import { formatDistanceToNowStrict } from "date-fns";
 import type { LongClipJob } from "@blynta/types";
 import { useJobs, type Job } from "@/features/jobs";
+import { useViewMode } from "@/features/dashboard/use-view-mode";
 import {
   formatDate,
   formatTimestamp,
@@ -45,6 +47,7 @@ type Entry = {
   title: string;
   thumbnail?: string | null;
   duration?: number;
+  clipCount?: number;
   updatedAt: string;
   status: string;
   stage?: LongClipJob["stage"];
@@ -59,6 +62,10 @@ function shortEntry(job: Job): Entry {
     title: getJobDisplayTitle(job, 100) || "Untitled video",
     thumbnail: getJobThumbnail(job),
     duration: job.videoDuration || job.mediaMetadata?.durationSeconds,
+    clipCount:
+      job.status === "completed" && Array.isArray(job.clips)
+        ? job.clips.filter((clip) => clip.status === "completed").length
+        : undefined,
     updatedAt: job.updatedAt || job.createdAt,
     status: job.status,
   };
@@ -249,7 +256,7 @@ function WorkList({
 }
 
 const mediaCard =
-  "rounded-lg border-border/70 shadow-none hover:border-border hover:bg-card hover:shadow-none";
+  "rounded-[1rem] border-border shadow-none hover:border-input hover:bg-card hover:shadow-none";
 const sorts = [
   {
     id: "recent",
@@ -284,59 +291,61 @@ function ProjectCard({ entry }: { entry: Entry }) {
   const updated = activityTime(entry);
   const showThumbnail = entry.thumbnail && failedThumbnail !== entry.thumbnail;
   return (
-    <AppMediaCard className={mediaCard}>
-      <Link
-        href={entry.href}
-        aria-label={`${action} · ${entry.title}`}
-        className="group/project block rounded-t-[10px] focus-visible:outline-offset-[-3px]!"
-      >
-        <div className="relative grid aspect-video place-items-center overflow-hidden bg-muted text-muted-foreground">
-          {showThumbnail ? (
-            // eslint-disable-next-line @next/next/no-img-element -- Jobs can supply thumbnails from arbitrary media origins.
-            <img
-              src={entry.thumbnail ?? undefined}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              onError={() => setFailedThumbnail(entry.thumbnail ?? undefined)}
-              className="absolute inset-0 size-full object-cover"
-            />
-          ) : (
-            <Film className="size-8" aria-hidden="true" />
+    <AppMediaCard className={mediaCard} contentClassName={styles.cardContent}>
+      <div className={styles.thumbnail}>
+        {showThumbnail ? (
+          // eslint-disable-next-line @next/next/no-img-element -- Jobs can supply thumbnails from arbitrary media origins.
+          <img
+            src={entry.thumbnail ?? undefined}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailedThumbnail(entry.thumbnail ?? undefined)}
+            className="absolute inset-0 size-full object-cover"
+          />
+        ) : (
+          <Film className="size-8" aria-hidden="true" />
+        )}
+        {typeof entry.duration === "number" &&
+          Number.isFinite(entry.duration) &&
+          entry.duration > 0 && (
+            <span className="absolute bottom-1.5 right-1.5 rounded-md bg-black/80 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums">
+              {formatTimestamp(entry.duration)}
+            </span>
           )}
-          {typeof entry.duration === "number" &&
-            Number.isFinite(entry.duration) &&
-            entry.duration > 0 && (
-              <span className="absolute bottom-1.5 right-1.5 rounded-md bg-black/80 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums">
-                {formatTimestamp(entry.duration)}
-              </span>
-            )}
-        </div>
-        <h3
-          title={entry.title}
-          className="truncate px-3 pt-3 text-sm font-bold tracking-tight group-hover/project:text-primary"
-        >
-          {entry.title}
+      </div>
+      <div className={styles.cardDetails}>
+        <h3 className="min-w-0 leading-tight">
+          <Link
+            href={entry.href}
+            title={entry.title}
+            className={styles.cardTitle}
+          >
+            {entry.title}
+          </Link>
         </h3>
-      </Link>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-1 px-3 pb-3 pt-1.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-          <span className="rounded-sm bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
-            {entry.tool}
-          </span>
+        <div className={styles.metadata}>
+          <WorkStatus
+            status={entry.status}
+            stage={entry.stage}
+            appearance="inline"
+          />
+          {typeof entry.clipCount === "number" && (
+            <span>
+              {entry.clipCount} {entry.clipCount === 1 ? "clip" : "clips"}
+            </span>
+          )}
           {updated > 0 && (
             <time
               dateTime={entry.updatedAt}
               title={formatDate(entry.updatedAt)}
-              className="text-xs text-muted-foreground"
             >
               {formatDistanceToNowStrict(updated, { addSuffix: true })}
             </time>
           )}
-          <div className="flex w-full items-center">
-            <WorkStatus status={entry.status} stage={entry.stage} />
-          </div>
         </div>
+      </div>
+      <div className={styles.cardActions}>
         <AppDropdown
           trigger={
             <AppButton
@@ -345,7 +354,7 @@ function ProjectCard({ entry }: { entry: Entry }) {
               aria-label={`Project actions for ${entry.title}`}
               className="-mr-1 mb-0.5 text-muted-foreground"
             >
-              <EllipsisVertical className="size-4" />
+              <Ellipsis className="size-5" aria-hidden="true" />
             </AppButton>
           }
         >
@@ -370,8 +379,38 @@ function ProjectCard({ entry }: { entry: Entry }) {
   );
 }
 
+const activeStatuses = new Set([
+  "queued",
+  "pending",
+  "processing",
+  "transcribing",
+  "detecting_highlights",
+  "cutting_clips",
+  "cancelling",
+]);
+const filters = [
+  { id: "all", label: "All Projects", match: () => true },
+  {
+    id: "completed",
+    label: "Completed",
+    match: (entry: Entry) => entry.status === "completed",
+  },
+  {
+    id: "processing",
+    label: "Processing",
+    match: (entry: Entry) => activeStatuses.has(entry.status),
+  },
+  {
+    id: "failed",
+    label: "Failed",
+    match: (entry: Entry) => entry.status === "failed",
+  },
+] as const;
+
 export function RecentWork() {
   const [sort, setSort] = useState<(typeof sorts)[number]>(sorts[0]);
+  const [filter, setFilter] = useState<(typeof filters)[number]>(filters[0]);
+  const [mode, setMode] = useViewMode("blynta-recent-projects-view");
   const short = useJobs({ page: 1, limit: 5 });
   const long = useLongClipHistory(5);
   const pending = short.isPending || long.isPending;
@@ -386,61 +425,77 @@ export function RecentWork() {
   const entries = [
     ...(short.data?.jobs ?? []).map(shortEntry),
     ...(long.data?.pages[0]?.items ?? []).map(longEntry),
-  ]
-    .filter((entry) => entry.id)
+  ].filter((entry) => entry.id);
+  const visible = entries
+    .filter(filter.match)
     .sort(sorts[0].compare)
-    .slice(0, 5)
+    .slice(0, 4)
     .sort(sort.compare);
+  const unavailable =
+    !short.data && !long.data && short.isError && long.isError;
+  const layout = mode === "list" ? styles.list : styles.grid;
+
   return (
-    <section
-      className="mt-7 space-y-4 @min-[58rem]/home:mt-8 @min-[58rem]/home:space-y-5"
-      aria-labelledby="recent-work-title"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2
-          id="recent-work-title"
-          className="text-xl font-bold tracking-tight sm:text-2xl"
-        >
+    <section className={styles.recent} aria-labelledby="recent-work-title">
+      <div className={styles.toolbar}>
+        <h2 id="recent-work-title" className={styles.heading}>
           Recent Projects
         </h2>
-        <div className="ml-auto flex items-center gap-2">
-          {entries.length > 1 && (
-            <AppDropdown
-              trigger={
-                <AppButton
-                  size="icon"
-                  variant="ghost"
-                  aria-label={`Sort recent projects: ${sort.label}`}
-                  title="Sort recent projects"
-                  className="text-muted-foreground"
-                >
-                  <ArrowDownUp className="size-4" />
-                </AppButton>
-              }
-              items={sorts.map((option) => ({
-                key: option.id,
-                label: option.label,
-                icon:
-                  sort.id === option.id ? (
-                    <Check className="size-4" />
-                  ) : (
-                    <span className="size-4" />
-                  ),
-                onClick: () => setSort(option),
-              }))}
-            />
-          )}
-          <Link
-            href="/job-history"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground hover:text-primary"
-          >
-            View All Projects{" "}
+        <div
+          className={styles.filters}
+          role="group"
+          aria-label="Project status"
+        >
+          {filters.map((option) => (
+            <AppButton
+              key={option.id}
+              variant="ghost"
+              aria-pressed={filter.id === option.id}
+              onClick={() => setFilter(option)}
+            >
+              {option.label}
+            </AppButton>
+          ))}
+        </div>
+        <div className={styles.controls}>
+          <Link href="/job-history" className={styles.viewAll}>
+            View all <span className="sr-only">projects</span>
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
+          <AppDropdown
+            trigger={
+              <AppButton
+                size="icon"
+                variant="ghost"
+                aria-label={`Sort recent projects: ${sort.label}`}
+                title="Sort recent projects"
+                className="size-11 text-muted-foreground"
+              >
+                <ArrowDownUp className="size-4" aria-hidden="true" />
+              </AppButton>
+            }
+            items={sorts.map((option) => ({
+              key: option.id,
+              label: option.label,
+              icon:
+                sort.id === option.id ? (
+                  <Check className="size-4" aria-hidden="true" />
+                ) : (
+                  <span className="size-4" aria-hidden="true" />
+                ),
+              onClick: () => setSort(option),
+            }))}
+          />
+          <AppViewModeToggle
+            iconOnly
+            className={styles.switcher}
+            mode={mode ?? "grid"}
+            onChange={setMode}
+          />
         </div>
       </div>
-      {entries.length > 0 && failed && (
-        <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+      {failed && !unavailable && (
+        <div className={styles.partialError}>
           <p role="status">Some projects couldn’t load.</p>
           <AppButton
             size="sm"
@@ -448,82 +503,80 @@ export function RecentWork() {
             isLoading={retrying}
             onClick={retryRecent}
             aria-label="Retry loading recent projects"
-            className="text-xs text-muted-foreground hover:text-foreground"
             icon={<RefreshCw className="size-3" aria-hidden="true" />}
           >
             Retry
           </AppButton>
         </div>
       )}
-      <div aria-busy={entries.length > 0 && refreshing ? true : undefined}>
-        {entries.length > 0 && (
-          <ul className={styles.grid}>
-            {entries.map((entry) => (
+      <div aria-busy={refreshing || undefined}>
+        {visible.length > 0 ? (
+          <ul className={layout} aria-label="Recent project results">
+            {visible.map((entry) => (
               <li key={entry.href} className="min-w-0">
                 <ProjectCard entry={entry} />
               </li>
             ))}
           </ul>
-        )}
-        {pending && entries.length === 0 && (
+        ) : pending ? (
           <div
             aria-label="Loading recent projects"
             role="status"
-            className={styles.grid}
+            className={layout}
           >
             {Array.from({ length: 4 }, (_, index) => (
               <AppMediaCard
                 key={index}
                 className={mediaCard}
+                contentClassName={styles.cardContent}
                 aria-hidden="true"
               >
-                <Skeleton className="aspect-video w-full rounded-none" />
-                <div className="px-3 pt-3">
+                <Skeleton className={styles.thumbnail} />
+                <div className={styles.cardDetails}>
                   <Skeleton className="h-5 w-3/4" />
-                </div>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-1 px-3 pb-3 pt-1.5">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <Skeleton className="h-5 w-16 rounded-sm" />
-                      <Skeleton className="h-3 w-12" />
-                    </div>
-                    <Skeleton className="h-5 w-20" />
-                  </div>
-                  <Skeleton className="mb-2 mr-2 h-4 w-1" />
+                  <Skeleton className="mt-2 h-4 w-2/3" />
                 </div>
               </AppMediaCard>
             ))}
           </div>
-        )}
-        {!pending &&
-          entries.length === 0 &&
-          (failed ? (
-            <AppQueryState
-              appearance="centered"
-              title="Unable to load recent projects"
-              description={
-                short.isError && long.isError
-                  ? "Something went wrong while loading your projects. Please try again."
-                  : "Some projects couldn’t be loaded. Try again to finish loading your recent work."
-              }
-              onRetry={retryRecent}
-              retrying={retrying}
-            />
-          ) : (
-            <AppQueryState
-              appearance="centered"
-              icon={<FolderOpen className="size-5" />}
-              title="No projects yet"
-              description="Add a source video to create your first clips."
+        ) : unavailable ? (
+          <AppQueryState
+            appearance="centered"
+            title="Unable to load recent projects"
+            description="Try again to reconnect to your project history."
+            onRetry={retryRecent}
+            retrying={retrying}
+          />
+        ) : entries.length || filter.id !== "all" ? (
+          <AppQueryState
+            appearance="centered"
+            icon={<FolderOpen className="size-5" />}
+            title="No matching projects"
+            description="Choose another status or browse your full project history."
+          >
+            <AppButton variant="outline" onClick={() => setFilter(filters[0])}>
+              Show all recent projects
+            </AppButton>
+          </AppQueryState>
+        ) : (
+          <AppQueryState
+            appearance="centered"
+            icon={<FolderOpen className="size-5" />}
+            title={failed ? "No projects to show" : "No projects yet"}
+            description="Add a source video to create clips."
+          >
+            <AppButton
+              nativeButton={false}
+              render={<Link href={homeCreationHref} />}
+              onClick={(event) => {
+                event.preventDefault();
+                focusCreation();
+              }}
             >
-              <AppButton
-                nativeButton={false}
-                render={<Link href={newProjectHref} />}
-              >
-                Create clips
-              </AppButton>
-            </AppQueryState>
-          ))}
+              Add a source video
+            </AppButton>
+          </AppQueryState>
+        )}
       </div>
     </section>
   );
