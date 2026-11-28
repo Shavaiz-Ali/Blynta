@@ -16,10 +16,8 @@ import {
 import { DropdownMenuItem } from "@blynta/ui/primitives/dropdown-menu";
 import { Skeleton } from "@blynta/ui/primitives/skeleton";
 import {
-  ArrowDownUp,
   ArrowRight,
   ArrowUpRight,
-  Check,
   Ellipsis,
   Film,
   FolderOpen,
@@ -256,28 +254,6 @@ function WorkList({
 }
 
 const mediaCard = `workspace-glass-card ${styles.mediaCard}`;
-const sorts = [
-  {
-    id: "recent",
-    label: "Most recent",
-    compare: (a: Entry, b: Entry) => activityTime(b) - activityTime(a),
-  },
-  {
-    id: "oldest",
-    label: "Oldest activity",
-    compare: (a: Entry, b: Entry) => activityTime(a) - activityTime(b),
-  },
-  {
-    id: "title",
-    label: "Title A–Z",
-    compare: (a: Entry, b: Entry) => a.title.localeCompare(b.title),
-  },
-  {
-    id: "title-desc",
-    label: "Title Z–A",
-    compare: (a: Entry, b: Entry) => b.title.localeCompare(a.title),
-  },
-] as const;
 
 function activityTime(entry: Entry) {
   return Date.parse(entry.updatedAt) || 0;
@@ -407,7 +383,6 @@ const filters = [
 ] as const;
 
 export function RecentWork() {
-  const [sort, setSort] = useState<(typeof sorts)[number]>(sorts[0]);
   const [filter, setFilter] = useState<(typeof filters)[number]>(filters[0]);
   const [mode, setMode] = useViewMode("blynta-recent-projects-view");
   const short = useJobs({ page: 1, limit: 5 });
@@ -427,9 +402,8 @@ export function RecentWork() {
   ].filter((entry) => entry.id);
   const visible = entries
     .filter(filter.match)
-    .sort(sorts[0].compare)
-    .slice(0, 4)
-    .sort(sort.compare);
+    .sort((a, b) => activityTime(b) - activityTime(a))
+    .slice(0, 4);
   const unavailable =
     !short.data && !long.data && short.isError && long.isError;
   const layout = mode === "list" ? styles.list : styles.grid;
@@ -461,30 +435,6 @@ export function RecentWork() {
             View all <span className="sr-only">projects</span>
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
-          <AppDropdown
-            trigger={
-              <AppButton
-                size="icon"
-                variant="ghost"
-                aria-label={`Sort recent projects: ${sort.label}`}
-                title="Sort recent projects"
-                className="size-11 text-muted-foreground"
-              >
-                <ArrowDownUp className="size-4" aria-hidden="true" />
-              </AppButton>
-            }
-            items={sorts.map((option) => ({
-              key: option.id,
-              label: option.label,
-              icon:
-                sort.id === option.id ? (
-                  <Check className="size-4" aria-hidden="true" />
-                ) : (
-                  <span className="size-4" aria-hidden="true" />
-                ),
-              onClick: () => setSort(option),
-            }))}
-          />
           <AppViewModeToggle
             iconOnly
             className={`workspace-glass-control ${styles.switcher}`}

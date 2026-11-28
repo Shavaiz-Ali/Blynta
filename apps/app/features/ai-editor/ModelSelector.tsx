@@ -1,5 +1,6 @@
 "use client";
 import { AppSelect, AppButton, AppSpinner, AppSkeleton } from "@blynta/ui";
+import type { ReactNode } from "react";
 import type { AvailableEditingModels } from "./models";
 export function modelSelectionError(
   data: AvailableEditingModels | undefined,
@@ -26,6 +27,7 @@ export function ModelSelector({
   field = false,
   label,
   triggerClassName,
+  prefixIcon,
 }: {
   data?: AvailableEditingModels;
   loading: boolean;
@@ -37,6 +39,7 @@ export function ModelSelector({
   field?: boolean;
   label?: string;
   triggerClassName?: string;
+  prefixIcon?: ReactNode;
 }) {
   if (field && loading)
     return (
@@ -99,6 +102,7 @@ export function ModelSelector({
           onValueChange={onChange}
           disabled={disabled}
           triggerClassName={triggerClassName}
+          prefixIcon={prefixIcon}
           wrapperClassName={
             field
               ? "min-w-0 w-full"
@@ -132,7 +136,9 @@ export function ModelSelector({
       ) : (
         <p className="flex min-h-8 items-center gap-2 text-xs text-muted-foreground">
           <span className="size-1.5 shrink-0 rounded-full bg-primary" />
-          {compact ? (
+          {compact && prefixIcon ? (
+            "AI model: Auto"
+          ) : compact ? (
             "Auto"
           ) : (
             <>AI model: {chosen?.displayName ?? "Auto"} · Automatic routing</>

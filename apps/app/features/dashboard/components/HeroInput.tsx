@@ -18,7 +18,7 @@ import {
   AppSelect,
   AppTextarea,
 } from "@blynta/ui";
-import { Clock3, History, Link2, CircleHelp } from "lucide-react";
+import { Clock3, Cpu, History, Link2, CircleHelp } from "lucide-react";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { creationInputId } from "@/components/layout/routes";
 import { LongClipSettings } from "@/features/production/LongClipSettings";
@@ -38,6 +38,7 @@ import { useRouter } from "next/navigation";
 import { HowCreditsWork } from "@/features/billing/components/HowCreditsWork";
 import { generationSourceUrl } from "../generation-input";
 import { GenerationConfirmation } from "./GenerationConfirmation";
+import { ComposerPromptField } from "./ComposerPromptField";
 import styles from "./DashboardHome.module.css";
 
 const CLIP_FORMATS = [
@@ -57,6 +58,20 @@ const DASHBOARD_DURATIONS = [
     description: "Find longer segments in the source format",
   })),
 ];
+
+const ASPECT_RATIO_OPTIONS = [
+  { value: "9:16", label: "9:16 — Vertical" },
+  { value: "16:9", label: "16:9 — Landscape" },
+  { value: "1:1", label: "1:1 — Square" },
+  { value: "4:5", label: "4:5 — Portrait" },
+  { value: "original", label: "Original aspect ratio" },
+] as const;
+
+type AspectRatio = (typeof ASPECT_RATIO_OPTIONS)[number]["value"];
+const DEFAULT_ASPECT_RATIOS: Record<"short" | "long", AspectRatio> = {
+  short: "9:16",
+  long: "original",
+};
 
 function authorizationValues(estimate: CreditEstimate) {
   return JSON.stringify([
@@ -119,6 +134,9 @@ export function HeroInput({
   dashboard = false,
 }: HeroInputProps) {
   const [mode, setMode] = React.useState(initialMode);
+  const [aspectRatioPreviews, setAspectRatioPreviews] = React.useState(
+    DEFAULT_ASPECT_RATIOS,
+  );
   const long = useLongClipDraft();
   const submitButton = React.useRef<HTMLButtonElement>(null);
   const sourceInput = React.useRef<HTMLInputElement>(null);
@@ -409,66 +427,52 @@ export function HeroInput({
     disabled: preset.isPro && !isPaid,
   }));
   const focusInstructions = isPaid ? (
-    <div className={dashboard ? styles.instructionField : "space-y-4"}>
-      <label
-        htmlFor="custom-focus-instructions"
-        className={dashboard ? styles.settingsLabel : "sr-only"}
-      >
+    <div className="space-y-4">
+      <label htmlFor="custom-focus-instructions" className="sr-only">
         Focus instructions
       </label>
       <AppTextarea
         id="custom-focus-instructions"
-        rows={dashboard ? 3 : 6}
+        rows={6}
         maxLength={2000}
         value={customPrompt}
         disabled={busy}
         onChange={(event) => setCustomPrompt(event.target.value)}
-        placeholder={
-          dashboard
-            ? "Describe the moments to prioritize or avoid."
-            : "Focus on the funniest reactions and unexpected moments. Prefer clips that make sense without extra context. Avoid long introductions, repeated jokes, and quiet sections."
-        }
-        className={
-          dashboard
-            ? styles.settingsTextarea
-            : "min-h-40 resize-y text-sm leading-6"
-        }
+        placeholder="Focus on the funniest reactions and unexpected moments. Prefer clips that make sense without extra context. Avoid long introductions, repeated jokes, and quiet sections."
+        className="min-h-40 resize-y text-sm leading-6"
       />
-      {!dashboard && (
-        <div className="flex flex-wrap gap-2">
-          {[
-            "Find surprising opinions and strong reactions.",
-            "Prioritize educational moments with practical advice.",
-            "Avoid introductions and repetitive sections.",
-          ].map((example) => (
-            <AppButton
-              key={example}
-              type="button"
-              variant="outline"
-              size="sm"
-              contentClassName="whitespace-normal"
-              className="h-auto py-2 text-left text-xs"
-              onClick={() =>
-                setCustomPrompt((prompt) =>
-                  (prompt.trim()
-                    ? prompt.trim() + "\n" + example
-                    : example
-                  ).slice(0, 2000),
-                )
-              }
-            >
-              {example}
-            </AppButton>
-          ))}
-        </div>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {[
+          "Find surprising opinions and strong reactions.",
+          "Prioritize educational moments with practical advice.",
+          "Avoid introductions and repetitive sections.",
+        ].map((example) => (
+          <AppButton
+            key={example}
+            type="button"
+            variant="outline"
+            size="sm"
+            contentClassName="whitespace-normal"
+            className="h-auto py-2 text-left text-xs"
+            onClick={() =>
+              setCustomPrompt((prompt) =>
+                (prompt.trim()
+                  ? prompt.trim() + "\n" + example
+                  : example
+                ).slice(0, 2000),
+              )
+            }
+          >
+            {example}
+          </AppButton>
+        ))}
+      </div>
       <p className="text-right text-xs tabular-nums text-muted-foreground">
         {customPrompt.length}/2000
       </p>
     </div>
   ) : (
-    <div className={dashboard ? styles.instructionField : "space-y-3"}>
-      {dashboard && <p className={styles.settingsLabel}>Focus instructions</p>}
+    <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
         Custom focus instructions are available on paid plans.
       </p>
@@ -483,8 +487,21 @@ export function HeroInput({
   const presetLabel = presets.find(
     (preset) => preset.key === stylePreset,
   )?.label;
+  const aspectRatio = aspectRatioPreviews[mode];
+  const effectiveRatioLabel = shortMode
+    ? "9:16 vertical"
+    : "Original aspect ratio";
+  const previewLabel =
+    aspectRatio !== DEFAULT_ASPECT_RATIOS[mode]
+      ? ASPECT_RATIO_OPTIONS.find((option) => option.value === aspectRatio)
+          ?.label
+      : undefined;
 
   function resetDashboardSettings() {
+    setAspectRatioPreviews((previous) => ({
+      ...previous,
+      [mode]: DEFAULT_ASPECT_RATIOS[mode],
+    }));
     if (shortMode) {
       setStylePreset("default");
       setAiModel("auto");
@@ -504,11 +521,14 @@ export function HeroInput({
       triggerClassName={styles.moreSettings}
       summary={
         <p className={styles.settingsSummary}>
-          {shortMode
-            ? ["9:16 vertical", "Auto captions", presetLabel]
-                .filter(Boolean)
-                .join(" · ")
-            : "Original aspect ratio · Captions at export"}
+          {[
+            effectiveRatioLabel,
+            shortMode ? "Auto captions" : "Captions at export",
+            shortMode && presetLabel,
+            previewLabel && `Preview: ${previewLabel}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       }
     >
@@ -518,53 +538,41 @@ export function HeroInput({
             <h2 id="clipping-preferences" className={styles.settingsHeading}>
               Clipping preferences
             </h2>
-            {shortMode ? (
-              <>
-                <div className={styles.clippingFields}>
-                  <ModelSelector
-                    data={models.data}
-                    loading={models.isPending}
-                    error={models.isError}
-                    selected={aiModel}
-                    onChange={setAiModel}
-                    disabled={busy}
-                    label="AI model"
-                    triggerClassName={`workspace-glass-control ${styles.panelSelect}`}
-                    field
-                  />
-                  <AppSelect
-                    label="Highlight style"
-                    value={stylePreset}
-                    onValueChange={setStylePreset}
-                    triggerClassName={`workspace-glass-control ${styles.panelSelect}`}
-                    disabled={busy}
-                    options={presetsOptions}
-                  />
-                </div>
-                {focusInstructions}
-              </>
-            ) : (
-              <div className={styles.instructionField}>
-                <label
-                  htmlFor="dashboard-topic-guidance"
-                  className={styles.settingsLabel}
-                >
-                  Topic guidance{" "}
-                  <span className="font-normal text-muted-foreground">
-                    (optional)
-                  </span>
-                </label>
-                <AppTextarea
-                  id="dashboard-topic-guidance"
-                  value={long.instruction}
-                  onChange={(event) => long.setInstruction(event.target.value)}
+            {shortMode && (
+              <div className={styles.highlightField}>
+                <AppSelect
+                  label="Highlight style"
+                  value={stylePreset}
+                  onValueChange={setStylePreset}
+                  triggerClassName={`workspace-glass-control ${styles.panelSelect}`}
                   disabled={busy}
-                  maxLength={2000}
-                  rows={3}
-                  placeholder="Which topics should we look for?"
-                  className={styles.settingsTextarea}
+                  options={presetsOptions}
                 />
               </div>
+            )}
+            {shortMode && !isPaid ? (
+              <div className={styles.instructionField}>
+                <p className={styles.settingsLabel}>
+                  Moments to include (optional)
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Available on paid plans.
+                </p>
+                <Link
+                  href="/billing"
+                  className="w-fit text-xs font-medium text-primary underline"
+                >
+                  View plans
+                </Link>
+              </div>
+            ) : (
+              <ComposerPromptField
+                key={mode}
+                label={shortMode ? "Moments to include" : "Topic guidance"}
+                value={shortMode ? customPrompt : long.instruction}
+                onChange={shortMode ? setCustomPrompt : long.setInstruction}
+                disabled={busy}
+              />
             )}
           </section>
           <section
@@ -574,11 +582,36 @@ export function HeroInput({
             <h2 id="output-preferences" className={styles.settingsHeading}>
               Output preferences
             </h2>
+            <AppSelect
+              label="Aspect ratio"
+              value={aspectRatio}
+              onValueChange={(value) => {
+                const option = ASPECT_RATIO_OPTIONS.find(
+                  (option) => option.value === value,
+                );
+                if (option) {
+                  setAspectRatioPreviews((previous) => ({
+                    ...previous,
+                    [mode]: option.value,
+                  }));
+                }
+              }}
+              disabled={busy}
+              helperText={`Preview only. Generated clips use ${shortMode ? "9:16 vertical" : "the source aspect ratio"}.`}
+              triggerClassName={`workspace-glass-control ${styles.panelSelect}`}
+              options={ASPECT_RATIO_OPTIONS.map(({ value, label }) => ({
+                value,
+                label: (
+                  <span className={styles.aspectOption}>
+                    <span className={styles.aspectIconWrap} aria-hidden="true">
+                      <span className={styles.aspectIcon} data-ratio={value} />
+                    </span>
+                    {label}
+                  </span>
+                ),
+              }))}
+            />
             <dl className={styles.outputList}>
-              <div>
-                <dt>Aspect ratio</dt>
-                <dd>{shortMode ? "9:16 vertical" : "Original aspect ratio"}</dd>
-              </div>
               <div>
                 <dt>Captions</dt>
                 <dd>{shortMode ? "Automatic" : "Choose at export"}</dd>
@@ -690,7 +723,11 @@ export function HeroInput({
       >
         <AppMediaComposer
           className={dashboard ? "workspace-glass-panel" : undefined}
-          fieldsClassName={dashboard ? styles.fields : undefined}
+          fieldsClassName={
+            dashboard
+              ? `${styles.fields}${shortMode ? ` ${styles.shortFields}` : ""}`
+              : undefined
+          }
           settingsClassName={dashboard ? styles.settings : undefined}
           settings={
             dashboard ? (
@@ -745,6 +782,22 @@ export function HeroInput({
                 : "h-12 rounded-lg bg-background pl-10 text-base shadow-none placeholder:text-muted-foreground dark:bg-background"
             }
           />
+          {dashboard && shortMode && (
+            <div className={styles.modelField}>
+              <ModelSelector
+                data={models.data}
+                loading={models.isPending}
+                error={models.isError}
+                selected={aiModel}
+                onChange={setAiModel}
+                disabled={busy}
+                triggerClassName={`workspace-glass-control ${styles.settingControl}`}
+                prefixIcon={<Cpu />}
+                compact
+                field
+              />
+            </div>
+          )}
           {dashboard ? (
             <AppSelect
               aria-label="Clip duration"

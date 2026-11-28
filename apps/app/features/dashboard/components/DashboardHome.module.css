@@ -140,13 +140,11 @@
   cursor: pointer;
 }
 
-.settingControl > span:nth-child(2),
-.settingControl [data-slot="select-value"] > span {
-  min-width: 0;
-  white-space: normal;
+.settingControl [data-slot="select-value"] {
+  min-inline-size: 0;
 }
 
-.settingControl [data-slot="select-value"] {
+.settingControl [data-slot="select-value"] > span {
   display: block;
 }
 
@@ -162,6 +160,25 @@
 
 .settingControl:disabled {
   cursor: not-allowed;
+}
+
+.modelField {
+  min-width: 0;
+}
+
+.modelField > [role="status"],
+.modelField > div > p:first-child {
+  display: flex;
+  align-items: center;
+  min-height: var(--composer-control-height);
+  padding-inline: 0.75rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--workspace-control-radius);
+  background-color: var(--glass-control-fill);
+}
+
+.shortFields .submit {
+  grid-column: 1 / -1;
 }
 
 .submit {
@@ -245,11 +262,9 @@
   font-weight: 650;
 }
 
-.clippingFields {
-  display: grid;
-  align-items: start;
-  gap: 0.75rem clamp(0.75rem, 1.2cqi, 1.2rem);
-  margin-block-end: 1rem;
+.highlightField {
+  max-width: 26rem;
+  margin-block-end: 0.75rem;
 }
 
 .instructionField {
@@ -263,17 +278,80 @@
   font-weight: 500;
 }
 
+.promptLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.promptHelp {
+  min-height: 2.5rem;
+  flex: none;
+  padding-inline: 0.45rem;
+  color: var(--muted-foreground);
+}
+
+.promptExample > span {
+  width: 100%;
+  justify-content: space-between;
+}
+
 .panelSelect {
   height: 2.5rem;
   border-radius: 0.7rem;
   font-size: 0.875rem;
 }
 
-.settingsTextarea {
-  min-height: 5rem;
+.promptTextarea {
+  min-height: 3.25rem;
   resize: vertical;
   border-color: var(--glass-edge);
   border-radius: 0.7rem;
+}
+
+.aspectOption,
+.aspectIconWrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.aspectOption {
+  gap: 0.55rem;
+}
+
+.aspectIconWrap {
+  width: 1rem;
+  flex: none;
+  justify-content: center;
+  color: var(--muted-foreground);
+}
+
+.aspectIcon {
+  width: 0.875rem;
+  height: 0.58rem;
+  border: 1px solid currentColor;
+  border-radius: 0.125rem;
+}
+
+.aspectIcon[data-ratio="9:16"] {
+  width: 0.5rem;
+  height: 0.875rem;
+}
+
+.aspectIcon[data-ratio="1:1"] {
+  width: 0.74rem;
+  height: 0.74rem;
+}
+
+.aspectIcon[data-ratio="4:5"] {
+  width: 0.7rem;
+  height: 0.875rem;
+}
+
+.aspectIcon[data-ratio="original"] {
+  width: 1rem;
+  border-style: dashed;
 }
 
 .outputPreferences {
@@ -285,6 +363,7 @@
   display: grid;
   gap: 0.7rem;
   font-size: 0.875rem;
+  margin-block-start: 0.95rem;
 }
 
 .outputList > div {
@@ -337,19 +416,23 @@
   }
 }
 
-@container home (width >= 31rem) {
-  .clippingFields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@container home (width >= 33rem) {
+  .shortFields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .shortFields .submit {
+    grid-column: auto;
   }
 }
 
 @container home (width >= 48rem) {
-  .fields {
+  .fields:not(.shortFields) {
     grid-template-columns:
       minmax(0, 1fr) clamp(10.5rem, 16cqi, 14rem)
       clamp(9rem, 13.5cqi, 12rem);
   }
-  .source {
+  .fields:not(.shortFields) .source {
     grid-column: auto;
   }
 
@@ -362,6 +445,19 @@
     border-inline-start: 1px solid var(--glass-edge);
     padding-block-start: 0;
     padding-inline-start: clamp(1.25rem, 2.35cqi, 2.5rem);
+  }
+}
+
+@container home (width >= 54rem) {
+  .shortFields {
+    grid-template-columns:
+      minmax(0, 1fr) clamp(11.5rem, 14.5cqi, 15rem)
+      clamp(11.5rem, 14.5cqi, 15rem)
+      clamp(9rem, 12.5cqi, 12rem);
+  }
+
+  .shortFields .source {
+    grid-column: auto;
   }
 }
 
