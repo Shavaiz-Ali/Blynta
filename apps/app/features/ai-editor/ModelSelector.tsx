@@ -24,6 +24,8 @@ export function ModelSelector({
   disabled = false,
   compact = false,
   field = false,
+  label,
+  triggerClassName,
 }: {
   data?: AvailableEditingModels;
   loading: boolean;
@@ -33,6 +35,8 @@ export function ModelSelector({
   disabled?: boolean;
   compact?: boolean;
   field?: boolean;
+  label?: string;
+  triggerClassName?: string;
 }) {
   if (field && loading)
     return (
@@ -89,10 +93,12 @@ export function ModelSelector({
       {data?.selectionAllowed ? (
         <AppSelect
           aria-label="AI model"
+          label={label}
           size="sm"
           value={selected}
           onValueChange={onChange}
           disabled={disabled}
+          triggerClassName={triggerClassName}
           wrapperClassName={
             field
               ? "min-w-0 w-full"

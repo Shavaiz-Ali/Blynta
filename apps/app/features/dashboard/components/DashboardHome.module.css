@@ -164,15 +164,10 @@
   cursor: not-allowed;
 }
 
-.settingIndicator {
-  width: 0.875rem;
-  height: 0.875rem;
-  color: var(--muted-foreground);
-}
-
 .submit {
   height: auto;
   width: 100%;
+  padding-inline: clamp(0.45rem, 1cqi, 1rem);
   background: var(--workspace-action);
   color: var(--workspace-action-ink);
   font-size: clamp(0.8rem, 0.67rem + 0.44cqi, 1rem);
@@ -184,40 +179,151 @@
 }
 
 .settings {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 1.5rem;
   margin-inline: clamp(0.875rem, 2.05cqi, 1.875rem);
-  padding: clamp(0.65rem, 1cqi, 0.95rem) 0;
 }
 
-.highlight {
-  display: flex;
-  flex-wrap: wrap;
+.inlineSettings [data-slot="disclosure-summary"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.4rem 0.7rem;
-  min-width: 0;
-  font-size: 0.875rem;
+  gap: 0.5rem 1rem;
+  min-height: 3.5rem;
+  padding-block: 0.35rem;
 }
 
-.highlight svg {
-  flex-shrink: 0;
-}
-
-.highlightSelect {
-  width: clamp(8rem, 15cqi, 14rem);
-}
-
-.highlightControl {
-  height: 2.75rem;
-  border-radius: 0.7rem;
+.settingsSummary {
+  color: var(--muted-foreground);
+  font-size: clamp(0.73rem, 0.69rem + 0.2cqi, 0.875rem);
+  line-height: 1.45;
 }
 
 .moreSettings {
   min-height: 2.75rem;
-  padding-inline: 0.55rem;
+  padding-inline: 0.65rem;
   font-size: 0.875rem;
+}
+
+.moreSettings svg {
+  transition: transform 180ms ease-out;
+}
+
+.moreSettings[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.inlineSettings [data-slot="collapsible-panel"] {
+  height: var(--collapsible-panel-height);
+  overflow: clip;
+  transition: height 200ms ease-out;
+}
+
+.inlineSettings
+  [data-slot="collapsible-panel"]:is(
+    [data-starting-style],
+    [data-ending-style]
+  ) {
+  height: 0;
+}
+
+.settingsPanel {
+  border-block-start: 1px solid var(--glass-edge);
+  padding: clamp(1rem, 1.65cqi, 1.5rem) 0.3rem 0.75rem;
+}
+
+.settingsColumns {
+  display: grid;
+  gap: 1.35rem clamp(1.25rem, 2.35cqi, 2.5rem);
+}
+
+.settingsColumns > section {
+  min-width: 0;
+}
+
+.settingsHeading {
+  margin-block-end: 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.clippingFields {
+  display: grid;
+  align-items: start;
+  gap: 0.75rem clamp(0.75rem, 1.2cqi, 1.2rem);
+  margin-block-end: 1rem;
+}
+
+.instructionField {
+  display: grid;
+  gap: 0.4rem;
+  --input-surface: var(--glass-control-fill);
+}
+
+.settingsLabel {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.panelSelect {
+  height: 2.5rem;
+  border-radius: 0.7rem;
+  font-size: 0.875rem;
+}
+
+.settingsTextarea {
+  min-height: 5rem;
+  resize: vertical;
+  border-color: var(--glass-edge);
+  border-radius: 0.7rem;
+}
+
+.outputPreferences {
+  border-block-start: 1px solid var(--glass-edge);
+  padding-block-start: 1.1rem;
+}
+
+.outputList {
+  display: grid;
+  gap: 0.7rem;
+  font-size: 0.875rem;
+}
+
+.outputList > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+}
+
+.outputList dt,
+.outputNote {
+  color: var(--muted-foreground);
+}
+
+.outputList dd {
+  font-weight: 550;
+}
+
+.outputNote {
+  margin-block-start: 0.65rem;
+  font-size: 0.75rem;
+}
+
+.settingsActions {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: 0.9rem;
+}
+
+.settingsActions > button {
+  min-height: 2.75rem;
+  color: var(--muted-foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inlineSettings [data-slot="collapsible-panel"],
+  .moreSettings svg {
+    transition: none;
+  }
 }
 
 @container home (width >= 50rem) {
@@ -231,14 +337,31 @@
   }
 }
 
-@container home (width >= 57rem) {
+@container home (width >= 31rem) {
+  .clippingFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container home (width >= 48rem) {
   .fields {
     grid-template-columns:
-      minmax(16rem, 2.5fr) minmax(8.75rem, 1fr) minmax(8.25rem, 1fr)
-      minmax(8rem, 1fr) minmax(8.1rem, 0.95fr);
+      minmax(0, 1fr) clamp(10.5rem, 16cqi, 14rem)
+      clamp(9rem, 13.5cqi, 12rem);
   }
   .source {
     grid-column: auto;
+  }
+
+  .settingsColumns {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  }
+
+  .outputPreferences {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--glass-edge);
+    padding-block-start: 0;
+    padding-inline-start: clamp(1.25rem, 2.35cqi, 2.5rem);
   }
 }
 

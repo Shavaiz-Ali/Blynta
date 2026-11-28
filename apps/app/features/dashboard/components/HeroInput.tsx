@@ -14,23 +14,11 @@ import {
   AppInput,
   AppDisclosure,
   AppMediaComposer,
-  AppPopover,
   AppSkeleton,
   AppSelect,
   AppTextarea,
 } from "@blynta/ui";
-import {
-  Captions,
-  Clock3,
-  History,
-  Info,
-  Link2,
-  LockKeyhole,
-  RectangleHorizontal,
-  RectangleVertical,
-  Sparkles,
-  CircleHelp,
-} from "lucide-react";
+import { Clock3, History, Link2, CircleHelp } from "lucide-react";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { creationInputId } from "@/components/layout/routes";
 import { LongClipSettings } from "@/features/production/LongClipSettings";
@@ -69,45 +57,6 @@ const DASHBOARD_DURATIONS = [
     description: "Find longer segments in the source format",
   })),
 ];
-
-function OutputSetting({
-  label,
-  value,
-  icon,
-  description,
-  configurableAtExport = false,
-}: {
-  label: string;
-  value: string;
-  icon: React.ReactNode;
-  description: string;
-  configurableAtExport?: boolean;
-}) {
-  const Indicator = configurableAtExport ? Info : LockKeyhole;
-  return (
-    <AppPopover
-      aria-label={label}
-      contentClassName="w-60 max-w-[calc(100vw-2rem)] gap-1 p-3.5"
-      align="start"
-      trigger={
-        <button
-          type="button"
-          className={`workspace-glass-control ${styles.settingControl}`}
-          aria-label={`${label}: ${value}`}
-        >
-          {icon}
-          <span>{value}</span>
-          <Indicator className={styles.settingIndicator} aria-hidden="true" />
-        </button>
-      }
-    >
-      <p className="font-medium">{label}</p>
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        {description}
-      </p>
-    </AppPopover>
-  );
-}
 
 function authorizationValues(estimate: CreditEstimate) {
   return JSON.stringify([
@@ -173,7 +122,6 @@ export function HeroInput({
   const long = useLongClipDraft();
   const submitButton = React.useRef<HTMLButtonElement>(null);
   const sourceInput = React.useRef<HTMLInputElement>(null);
-  const advancedTrigger = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
     if (dashboard && window.location.hash === `#${creationInputId}`) {
       sourceInput.current?.focus();
@@ -460,35 +408,202 @@ export function HeroInput({
     description: PRESET_META[preset.key]?.description,
     disabled: preset.isPro && !isPaid,
   }));
-  const dashboardSettings = (
-    <>
-      {shortMode && (
-        <div className={styles.highlight}>
-          <Sparkles className="size-5" aria-hidden="true" />
-          <label htmlFor="dashboard-highlight-style">Highlight style</label>
-          <AppSelect
-            id="dashboard-highlight-style"
-            value={stylePreset}
-            onValueChange={setStylePreset}
-            wrapperClassName={styles.highlightSelect}
-            triggerClassName={`workspace-glass-control ${styles.highlightControl}`}
-            disabled={busy}
-            options={presetsOptions}
-          />
+  const focusInstructions = isPaid ? (
+    <div className={dashboard ? styles.instructionField : "space-y-4"}>
+      <label
+        htmlFor="custom-focus-instructions"
+        className={dashboard ? styles.settingsLabel : "sr-only"}
+      >
+        Focus instructions
+      </label>
+      <AppTextarea
+        id="custom-focus-instructions"
+        rows={dashboard ? 3 : 6}
+        maxLength={2000}
+        value={customPrompt}
+        disabled={busy}
+        onChange={(event) => setCustomPrompt(event.target.value)}
+        placeholder={
+          dashboard
+            ? "Describe the moments to prioritize or avoid."
+            : "Focus on the funniest reactions and unexpected moments. Prefer clips that make sense without extra context. Avoid long introductions, repeated jokes, and quiet sections."
+        }
+        className={
+          dashboard
+            ? styles.settingsTextarea
+            : "min-h-40 resize-y text-sm leading-6"
+        }
+      />
+      {!dashboard && (
+        <div className="flex flex-wrap gap-2">
+          {[
+            "Find surprising opinions and strong reactions.",
+            "Prioritize educational moments with practical advice.",
+            "Avoid introductions and repetitive sections.",
+          ].map((example) => (
+            <AppButton
+              key={example}
+              type="button"
+              variant="outline"
+              size="sm"
+              contentClassName="whitespace-normal"
+              className="h-auto py-2 text-left text-xs"
+              onClick={() =>
+                setCustomPrompt((prompt) =>
+                  (prompt.trim()
+                    ? prompt.trim() + "\n" + example
+                    : example
+                  ).slice(0, 2000),
+                )
+              }
+            >
+              {example}
+            </AppButton>
+          ))}
         </div>
       )}
-      <AppButton
-        ref={advancedTrigger}
-        variant="ghost"
-        className={styles.moreSettings}
-        disabled={busy}
-        onClick={() => setAdvancedOpen(true)}
-        icon={<SlidersIcon className="size-5" />}
-        aria-haspopup="dialog"
+      <p className="text-right text-xs tabular-nums text-muted-foreground">
+        {customPrompt.length}/2000
+      </p>
+    </div>
+  ) : (
+    <div className={dashboard ? styles.instructionField : "space-y-3"}>
+      {dashboard && <p className={styles.settingsLabel}>Focus instructions</p>}
+      <p className="text-sm text-muted-foreground">
+        Custom focus instructions are available on paid plans.
+      </p>
+      <Link
+        href="/billing"
+        className="text-sm font-medium text-primary underline"
       >
-        More settings
-      </AppButton>
-    </>
+        View plans
+      </Link>
+    </div>
+  );
+  const presetLabel = presets.find(
+    (preset) => preset.key === stylePreset,
+  )?.label;
+
+  function resetDashboardSettings() {
+    if (shortMode) {
+      setStylePreset("default");
+      setAiModel("auto");
+      setCustomPrompt("");
+    } else {
+      long.setInstruction("");
+      long.review.resetEstimate();
+    }
+  }
+
+  const dashboardSettings = (
+    <AppDisclosure
+      title="More settings"
+      appearance="inline"
+      defaultOpen={false}
+      className={styles.inlineSettings}
+      triggerClassName={styles.moreSettings}
+      summary={
+        <p className={styles.settingsSummary}>
+          {shortMode
+            ? ["9:16 vertical", "Auto captions", presetLabel]
+                .filter(Boolean)
+                .join(" · ")
+            : "Original aspect ratio · Captions at export"}
+        </p>
+      }
+    >
+      <div className={styles.settingsPanel}>
+        <div className={styles.settingsColumns}>
+          <section aria-labelledby="clipping-preferences">
+            <h2 id="clipping-preferences" className={styles.settingsHeading}>
+              Clipping preferences
+            </h2>
+            {shortMode ? (
+              <>
+                <div className={styles.clippingFields}>
+                  <ModelSelector
+                    data={models.data}
+                    loading={models.isPending}
+                    error={models.isError}
+                    selected={aiModel}
+                    onChange={setAiModel}
+                    disabled={busy}
+                    label="AI model"
+                    triggerClassName={`workspace-glass-control ${styles.panelSelect}`}
+                    field
+                  />
+                  <AppSelect
+                    label="Highlight style"
+                    value={stylePreset}
+                    onValueChange={setStylePreset}
+                    triggerClassName={`workspace-glass-control ${styles.panelSelect}`}
+                    disabled={busy}
+                    options={presetsOptions}
+                  />
+                </div>
+                {focusInstructions}
+              </>
+            ) : (
+              <div className={styles.instructionField}>
+                <label
+                  htmlFor="dashboard-topic-guidance"
+                  className={styles.settingsLabel}
+                >
+                  Topic guidance{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (optional)
+                  </span>
+                </label>
+                <AppTextarea
+                  id="dashboard-topic-guidance"
+                  value={long.instruction}
+                  onChange={(event) => long.setInstruction(event.target.value)}
+                  disabled={busy}
+                  maxLength={2000}
+                  rows={3}
+                  placeholder="Which topics should we look for?"
+                  className={styles.settingsTextarea}
+                />
+              </div>
+            )}
+          </section>
+          <section
+            className={styles.outputPreferences}
+            aria-labelledby="output-preferences"
+          >
+            <h2 id="output-preferences" className={styles.settingsHeading}>
+              Output preferences
+            </h2>
+            <dl className={styles.outputList}>
+              <div>
+                <dt>Aspect ratio</dt>
+                <dd>{shortMode ? "9:16 vertical" : "Original aspect ratio"}</dd>
+              </div>
+              <div>
+                <dt>Captions</dt>
+                <dd>{shortMode ? "Automatic" : "Choose at export"}</dd>
+              </div>
+            </dl>
+            {shortMode && (
+              <p className={styles.outputNote}>
+                Caption appearance follows the highlight style.
+              </p>
+            )}
+          </section>
+        </div>
+        <div className={styles.settingsActions}>
+          <AppButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={resetDashboardSettings}
+          >
+            Reset defaults
+          </AppButton>
+        </div>
+      </div>
+    </AppDisclosure>
   );
   const shortSettings = (
     <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
@@ -631,46 +746,17 @@ export function HeroInput({
             }
           />
           {dashboard ? (
-            <>
-              <AppSelect
-                aria-label="Clip duration"
-                value={shortMode ? "short" : long.durationRange}
-                onValueChange={changeDashboardDuration}
-                disabled={!canChangeMode}
-                options={DASHBOARD_DURATIONS}
-                prefixIcon={<Clock3 />}
-                wrapperClassName="min-w-0"
-                triggerClassName={`workspace-glass-control ${styles.settingControl}`}
-                contentClassName="min-w-[min(15rem,calc(100vw-2rem))]"
-              />
-              <OutputSetting
-                label="Aspect ratio"
-                value={shortMode ? "9:16 Vertical" : "Original ratio"}
-                icon={
-                  shortMode ? (
-                    <RectangleVertical aria-hidden="true" />
-                  ) : (
-                    <RectangleHorizontal aria-hidden="true" />
-                  )
-                }
-                description={
-                  shortMode
-                    ? "Short Clips renders vertical video in 9:16."
-                    : "Long Clips exports in the source video’s aspect ratio."
-                }
-              />
-              <OutputSetting
-                label="Captions"
-                value={shortMode ? "Auto captions" : "Set at export"}
-                icon={<Captions aria-hidden="true" />}
-                description={
-                  shortMode
-                    ? "Short Clips automatically adds captions. The highlight style controls their look."
-                    : "Choose whether to include captions when you export a Long Clips segment."
-                }
-                configurableAtExport={!shortMode}
-              />
-            </>
+            <AppSelect
+              aria-label="Clip duration"
+              value={shortMode ? "short" : long.durationRange}
+              onValueChange={changeDashboardDuration}
+              disabled={!canChangeMode}
+              options={DASHBOARD_DURATIONS}
+              prefixIcon={<Clock3 />}
+              wrapperClassName="min-w-0"
+              triggerClassName={`workspace-glass-control ${styles.settingControl}`}
+              contentClassName="min-w-[min(15rem,calc(100vw-2rem))]"
+            />
           ) : (
             <AppSelect
               aria-label="Clip format"
@@ -842,144 +928,28 @@ export function HeroInput({
         onOpenChange={setCreditsHelpOpen}
         balance={balance.data}
       />
-      <AppDialog
-        open={advancedOpen}
-        onOpenChange={setAdvancedOpen}
-        size="md"
-        contentClassName="sm:max-w-xl"
-        bodyClassName="max-h-[70vh] overflow-y-auto"
-        title={dashboard ? "More settings" : "Guide your highlights"}
-        description={
-          dashboard
-            ? shortMode
-              ? "Choose a model and guide the highlights Blynta looks for."
-              : "Guide the topics Blynta looks for during analysis."
-            : "Tell Blynta which moments to prioritize, what to avoid, or what kind of clips you want."
-        }
-        finalFocus={dashboard ? () => advancedTrigger.current : undefined}
-        footer={
-          <AppButton
-            type="button"
-            size="sm"
-            onClick={() => setAdvancedOpen(false)}
-          >
-            Done
-          </AppButton>
-        }
-      >
-        {dashboard && !shortMode ? (
-          <div className="space-y-2">
-            <label
-              htmlFor="dashboard-topic-guidance"
-              className="text-sm font-medium"
+      {!dashboard && (
+        <AppDialog
+          open={advancedOpen}
+          onOpenChange={setAdvancedOpen}
+          size="md"
+          contentClassName="sm:max-w-xl"
+          bodyClassName="max-h-[70vh] overflow-y-auto"
+          title="Guide your highlights"
+          description="Tell Blynta which moments to prioritize, what to avoid, or what kind of clips you want."
+          footer={
+            <AppButton
+              type="button"
+              size="sm"
+              onClick={() => setAdvancedOpen(false)}
             >
-              Topic guidance (optional)
-            </label>
-            <AppTextarea
-              id="dashboard-topic-guidance"
-              value={long.instruction}
-              onChange={(event) => long.setInstruction(event.target.value)}
-              maxLength={2000}
-              rows={4}
-              placeholder="Which topics should we look for?"
-            />
-          </div>
-        ) : (
-          <>
-            {dashboard && (
-              <div className="mb-5 space-y-3">
-                <ModelSelector
-                  data={models.data}
-                  loading={models.isPending}
-                  error={models.isError}
-                  selected={aiModel}
-                  onChange={setAiModel}
-                  disabled={busy}
-                  field
-                />
-                <div className="flex flex-wrap items-center gap-2">
-                  <AppButton
-                    variant="outline"
-                    nativeButton={false}
-                    render={<Link href="/long-clips" />}
-                  >
-                    Open Long Clips
-                  </AppButton>
-                  <AppButton
-                    variant="ghost"
-                    onClick={() => {
-                      setAdvancedOpen(false);
-                      setCreditsHelpOpen(true);
-                    }}
-                  >
-                    How credits work
-                  </AppButton>
-                </div>
-              </div>
-            )}
-            {!isPaid ? (
-              <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">
-                  Custom focus instructions are available on paid plans.
-                </p>
-                <Link
-                  href="/billing"
-                  className="font-medium text-primary underline"
-                >
-                  View plans
-                </Link>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <label
-                  htmlFor="custom-focus-instructions"
-                  className={dashboard ? "text-sm font-medium" : "sr-only"}
-                >
-                  Focus instructions
-                </label>
-                <AppTextarea
-                  id="custom-focus-instructions"
-                  rows={6}
-                  maxLength={2000}
-                  value={customPrompt}
-                  onChange={(e) => setCustomPrompt(e.target.value)}
-                  placeholder="Focus on the funniest reactions and unexpected moments. Prefer clips that make sense without extra context. Avoid long introductions, repeated jokes, and quiet sections."
-                  className="min-h-40 resize-y text-sm leading-6"
-                />
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    "Find surprising opinions and strong reactions.",
-                    "Prioritize educational moments with practical advice.",
-                    "Avoid introductions and repetitive sections.",
-                  ].map((example) => (
-                    <AppButton
-                      key={example}
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      contentClassName="whitespace-normal"
-                      className="h-auto py-2 text-left text-xs"
-                      onClick={() =>
-                        setCustomPrompt((p) =>
-                          (p.trim()
-                            ? p.trim() + "\n" + example
-                            : example
-                          ).slice(0, 2000),
-                        )
-                      }
-                    >
-                      {example}
-                    </AppButton>
-                  ))}
-                </div>
-                <p className="text-right text-xs text-muted-foreground">
-                  {customPrompt.length}/2000
-                </p>
-              </div>
-            )}
-          </>
-        )}
-      </AppDialog>
+              Done
+            </AppButton>
+          }
+        >
+          {focusInstructions}
+        </AppDialog>
+      )}
     </div>
   );
 }
