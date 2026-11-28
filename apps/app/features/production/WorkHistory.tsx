@@ -249,7 +249,7 @@ function WorkList({
 }
 
 const mediaCard =
-  "rounded-[10px] border-border shadow-none hover:bg-card hover:shadow-none";
+  "rounded-lg border-border/70 shadow-none hover:border-border hover:bg-card hover:shadow-none";
 const sorts = [
   {
     id: "recent",
@@ -321,13 +321,7 @@ function ProjectCard({ entry }: { entry: Entry }) {
       </Link>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-1 px-3 pb-3 pt-1.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-          <span
-            className={
-              short
-                ? "rounded-full bg-(--home-captions-surface) px-2 py-0.5 text-xs font-semibold text-(--home-captions-ink)"
-                : "rounded-full bg-(--home-transcript-surface) px-2 py-0.5 text-xs font-semibold text-(--home-transcript-ink)"
-            }
-          >
+          <span className="rounded-sm bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
             {entry.tool}
           </span>
           {updated > 0 && (
@@ -410,19 +404,6 @@ export function RecentWork() {
           Recent Projects
         </h2>
         <div className="ml-auto flex items-center gap-2">
-          {entries.length > 0 && failed && (
-            <AppButton
-              size="icon"
-              variant="ghost"
-              isLoading={retrying}
-              onClick={retryRecent}
-              title="Some projects couldn’t be loaded. Retry"
-              aria-label="Retry loading recent projects"
-              className="text-muted-foreground"
-            >
-              <RefreshCw className="size-4" aria-hidden="true" />
-            </AppButton>
-          )}
           {entries.length > 1 && (
             <AppDropdown
               trigger={
@@ -458,6 +439,22 @@ export function RecentWork() {
           </Link>
         </div>
       </div>
+      {entries.length > 0 && failed && (
+        <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+          <p role="status">Some projects couldn’t load.</p>
+          <AppButton
+            size="sm"
+            variant="ghost"
+            isLoading={retrying}
+            onClick={retryRecent}
+            aria-label="Retry loading recent projects"
+            className="text-xs text-muted-foreground hover:text-foreground"
+            icon={<RefreshCw className="size-3" aria-hidden="true" />}
+          >
+            Retry
+          </AppButton>
+        </div>
+      )}
       <div aria-busy={entries.length > 0 && refreshing ? true : undefined}>
         {entries.length > 0 && (
           <ul className={styles.grid}>
@@ -487,7 +484,7 @@ export function RecentWork() {
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-1 px-3 pb-3 pt-1.5">
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <Skeleton className="h-5 w-16 rounded-full" />
+                      <Skeleton className="h-5 w-16 rounded-sm" />
                       <Skeleton className="h-3 w-12" />
                     </div>
                     <Skeleton className="h-5 w-20" />
@@ -503,7 +500,7 @@ export function RecentWork() {
           (failed ? (
             <AppQueryState
               appearance="centered"
-              title="Couldn’t load recent projects"
+              title="Unable to load recent projects"
               description={
                 short.isError && long.isError
                   ? "Something went wrong while loading your projects. Please try again."
@@ -517,13 +514,13 @@ export function RecentWork() {
               appearance="centered"
               icon={<FolderOpen className="size-5" />}
               title="No projects yet"
-              description="Create your first project to start turning videos into clips."
+              description="Add a source video to create your first clips."
             >
               <AppButton
                 nativeButton={false}
                 render={<Link href={newProjectHref} />}
               >
-                New Project
+                Create clips
               </AppButton>
             </AppQueryState>
           ))}

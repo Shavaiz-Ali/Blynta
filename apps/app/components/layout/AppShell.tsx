@@ -19,6 +19,7 @@ import {
   Film,
   House,
   Layers,
+  Plus,
   Scissors,
   Share2,
   Sparkles,
@@ -60,22 +61,17 @@ export const navGroups: NavGroup[] = [
     title: "Workspace",
     items: [
       { label: "Home", href: "/dashboard", icon: House },
-      { label: "Jobs", href: "/job-history", icon: Layers },
       { label: "My Clips", href: "/my-clips", icon: Film },
+      { label: "Jobs", href: "/job-history", icon: Layers },
     ],
   },
   {
-    title: "Create",
+    title: "Creative tools",
     items: [
       { label: "Short Clips", href: newProjectHref, icon: Scissors },
       { label: "Long Clips", href: "/long-clips", icon: SquarePlay },
       { label: "Add Captions", href: "/captions", icon: Captions },
       { label: "Transcription", href: "/transcription", icon: FileText },
-    ],
-  },
-  {
-    title: "Edit",
-    items: [
       { label: "AI Studio", href: "/studio", icon: Sparkles },
       {
         label: "Blynta Studio",
@@ -87,7 +83,7 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    title: "Publish",
+    title: "Publishing",
     items: [
       { label: "Publications", href: "/publications", icon: Upload },
       { label: "Calendar", href: "/calendar", icon: CalendarDays },
@@ -109,42 +105,44 @@ function SidebarContent({
 }) {
   const pathname = usePathname();
 
-  const inset = collapsed ? "px-2" : "px-4 xl:px-5";
+  const inset = collapsed ? "px-2.5" : "px-3";
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className={cn("shrink-0 pb-4 pt-5", inset)}>
+      <div className={cn("shrink-0 pb-3 pt-3", inset)}>
         <Link
           href="/dashboard"
           onClick={onNavigate}
           className={cn(
-            "flex min-h-10 items-center gap-2.5 rounded-md",
-            collapsed ? "justify-center" : "w-fit px-1",
+            "flex min-h-9 items-center gap-2 rounded-md",
+            collapsed ? "justify-center" : "w-fit px-2",
           )}
           aria-label="Blynta home"
         >
           <Image
             src="/blynta-workspace-mark.svg"
-            width={32}
-            height={39}
+            width={21}
+            height={26}
             alt=""
+            loading="eager"
           />
           {!collapsed && (
-            <span className="text-[1.7rem] font-bold leading-none tracking-[-0.055em]">
+            <span className="text-[1.4375rem] font-bold leading-none tracking-[-0.055em]">
               Blynta
             </span>
           )}
         </Link>
         <AppButton
-          onClick={(event) => onInvite(event.currentTarget)}
-          aria-label="Invite"
-          aria-haspopup="dialog"
+          nativeButton={false}
+          render={<Link href={newProjectHref} onClick={onNavigate} />}
+          aria-label="Create clips"
+          title={collapsed ? "Create clips" : undefined}
           className={cn(
-            "mt-5 h-10 w-full rounded-lg font-semibold hover:bg-(--primary-hover)",
-            collapsed && "mx-auto flex w-10 px-0",
+            "mt-4 h-9 w-full rounded-md font-semibold shadow-none hover:bg-(--primary-hover)",
+            collapsed && "mx-auto flex w-9 px-0",
           )}
-          icon={<UserPlus className="size-5" aria-hidden="true" />}
+          icon={<Plus className="size-4" aria-hidden="true" />}
         >
-          {!collapsed && "Invite"}
+          {!collapsed && "Create clips"}
         </AppButton>
       </div>
 
@@ -152,20 +150,17 @@ function SidebarContent({
         <nav
           aria-label="Workspace navigation"
           className={cn(
-            "space-y-3 pb-3 pt-1.5",
-            collapsed ? "px-3.5" : "px-[22px] xl:px-[26px]",
+            "space-y-3.5 pb-2 pt-1",
+            inset,
           )}
         >
           {navGroups.map(({ title, items }) => (
             <div
               key={title}
-              className="flex flex-col gap-0.5 border-sidebar-border not-first:border-t not-first:pt-3"
+              role="group"
+              aria-label={title}
+              className="flex flex-col"
             >
-              {!collapsed && (
-                <p className="px-1 pb-1 text-xs font-semibold uppercase text-muted-foreground">
-                  {title}
-                </p>
-              )}
               {items.map((item) => (
                 <AppSidebarItem
                   key={item.label}
@@ -183,6 +178,7 @@ function SidebarContent({
                         : undefined
                   }
                   appearance="soft"
+                  className="workspace-nav-item"
                   onClick={onNavigate}
                   badge={
                     item.external && !item.disabled ? (
@@ -208,7 +204,23 @@ function SidebarContent({
         </nav>
       </div>
 
-      <div className={cn("shrink-0 pb-4 pt-2", inset)}>{credits}</div>
+      <div className={cn("shrink-0 space-y-1 pb-3 pt-2", inset)}>
+        <AppButton
+          variant="ghost"
+          onClick={(event) => onInvite(event.currentTarget)}
+          aria-label="Invite people"
+          aria-haspopup="dialog"
+          title={collapsed ? "Invite people" : undefined}
+          className={cn(
+            "h-9 w-full justify-start gap-2.5 rounded-md px-2.5 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground",
+            collapsed && "mx-auto flex w-9 justify-center px-0",
+          )}
+          icon={<UserPlus className="size-4" aria-hidden="true" />}
+        >
+          {!collapsed && "Invite people"}
+        </AppButton>
+        {credits}
+      </div>
     </div>
   );
 }
@@ -229,7 +241,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const creditControl = (iconOnly: boolean) => (
     <AppCreditsControl
-      appearance={iconOnly ? "icon" : "summary"}
+      appearance={iconOnly ? "icon" : "compact"}
+      triggerClassName={
+        iconOnly
+          ? "size-9 rounded-md border-0 bg-transparent text-muted-foreground hover:bg-sidebar-accent hover:text-primary [&_svg]:size-4"
+          : "hover:bg-sidebar-accent"
+      }
       balance={credits.data?.available ?? profile?.creditsBalance}
       reserved={credits.data?.reserved ?? profile?.creditsReserved}
       resetAt={credits.data?.nextRenewal ?? undefined}
@@ -257,7 +274,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <AppSidebar
         id="app-sidebar"
         collapsed={collapsed}
-        className={cn("h-full", collapsed ? "w-16" : "w-[240px] xl:w-[252px]")}
+        className={cn(
+          "h-full motion-reduce:transition-none",
+          collapsed ? "w-16" : "w-[228px] lg:w-[228px]",
+        )}
       >
         <SidebarContent
           collapsed={collapsed}

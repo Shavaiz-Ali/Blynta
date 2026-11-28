@@ -57,7 +57,7 @@ export function AppProductHeader({
     <AppHeader
       className={
         workspace
-          ? "h-16 gap-3 bg-background px-3 backdrop-blur-none md:gap-4 xl:px-6"
+          ? "h-14 gap-2 border-border/65 bg-background px-3 backdrop-blur-none xl:px-5"
           : undefined
       }
     >
@@ -68,7 +68,8 @@ export function AppProductHeader({
         onClick={onMenu}
         className={cn(
           "md:hidden h-8 w-8 rounded-lg -ml-1",
-          workspace && "m-0 h-10 w-10 rounded-md",
+          workspace &&
+            "m-0 h-9 w-9 rounded-md text-muted-foreground hover:text-foreground",
         )}
         aria-label="Open menu"
         aria-expanded={mobileNavigationOpen}
@@ -85,7 +86,7 @@ export function AppProductHeader({
           className={cn(
             "h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground",
             workspace &&
-              "h-9 w-10 rounded-lg border-border text-foreground [&_svg]:size-5",
+              "size-9 rounded-md border-transparent aria-expanded:bg-transparent aria-expanded:text-muted-foreground aria-expanded:hover:bg-muted aria-expanded:hover:text-foreground [&_svg]:size-4",
           )}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -118,7 +119,7 @@ export function AppHeaderActions({
     <div
       className={cn(
         "ml-auto flex items-center gap-1.5 sm:gap-2",
-        appearance === "workspace" && "shrink-0 gap-1 sm:gap-4",
+        appearance === "workspace" && "shrink-0 gap-0.5 sm:gap-2",
       )}
     >
       {credits}
@@ -139,6 +140,7 @@ export function AppCreditsControl({
   billingLink,
   usageLink,
   appearance = "default",
+  triggerClassName,
 }: {
   balance?: number;
   reserved?: number;
@@ -148,7 +150,8 @@ export function AppCreditsControl({
   error?: string;
   billingLink?: ReactElement;
   usageLink?: ReactElement;
-  appearance?: "default" | "summary" | "icon";
+  appearance?: "default" | "summary" | "icon" | "compact";
+  triggerClassName?: string;
 }) {
   const paid = plan === "pro" || plan === "business";
   const icon = (
@@ -166,6 +169,9 @@ export function AppCreditsControl({
               "flex w-full min-w-0 gap-2.5 bg-background p-2 text-left shadow-none hover:bg-muted",
             appearance === "icon" &&
               "mx-auto flex size-10 justify-center bg-selected p-0 text-primary shadow-none",
+            appearance === "compact" &&
+              "flex min-h-9 w-full gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left text-sm shadow-none hover:bg-muted",
+            triggerClassName,
           )}
           title="View credit balance"
           aria-label="View credit balance"
@@ -186,6 +192,14 @@ export function AppCreditsControl({
                 )}
               </span>
               <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+            </>
+          ) : appearance === "compact" ? (
+            <>
+              <Zap className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="flex-1 truncate tabular-nums">
+                {balance ?? "—"} credits
+              </span>
+              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </>
           ) : appearance === "icon" ? (
             icon

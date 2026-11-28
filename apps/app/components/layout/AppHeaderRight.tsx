@@ -20,26 +20,24 @@ export function AppHeaderRight({
     <AppHeaderActions
       appearance="workspace"
       theme={
-        <ThemeToggle className="size-10 rounded-md border-transparent bg-transparent text-foreground [&_svg]:size-5" />
+        <ThemeToggle className="size-9 rounded-md border-transparent bg-transparent text-muted-foreground hover:text-foreground [&_svg]:size-4" />
       }
       notifications={
         <NotificationBell
           indicator="dot"
-          className="size-10 rounded-md text-foreground [&_svg]:size-5"
+          className="size-9 rounded-md text-muted-foreground hover:text-foreground [&_svg]:size-4"
         />
       }
       account={
-        <div className="sm:border-l sm:border-border/80 sm:pl-4">
-          <UserDropdown
-            profile={{
-              name: profile?.name || session?.user?.name,
-              email: profile?.email || session?.user?.email,
-              avatarUrl: profile?.avatarUrl || session?.user?.image,
-              plan,
-            }}
-            onInvite={onInvite}
-          />
-        </div>
+        <UserDropdown
+          profile={{
+            name: profile?.name || session?.user?.name,
+            email: profile?.email || session?.user?.email,
+            avatarUrl: profile?.avatarUrl || session?.user?.image,
+            plan,
+          }}
+          onInvite={onInvite}
+        />
       }
     />
   );

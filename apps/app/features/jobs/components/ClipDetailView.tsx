@@ -288,31 +288,9 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
     toast.success("Downloaded subtitles (.srt)");
   };
 
-  const contextualToolbar = (
-    <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
-      <Link
-        href="/my-clips"
-        className="hover:text-foreground transition-colors shrink-0 font-medium"
-      >
-        My Clips
-      </Link>
-      <span>/</span>
-      <Link
-        href={`/my-clips/${jobId}`}
-        className="hover:text-foreground transition-colors truncate max-w-[140px] sm:max-w-[220px]"
-      >
-        {job ? getJobDisplayTitle(job, 30) : "Source Video"}
-      </Link>
-      <span>/</span>
-      <span className="truncate max-w-[140px] sm:max-w-[200px] font-semibold text-foreground">
-        {activeHighlight?.clipTitle || `Short #${clipIndex + 1}`}
-      </span>
-    </div>
-  );
-
   if (isLoading) {
     return (
-      <PageContent toolbar={contextualToolbar}>
+      <PageContent>
         <ClipDetailsSkeleton />
       </PageContent>
     );
@@ -320,7 +298,7 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
 
   if (!job || !activeClip) {
     return (
-      <PageContent toolbar={contextualToolbar}>
+      <PageContent>
         <div className="mx-auto my-12 max-w-lg rounded-xl border border-destructive/30 bg-card p-6 text-center">
           <AlertTriangleIcon className="mx-auto mb-3 h-10 w-10 text-destructive" />
           <h3 className="text-base font-bold text-foreground">
@@ -353,7 +331,7 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
   ].join(" \u00b7 ");
 
   return (
-    <PageContent toolbar={contextualToolbar}>
+    <PageContent>
       {/* Content spans the same width as every other workspace page, so it lines
         up with the top bar. Sections are composed, not stretched: text keeps a
         reading width and the supporting content sits in cards. */}

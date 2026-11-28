@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { VideoActionsDropdown } from "./VideoActionsDropdown";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { JobStatus, useJob, useDeleteJob, useCancelJob } from "@/features/jobs";
 import { PageContent } from "@/components/layout/PageContent";
@@ -93,25 +92,9 @@ export function SourceVideoDetails({
     }
   };
 
-  const contextualToolbar = (
-    <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
-      <Link
-        href={libraryHref}
-        className="hover:text-foreground transition-colors flex items-center gap-1 font-medium shrink-0"
-      >
-        <ChevronLeftIcon className="h-3.5 w-3.5" />
-        <span>{shortTool ? "Short Clips" : "Clips"}</span>
-      </Link>
-      <span>/</span>
-      <span className="truncate max-w-[200px] sm:max-w-[320px] font-semibold text-foreground">
-        {job ? getJobDisplayTitle(job, 40) : "Loading..."}
-      </span>
-    </div>
-  );
-
   if (isLoading) {
     return (
-      <PageContent toolbar={contextualToolbar}>
+      <PageContent>
         <SourceVideoDetailsSkeleton />
       </PageContent>
     );
@@ -119,7 +102,7 @@ export function SourceVideoDetails({
 
   if (!job) {
     return (
-      <PageContent toolbar={contextualToolbar}>
+      <PageContent>
         <div className="rounded-2xl border border-destructive/30 bg-card p-10 text-center shadow-sm max-w-lg mx-auto my-12">
           <AlertTriangleIcon className="h-10 w-10 text-destructive mx-auto mb-3" />
           <h3 className="text-base font-bold text-foreground">
@@ -171,7 +154,7 @@ export function SourceVideoDetails({
   const thumbnail = getJobThumbnail(job);
 
   return (
-    <PageContent toolbar={contextualToolbar}>
+    <PageContent>
       {job.billing && (
         <div
           role="status"
@@ -217,6 +200,12 @@ export function SourceVideoDetails({
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {shortTool && (
+            <ToolLink href={libraryHref}>
+              <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
+              Short Clips
+            </ToolLink>
+          )}
           {job.sourceUrl && (
             <a
               href={job.sourceUrl}

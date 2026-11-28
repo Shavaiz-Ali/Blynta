@@ -22,40 +22,52 @@ export function AppHeader({
   plan?: string;
   onInvite: () => void;
 }) {
-  const { title, pageHeading } = getAppRoute(usePathname());
+  const { title, pageHeading, breadcrumb } = getAppRoute(usePathname());
   const Heading = pageHeading ? "span" : "h1";
   return (
-    <AppProductHeader
-      {...sidebar}
-      appearance="workspace"
-      sidebarId="app-sidebar"
-      mobileNavigationId="app-mobile-navigation"
-    >
-      <div data-app-header className="flex w-full min-w-0 items-center gap-2">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex min-w-0 flex-1 items-center gap-2.5 text-sm"
-        >
-          <Link
-            href="/dashboard"
-            className="hidden shrink-0 rounded-sm text-muted-foreground hover:text-foreground sm:inline"
-          >
-            Workspace
-          </Link>
-          <ChevronRight
-            className="hidden size-3.5 shrink-0 text-muted-foreground sm:block"
-            aria-hidden="true"
-          />
+    <>
+      <AppProductHeader
+        {...sidebar}
+        appearance="workspace"
+        sidebarId="app-sidebar"
+        mobileNavigationId="app-mobile-navigation"
+      >
+        <div data-app-header className="flex w-full min-w-0 items-center gap-2">
           <Heading
-            aria-current="page"
-            className="truncate font-semibold text-foreground"
+            className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground"
             title={title}
           >
             {title}
           </Heading>
+          <AppHeaderRight profile={profile} plan={plan} onInvite={onInvite} />
+        </div>
+      </AppProductHeader>
+      {breadcrumb && (
+        <nav
+          aria-label="Breadcrumb"
+          className="shrink-0 border-b border-border/65 bg-background px-4 xl:px-6"
+        >
+          <ol className="flex min-h-8 min-w-0 items-center gap-2 text-xs text-muted-foreground">
+            {[
+              { title: "Home", href: "/dashboard" },
+              ...breadcrumb.parents,
+            ].map(({ title, href }) => (
+              <li key={href} className="flex shrink-0 items-center gap-2">
+                <Link
+                  href={href}
+                  className="rounded-sm py-1.5 hover:text-foreground"
+                >
+                  {title}
+                </Link>
+                <ChevronRight className="size-3" aria-hidden="true" />
+              </li>
+            ))}
+            <li aria-current="page" className="min-w-0 truncate text-foreground">
+              {breadcrumb.current}
+            </li>
+          </ol>
         </nav>
-        <AppHeaderRight profile={profile} plan={plan} onInvite={onInvite} />
-      </div>
-    </AppProductHeader>
+      )}
+    </>
   );
 }

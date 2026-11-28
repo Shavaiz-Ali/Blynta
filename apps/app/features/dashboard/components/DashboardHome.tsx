@@ -60,11 +60,11 @@ export function DashboardHome() {
           <path d="M0 100c94 0 121-73 218-73 100 0 92 45 192 44 85-1 113-36 202-30 88 6 103 43 178 34 51-6 71-40 130-48v73H0z" />
         </svg>
         <div className={styles.copy}>
-          <p className="w-fit rounded-full bg-selected px-3 py-1.5 text-sm font-semibold text-sidebar-accent-foreground">
+          <p className="w-fit text-sm font-medium text-muted-foreground">
             Welcome back
             {firstName && (
               <>
-                , <span className="text-foreground">{firstName}</span>
+                , <span className="font-semibold text-foreground">{firstName}</span>
               </>
             )}
           </p>
@@ -75,16 +75,16 @@ export function DashboardHome() {
             </span>
           </h1>
           <p className="text-sm leading-relaxed text-muted-foreground @min-[55rem]/home:text-base">
-            Create, edit and publish amazing clips with the power of AI.
+            Find highlights, edit clips, and get them ready to publish.
           </p>
           <AppButton
             nativeButton={false}
             render={<Link href={newProjectHref} />}
             icon={<Plus className="size-5" aria-hidden="true" />}
-            className="mt-5 h-11 w-fit rounded-lg px-5 font-semibold hover:bg-(--primary-hover)"
+            className="mt-5 h-10 w-fit rounded-md px-4 font-semibold shadow-none hover:bg-(--primary-hover)"
             contentClassName="pl-1.5"
           >
-            New Project
+            Create clips
           </AppButton>
         </div>
         <div className={styles.visual}>
@@ -99,7 +99,7 @@ export function DashboardHome() {
           <ul aria-label="Blynta capabilities" className={styles.capabilities}>
             {capabilities.map(({ label, icon: Icon }) => (
               <li key={label}>
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-(--home-short-surface) text-(--home-short-ink)">
+                <span className="grid size-8 shrink-0 place-items-center text-(--home-short-ink)">
                   <Icon className="size-[17px]" aria-hidden="true" />
                 </span>
                 {label}

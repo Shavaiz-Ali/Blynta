@@ -17,14 +17,16 @@ const { getAppRoute } = load("components/layout/routes.ts");
 for (const [route, title] of Object.entries({
   "/dashboard": "Home",
   "/short-clips": "Short Clips",
-  "/long-clips/analysis": "Long Clips",
+  "/short-clips/job-1": "Short clip job",
+  "/long-clips/analysis": "Long clip analysis",
   "/captions": "Add Captions",
   "/transcription": "Transcription",
   "/job-history": "Jobs",
   "/studio": "AI Studio",
-  "/studio/clip-1": "AI Studio",
+  "/studio/clip-1": "Clip editor",
   "/my-clips": "My Clips",
-  "/my-clips/job-1/clips/clip-1": "My Clips",
+  "/my-clips/job-1": "Source video",
+  "/my-clips/job-1/clips/clip-1": "Generated clip",
   "/publications": "Publications",
   "/calendar": "Calendar",
   "/social-accounts": "Social Accounts",
@@ -56,8 +58,20 @@ for (const [route, title] of Object.entries({
       1,
     );
     assert.match(html, /50 credits/);
-    assert.match(html, /aria-label="Invite"/);
-    assert.match(html, /aria-label="Breadcrumb"/);
+    assert.match(html, /aria-label="Invite people"/);
+    const breadcrumb = getAppRoute(route).breadcrumb;
+    if (breadcrumb) {
+      const trail = html.match(/<nav aria-label="Breadcrumb".*?<\/nav>/)?.[0];
+      assert.ok(trail);
+      assert.ok(html.indexOf(trail) > html.indexOf("</header>"));
+      assert.ok(trail.includes('href="/dashboard"'));
+      for (const { href } of breadcrumb.parents)
+        assert.ok(trail.includes(`href="${href}"`));
+      assert.ok(trail.includes(breadcrumb.current));
+      assert.doesNotMatch(trail, />Workspace</);
+    } else {
+      assert.doesNotMatch(html, /aria-label="Breadcrumb"/);
+    }
     assert.match(html, /Notifications/);
     assert.match(html, /Layout Preview/);
     assert.equal(getAppRoute(route).workspace, route === "/studio/clip-1");
