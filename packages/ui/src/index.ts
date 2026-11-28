@@ -6,6 +6,7 @@ export {
   AppHeaderActions,
   AppCreditsControl,
   AppAccountMenu,
+  AppLogoutDialog,
   AppNotificationControl,
 } from "./components/AppProductHeader";
 export type {

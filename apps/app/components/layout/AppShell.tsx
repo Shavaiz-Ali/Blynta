@@ -9,33 +9,32 @@ import {
 } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { logoutProduct } from "@blynta/auth/client";
 import {
+  Activity,
   ArrowUpRight,
   CalendarDays,
   Clapperboard,
+  CreditCard,
   Film,
   House,
   Layers,
+  LogOut,
   PanelLeft,
-  Plus,
+  Settings,
   Share2,
   Sparkles,
   Upload,
   UserPlus,
 } from "lucide-react";
 import {
-  AppButton,
   AppCreditsControl,
+  AppLogoutDialog,
   AppSidebar,
   AppSidebarGroup,
   AppSidebarItem,
 } from "@blynta/ui";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { useCurrentUser } from "@/features/auth/queries";
 import { useCreditBalance } from "@/features/billing/queries";
 import { InviteMembersDialog } from "@/features/dashboard/components/InviteMembersDialog";
@@ -45,12 +44,8 @@ import {
 } from "@/features/dashboard/navigation";
 import { studioHomeUrl } from "@/features/jobs/studio-navigation";
 import { AppHeader } from "./AppHeader";
-import {
-  creationInputId,
-  focusCreation,
-  getAppRoute,
-  homeCreationHref,
-} from "./routes";
+import { WorkspaceBrand } from "./WorkspaceBrand";
+import { getAppRoute } from "./routes";
 
 interface NavGroup {
   title: string;
@@ -92,6 +87,14 @@ export const navGroups: NavGroup[] = [
       { label: "Social Accounts", href: "/social-accounts", icon: Share2 },
     ],
   },
+  {
+    title: "Account",
+    items: [
+      { label: "Settings", href: "/profile", icon: Settings },
+      { label: "Billing", href: "/billing", icon: CreditCard },
+      { label: "Activity", href: "/activity", icon: Activity },
+    ],
+  },
 ];
 
 function SidebarContent({
@@ -99,45 +102,37 @@ function SidebarContent({
   onNavigate,
   onToggle,
   onInvite,
-  onCreate,
+  onLogout,
 }: {
   collapsed: boolean;
   onToggle?: () => void;
   onNavigate?: () => void;
-  onInvite: (button: HTMLButtonElement) => void;
-  onCreate?: () => void;
+  onInvite: (trigger: HTMLElement) => void;
+  onLogout: (trigger: HTMLElement) => void;
 }) {
   const pathname = usePathname();
 
   return (
     <div className="workspace-rail-content">
       <div className="workspace-rail-top">
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <AppButton
-                nativeButton={false}
-                render={<Link href={homeCreationHref} />}
-                aria-label="Create clips"
-                className="workspace-create"
-                icon={<Plus aria-hidden="true" />}
-                onClick={(event) => {
-                  if (pathname === "/dashboard") {
-                    event.preventDefault();
-                    if (onCreate) onCreate();
-                    else focusCreation();
-                  }
-                  onNavigate?.();
-                }}
-              >
-                {collapsed ? undefined : "Create"}
-              </AppButton>
-            }
+        <WorkspaceBrand
+          className="workspace-rail-brand"
+          onNavigate={onNavigate}
+        />
+        {onToggle && (
+          <AppSidebarItem
+            appearance="soft"
+            label="Collapse sidebar"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-controls="app-sidebar"
+            aria-expanded={!collapsed}
+            icon={<PanelLeft />}
+            className="workspace-nav-item workspace-rail-toggle"
+            collapsed={collapsed}
+            keepLabel
+            onClick={onToggle}
           />
-          <TooltipContent side="right" aria-hidden="true">
-            Create clips
-          </TooltipContent>
-        </Tooltip>
+        )}
       </div>
 
       <nav aria-label="Workspace navigation" className="workspace-rail-nav">
@@ -146,6 +141,7 @@ function SidebarContent({
             key={title}
             label={title}
             collapsed={collapsed}
+            keepLabel
             className="workspace-rail-group"
           >
             {items.map((item) => (
@@ -155,6 +151,7 @@ function SidebarContent({
                 icon={<item.icon />}
                 active={isNavItemActive(pathname, item)}
                 collapsed={collapsed}
+                keepLabel
                 disabled={item.disabled}
                 href={item.href}
                 aria-label={
@@ -184,52 +181,33 @@ function SidebarContent({
                 }
               />
             ))}
+            {title === "Account" && (
+              <AppSidebarItem
+                appearance="soft"
+                label="Log out"
+                icon={<LogOut />}
+                aria-haspopup="dialog"
+                className="workspace-nav-item"
+                collapsed={collapsed}
+                keepLabel
+                onClick={(event) => onLogout(event.currentTarget)}
+              />
+            )}
           </AppSidebarGroup>
         ))}
       </nav>
 
       <div className="workspace-rail-footer">
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <AppButton
-                variant="ghost"
-                onClick={(event) => onInvite(event.currentTarget)}
-                aria-label="Invite people"
-                aria-haspopup="dialog"
-                className="workspace-rail-button"
-                icon={<UserPlus aria-hidden="true" />}
-              >
-                {collapsed ? undefined : "Invite people"}
-              </AppButton>
-            }
-          />
-          <TooltipContent side="right" aria-hidden="true">
-            Invite people
-          </TooltipContent>
-        </Tooltip>
-        {onToggle && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <AppButton
-                  variant="ghost"
-                  aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                  aria-controls="app-sidebar"
-                  aria-expanded={!collapsed}
-                  onClick={onToggle}
-                  className="workspace-rail-button"
-                  icon={<PanelLeft aria-hidden="true" />}
-                >
-                  {collapsed ? undefined : "Collapse sidebar"}
-                </AppButton>
-              }
-            />
-            <TooltipContent side="right" aria-hidden="true">
-              {collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            </TooltipContent>
-          </Tooltip>
-        )}
+        <AppSidebarItem
+          appearance="soft"
+          label="Invite people"
+          icon={<UserPlus />}
+          aria-haspopup="dialog"
+          className="workspace-nav-item"
+          collapsed={collapsed}
+          keepLabel
+          onClick={(event) => onInvite(event.currentTarget)}
+        />
       </div>
     </div>
   );
@@ -242,16 +220,25 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(true);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const inviteTrigger = useRef<HTMLElement | null>(null);
+  const logoutTrigger = useRef<HTMLElement | null>(null);
   const mobileTrigger = useRef<HTMLButtonElement>(null);
   const mobileNavigation = useRef<HTMLDivElement>(null);
-  const creatingFromDrawer = useRef(false);
-  function openInvite(trigger: HTMLElement | null) {
-    inviteTrigger.current = mobileNavigation.current?.contains(trigger)
+  function sidebarReturnFocus(trigger: HTMLElement | null) {
+    return mobileNavigation.current?.contains(trigger)
       ? mobileTrigger.current
       : trigger;
+  }
+  function openInvite(trigger: HTMLElement | null) {
+    inviteTrigger.current = sidebarReturnFocus(trigger);
     setMobileOpen(false);
     setInviteOpen(true);
+  }
+  function openLogout(trigger: HTMLElement) {
+    logoutTrigger.current = sidebarReturnFocus(trigger);
+    setMobileOpen(false);
+    setLogoutOpen(true);
   }
   const plan = credits.data?.plan ?? profile?.plan;
 
@@ -280,18 +267,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <AppHeader
-        menuRef={mobileTrigger}
-        mobileNavigationOpen={mobileOpen}
-        onMenu={() => setMobileOpen(true)}
-        onInvite={() =>
-          openInvite(document.querySelector('[aria-label="User menu"]'))
-        }
-        credits={creditControl}
-        profile={profile}
-        plan={plan}
-      />
-      <div className="workspace-body">
+      <div className="workspace-layout">
         <AppSidebar
           id="app-sidebar"
           collapsed={collapsed}
@@ -303,16 +279,30 @@ export function AppShell({ children }: { children: ReactNode }) {
             collapsed={collapsed}
             onToggle={() => setCollapsed((previous) => !previous)}
             onInvite={openInvite}
+            onLogout={openLogout}
           />
         </AppSidebar>
-        <main
-          id="workspace-content"
-          tabIndex={-1}
-          className="workspace-main"
-          data-editor={workspace || undefined}
-        >
-          {children}
-        </main>
+        <div className="workspace-body">
+          <AppHeader
+            menuRef={mobileTrigger}
+            mobileNavigationOpen={mobileOpen}
+            onMenu={() => setMobileOpen(true)}
+            onInvite={() =>
+              openInvite(document.querySelector('[aria-label="User menu"]'))
+            }
+            credits={creditControl}
+            profile={profile}
+            plan={plan}
+          />
+          <main
+            id="workspace-content"
+            tabIndex={-1}
+            className="workspace-main"
+            data-editor={workspace || undefined}
+          >
+            {children}
+          </main>
+        </div>
       </div>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -320,26 +310,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           ref={mobileNavigation}
           id="app-mobile-navigation"
           side="left"
-          finalFocus={() => {
-            if (creatingFromDrawer.current) {
-              creatingFromDrawer.current = false;
-              return (
-                document.getElementById(creationInputId) ??
-                mobileTrigger.current
-              );
-            }
-            return mobileTrigger.current;
-          }}
+          finalFocus={mobileTrigger}
           className="w-[min(280px,85vw)] bg-sidebar p-0 pt-10 text-sidebar-foreground"
         >
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <SidebarContent
             collapsed={false}
-            onCreate={() => {
-              creatingFromDrawer.current = true;
-            }}
             onNavigate={() => setMobileOpen(false)}
             onInvite={openInvite}
+            onLogout={openLogout}
           />
         </SheetContent>
       </Sheet>
@@ -348,6 +327,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         open={inviteOpen}
         onOpenChange={setInviteOpen}
         returnFocus={() => inviteTrigger.current ?? false}
+      />
+      <AppLogoutDialog
+        open={logoutOpen}
+        onOpenChange={setLogoutOpen}
+        onSignOut={(onSuccess) => logoutProduct({ onSuccess })}
+        finalFocus={logoutTrigger}
       />
     </div>
   );

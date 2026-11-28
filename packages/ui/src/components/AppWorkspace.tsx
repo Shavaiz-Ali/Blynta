@@ -1,6 +1,12 @@
 "use client";
 
-import type { ComponentProps, ReactNode, ReactElement } from "react";
+import type {
+  AriaAttributes,
+  ComponentProps,
+  MouseEventHandler,
+  ReactNode,
+  ReactElement,
+} from "react";
 import { cn } from "../lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../primitives/tooltip";
 
@@ -45,11 +51,13 @@ export function AppSidebar({
 export function AppSidebarGroup({
   label,
   collapsed = false,
+  keepLabel = false,
   className,
   children,
 }: {
   label: string;
   collapsed?: boolean;
+  keepLabel?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -59,7 +67,7 @@ export function AppSidebarGroup({
       aria-label={label}
       className={cn("flex flex-col", className)}
     >
-      {!collapsed && (
+      {(!collapsed || keepLabel) && (
         <p data-slot="sidebar-group-label" aria-hidden="true">
           {label}
         </p>
@@ -81,6 +89,7 @@ export function AppSidebarItem({
   renderLink,
   rail = false,
   appearance = "default",
+  keepLabel = false,
   className,
   ...accessibility
 }: {
@@ -91,19 +100,21 @@ export function AppSidebarItem({
   disabled?: boolean;
   badge?: ReactNode;
   href?: string;
-  onClick?: () => void;
+  onClick?: MouseEventHandler<HTMLAnchorElement | HTMLButtonElement>;
   rail?: boolean;
   appearance?: "default" | "soft";
+  keepLabel?: boolean;
   className?: string;
   id?: string;
   "aria-label"?: string;
   "aria-controls"?: string;
   "aria-expanded"?: boolean;
+  "aria-haspopup"?: AriaAttributes["aria-haspopup"];
   "aria-pressed"?: boolean;
   renderLink?: (props: {
     className: string;
     children: ReactNode;
-    onClick?: () => void;
+    onClick?: MouseEventHandler<HTMLAnchorElement | HTMLButtonElement>;
     title?: string;
     "aria-current"?: "page";
   }) => ReactElement;
@@ -129,6 +140,7 @@ export function AppSidebarItem({
   const children = (
     <>
       <span
+        data-slot="sidebar-item-icon"
         aria-hidden="true"
         className={cn(
           "flex shrink-0 items-center",
@@ -139,12 +151,19 @@ export function AppSidebarItem({
       >
         {icon}
       </span>
-      {(!collapsed || rail) && (
+      {(!collapsed || rail || keepLabel) && (
         <>
-          <span className={cn("truncate", !rail && "flex-1 text-left")}>
+          <span
+            data-slot="sidebar-item-label"
+            className={cn("truncate", !rail && "flex-1 text-left")}
+          >
             {label}
           </span>
-          {badge}
+          {badge && keepLabel ? (
+            <span data-slot="sidebar-item-badge">{badge}</span>
+          ) : (
+            badge
+          )}
         </>
       )}
     </>
@@ -171,17 +190,19 @@ export function AppSidebarItem({
         type="button"
         disabled={disabled && !focusableDisabled}
         aria-disabled={focusableDisabled || undefined}
-        aria-pressed={active}
+        aria-pressed={appearance === "soft" ? undefined : active}
         {...props}
         aria-label={props["aria-label"] ?? label}
       />
     );
-  return showTooltip ? (
+  return showTooltip || keepLabel ? (
     <Tooltip>
-      <TooltipTrigger render={element} />
-      <TooltipContent side="right" className="text-xs" aria-hidden="true">
-        {label}
-      </TooltipContent>
+      <TooltipTrigger render={element} disabled={!showTooltip} />
+      {showTooltip && (
+        <TooltipContent side="right" className="text-xs" aria-hidden="true">
+          {keepLabel ? (props["aria-label"] ?? label) : label}
+        </TooltipContent>
+      )}
     </Tooltip>
   ) : (
     element

@@ -1,6 +1,12 @@
 "use client";
 
-import { useRef, useState, type ReactElement, type ReactNode } from "react";
+import {
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import {
   Menu,
   PanelLeft,
@@ -195,11 +201,17 @@ export function AppCreditsControl({
             </>
           ) : appearance === "compact" ? (
             <>
-              <Zap className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <Zap
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
               <span className="flex-1 truncate tabular-nums">
                 {balance ?? "—"} credits
               </span>
-              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <ChevronRight
+                className="size-3.5 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
             </>
           ) : appearance === "icon" ? (
             icon
@@ -302,26 +314,27 @@ export type AppAccountLink = { label: string } & (
   | { render?: never; onClick: () => void }
 );
 
-export function AppAccountMenu({
-  profile,
-  links,
+export function AppLogoutDialog({
+  open,
+  onOpenChange,
   onSignOut,
-  appearance = "default",
+  finalFocus,
 }: {
-  profile: AppAccountIdentity;
-  links: AppAccountLink[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onSignOut: (onSuccess: () => Promise<void>) => void | Promise<void>;
-  appearance?: "default" | "workspace";
+  finalFocus: ComponentProps<typeof AppDialog>["finalFocus"];
 }) {
-  const workspace = appearance === "workspace";
-  const paid = profile.plan === "pro" || profile.plan === "business";
-  const { theme, setTheme } = useTheme();
-  const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [loggedOut, setLoggedOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const logoutPending = useRef(false);
-  const menuTrigger = useRef<HTMLButtonElement>(null);
+
+  function changeOpen(next: boolean) {
+    if (logoutPending.current || loggedOut) return;
+    if (!next) setLogoutError("");
+    onOpenChange(next);
+  }
 
   async function confirmLogout() {
     if (logoutPending.current) return;
@@ -341,6 +354,73 @@ export function AppAccountMenu({
       setLoggingOut(false);
     }
   }
+
+  return (
+    <AppDialog
+      open={open}
+      onOpenChange={changeOpen}
+      title={loggedOut ? "You're logged out" : "Log out?"}
+      description={
+        loggedOut
+          ? "You have successfully logged out of this app."
+          : "Are you sure you want to log out of your account?"
+      }
+      size="sm"
+      titleClassName={loggedOut ? "text-center" : undefined}
+      descriptionClassName={loggedOut ? "text-center" : undefined}
+      finalFocus={finalFocus}
+      dismissible={!loggingOut && !loggedOut}
+      showCloseButton={!loggingOut && !loggedOut}
+      bodyClassName="py-3"
+      footer={
+        !loggedOut && (
+          <>
+            <AppButton
+              type="button"
+              variant="outline"
+              disabled={loggingOut}
+              onClick={() => changeOpen(false)}
+            >
+              Cancel
+            </AppButton>
+            <AppButton
+              type="button"
+              variant="destructive"
+              isLoading={loggingOut}
+              onClick={confirmLogout}
+            >
+              Log out
+            </AppButton>
+          </>
+        )
+      }
+    >
+      {loggedOut && <AppRedirectStatus message="Returning to your account…" />}
+      {logoutError && (
+        <p role="alert" className="text-sm text-destructive">
+          {logoutError}
+        </p>
+      )}
+    </AppDialog>
+  );
+}
+
+export function AppAccountMenu({
+  profile,
+  links,
+  onSignOut,
+  appearance = "default",
+}: {
+  profile: AppAccountIdentity;
+  links: AppAccountLink[];
+  onSignOut: ComponentProps<typeof AppLogoutDialog>["onSignOut"];
+  appearance?: "default" | "workspace";
+}) {
+  const workspace = appearance === "workspace";
+  const paid = profile.plan === "pro" || profile.plan === "business";
+  const { theme, setTheme } = useTheme();
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
 
   return (
     <>
@@ -453,65 +533,18 @@ export function AppAccountMenu({
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="rounded-lg text-xs text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"
-            onClick={() => {
-              setLogoutError("");
-              setLogoutOpen(true);
-            }}
+            onClick={() => setLogoutOpen(true)}
           >
             Log out
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <AppDialog
+      <AppLogoutDialog
         open={logoutOpen}
-        onOpenChange={(open) => {
-          if (!logoutPending.current && !loggedOut) setLogoutOpen(open);
-        }}
-        title={loggedOut ? "You're logged out" : "Log out?"}
-        description={
-          loggedOut
-            ? "You have successfully logged out of this app."
-            : "Are you sure you want to log out of your account?"
-        }
-        size="sm"
-        titleClassName={loggedOut ? "text-center" : undefined}
-        descriptionClassName={loggedOut ? "text-center" : undefined}
+        onOpenChange={setLogoutOpen}
+        onSignOut={onSignOut}
         finalFocus={menuTrigger}
-        dismissible={!loggingOut && !loggedOut}
-        showCloseButton={!loggingOut && !loggedOut}
-        bodyClassName="py-3"
-        footer={
-          !loggedOut && (
-            <>
-              <AppButton
-                type="button"
-                variant="outline"
-                disabled={loggingOut}
-                onClick={() => setLogoutOpen(false)}
-              >
-                Cancel
-              </AppButton>
-              <AppButton
-                type="button"
-                variant="destructive"
-                isLoading={loggingOut}
-                onClick={confirmLogout}
-              >
-                Log out
-              </AppButton>
-            </>
-          )
-        }
-      >
-        {loggedOut && (
-          <AppRedirectStatus message="Returning to your account…" />
-        )}
-        {logoutError && (
-          <p role="alert" className="text-sm text-destructive">
-            {logoutError}
-          </p>
-        )}
-      </AppDialog>
+      />
     </>
   );
 }

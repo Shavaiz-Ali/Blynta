@@ -7,6 +7,7 @@ import { ChevronRight, Menu } from "lucide-react";
 import { AppButton } from "@blynta/ui";
 import type { UserProfile } from "@/features/auth/types";
 import { AppHeaderRight } from "./AppHeaderRight";
+import { WorkspaceBrand } from "./WorkspaceBrand";
 import { getAppRoute } from "./routes";
 
 export function AppHeader({
@@ -43,14 +44,7 @@ export function AppHeader({
         >
           <Menu aria-hidden="true" />
         </AppButton>
-        <Link
-          href="/dashboard"
-          aria-label="Blynta home"
-          className="workspace-brand"
-        >
-          <span className="workspace-brand-mark" aria-hidden="true" />
-          <span>Blynta</span>
-        </Link>
+        <WorkspaceBrand className="workspace-header-brand" />
         {!pageHeading && <h1 className="sr-only">{title}</h1>}
         <AppHeaderRight
           profile={profile}

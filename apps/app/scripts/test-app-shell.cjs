@@ -105,6 +105,7 @@ test("shared shell owns collapse and drawer state across route changes", () => {
       },
     },
     "next/navigation": { usePathname: () => pathname },
+    "@blynta/auth/client": { logoutProduct() {} },
     "@/features/auth/queries": {
       useCurrentUser: () => {
         profileQueries++;
@@ -112,7 +113,11 @@ test("shared shell owns collapse and drawer state across route changes", () => {
       },
     },
     "@/features/billing/queries": { useCreditBalance: () => ({}) },
-    "@blynta/ui": { AppSidebar: Sidebar, AppCreditsControl() {} },
+    "@blynta/ui": {
+      AppSidebar: Sidebar,
+      AppCreditsControl() {},
+      AppLogoutDialog() {},
+    },
     "./AppHeader": { AppHeader: Header },
     "@/components/ui/sheet": { Sheet },
     "@/features/dashboard/components/InviteMembersDialog": {

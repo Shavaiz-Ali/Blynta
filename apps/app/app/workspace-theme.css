@@ -216,6 +216,10 @@ body:has(.production-shell) {
   mask: url("/blynta-workspace-mark.svg") center / contain no-repeat;
 }
 
+.workspace-header-brand {
+  display: none;
+}
+
 .workspace-header-actions {
   display: flex;
   align-items: center;
@@ -289,13 +293,21 @@ body:has(.production-shell) {
   border-block-end: 1px solid var(--border);
 }
 
-.workspace-body {
+.workspace-layout {
   display: flex;
   flex: 1;
   min-height: 0;
   min-width: 0;
   gap: var(--workspace-gap);
   padding-inline-start: var(--workspace-edge);
+}
+
+.workspace-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
 }
 
 .workspace-main {
@@ -319,8 +331,9 @@ body:has(.production-shell) {
 }
 
 .workspace-rail {
+  --rail-resize: 300ms ease-in-out;
   width: clamp(4rem, 5.5vw, 5.7rem);
-  margin-block: clamp(0.6rem, 2.2dvh, 1.5rem) clamp(0.75rem, 3dvh, 3rem);
+  margin-block: clamp(0.625rem, 0.9vw, 1rem) clamp(0.75rem, 3dvh, 3rem);
   overflow: clip;
 }
 
@@ -328,17 +341,11 @@ body:has(.production-shell) {
   width: 13.5rem;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .workspace-rail {
-    transition: width 300ms ease-in-out;
-  }
-}
-
 .workspace-rail-content {
-  --rail-item: clamp(2.5rem, 5.15dvh, 2.75rem);
-  --rail-gap: clamp(0.375rem, 0.85dvh, 0.5rem);
+  --rail-item: clamp(2.5rem, 4.65dvh, 2.625rem);
+  --rail-gap: clamp(0.3125rem, 0.73dvh, 0.4375rem);
   --rail-inset: clamp(0.45rem, 1vw, 0.85rem);
-  --rail-section-gap: 0.4375rem;
+  --rail-section-gap: 0.375rem;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -388,11 +395,30 @@ body:has(.production-shell) {
 .workspace-rail-top,
 .workspace-rail-footer {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: none;
 }
 
 .workspace-rail-top {
-  padding-block: 0.75rem 0.65rem;
+  gap: var(--rail-gap);
+  padding-block: 0.5rem 0.65rem;
+}
+
+.workspace-rail-brand {
+  position: relative;
+  min-height: 2.9rem;
+  padding-inline-start: calc(0.65rem + 1.08em + 0.55rem);
+  font-size: 1.65rem;
+}
+
+.workspace-rail-brand .workspace-brand-mark {
+  position: absolute;
+  inset-inline-start: 0.65rem;
+}
+
+.workspace-brand-label {
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .workspace-rail-footer {
@@ -419,6 +445,8 @@ body:has(.production-shell) {
 }
 
 .workspace-rail-group > [data-slot="sidebar-group-label"] {
+  block-size: 0.825rem;
+  overflow: hidden;
   padding-inline: 0.65rem;
   color: var(--muted-foreground);
   font-size: 0.6875rem;
@@ -428,22 +456,24 @@ body:has(.production-shell) {
   text-transform: uppercase;
 }
 
-.workspace-nav-item,
-.workspace-rail-button {
+.workspace-nav-item {
   width: 100%;
   min-block-size: var(--rail-item);
   height: auto;
   gap: 0.65rem;
-  padding: 0.35rem 0.65rem;
+  padding: 0.35rem 0.65rem 0.35rem 2.6125rem;
   border-radius: var(--workspace-control-radius);
   transition:
     background-color 150ms ease,
     color 150ms ease;
 }
 
-.workspace-nav-item > span:first-child > svg,
-.workspace-rail-button svg,
-.workspace-create svg {
+.workspace-nav-item > [data-slot="sidebar-item-icon"] {
+  position: absolute;
+  inset-inline-start: 0.65rem;
+}
+
+.workspace-nav-item > [data-slot="sidebar-item-icon"] > svg {
   width: 1.3125rem;
   height: 1.3125rem;
   stroke-width: 1.8;
@@ -454,25 +484,9 @@ body:has(.production-shell) {
   color: var(--sidebar-accent-foreground);
 }
 
-.workspace-rail-button {
-  justify-content: start;
-}
-
-.workspace-rail-button > span {
-  gap: 0.65rem;
-}
-
-.workspace-create {
-  width: 100%;
-  height: clamp(2.75rem, 6.3dvh, 3.5rem);
-  border-radius: var(--workspace-control-radius);
-  box-shadow: none;
-  background: var(--workspace-action);
-  color: var(--workspace-action-ink);
-}
-
-.workspace-create:hover {
-  background: var(--workspace-action-hover);
+.workspace-rail-toggle {
+  min-block-size: 2.25rem;
+  color: var(--muted-foreground);
 }
 
 .workspace-rail[data-collapsed="true"]
@@ -493,9 +507,61 @@ body:has(.production-shell) {
 }
 
 .workspace-rail[data-collapsed="true"]
-  :is(.workspace-create, .workspace-nav-item, .workspace-rail-button) {
-  justify-content: center;
-  padding-inline: 0;
+  :is(.workspace-brand-mark, [data-slot="sidebar-item-icon"]) {
+  inset-inline-start: 50%;
+  translate: -50%;
+}
+
+.workspace-rail[data-collapsed="true"]
+  :is(
+    .workspace-brand-label,
+    [data-slot="sidebar-item-label"],
+    [data-slot="sidebar-item-badge"],
+    [data-slot="sidebar-group-label"]
+  ) {
+  opacity: 0;
+}
+
+.workspace-rail[data-collapsed="true"] [data-slot="sidebar-group-label"] {
+  block-size: 0;
+  margin-block-end: calc(-1 * var(--rail-gap));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-rail {
+    transition: width var(--rail-resize);
+  }
+
+  .workspace-rail :is(.workspace-brand-mark, [data-slot="sidebar-item-icon"]) {
+    transition:
+      inset-inline-start var(--rail-resize),
+      translate var(--rail-resize);
+  }
+
+  .workspace-rail
+    :is(
+      .workspace-brand-label,
+      [data-slot="sidebar-item-label"],
+      [data-slot="sidebar-item-badge"]
+    ) {
+    transition: opacity 145ms ease 90ms;
+  }
+
+  .workspace-rail[data-collapsed="true"]
+    :is(
+      .workspace-brand-label,
+      [data-slot="sidebar-item-label"],
+      [data-slot="sidebar-item-badge"]
+    ) {
+    transition-delay: 65ms;
+  }
+
+  .workspace-rail [data-slot="sidebar-group-label"] {
+    transition:
+      block-size var(--rail-resize),
+      margin-block-end var(--rail-resize),
+      opacity 145ms ease 65ms;
+  }
 }
 
 .workspace-mobile-menu {
@@ -510,12 +576,16 @@ body:has(.production-shell) {
     flex: none;
   }
 
+  .workspace-header-brand {
+    display: inline-flex;
+  }
+
   .workspace-header {
     padding-inline-start: max(0.3rem, env(safe-area-inset-left));
     padding-inline-end: max(0.45rem, env(safe-area-inset-right));
   }
 
-  .workspace-body {
+  .workspace-layout {
     padding-inline-start: 0;
   }
 
@@ -558,8 +628,7 @@ body:has(.production-shell) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .workspace-nav-item,
-  .workspace-rail-button {
+  .workspace-nav-item {
     transition: none;
   }
 }

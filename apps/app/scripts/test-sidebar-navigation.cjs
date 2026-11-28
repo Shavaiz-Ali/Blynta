@@ -86,6 +86,7 @@ let currentPath = productionPath;
 const icon = () => React.createElement("svg");
 const { AppShell, navGroups } = load("components/layout/AppShell.tsx", {
   "next/navigation": { usePathname: () => currentPath },
+  "@blynta/auth/client": { logoutProduct() {} },
   "./AppHeader": { AppHeader: () => null },
   "@/features/dashboard/navigation": { isNavItemActive },
   "next/link": { default: (props) => React.createElement("a", props) },
@@ -94,6 +95,7 @@ const { AppShell, navGroups } = load("components/layout/AppShell.tsx", {
     ...workspace,
     AppButton: container,
     AppCreditsControl: container,
+    AppLogoutDialog: () => null,
     AppProductHeader: container,
   },
   "@/components/ui/separator": { Separator: () => null },
@@ -144,6 +146,7 @@ test("every actual sidebar item uses segment-safe section matching", () => {
       ["Workspace", ["Home", "My Clips", "Jobs"]],
       ["Edit", ["AI Studio", "Blynta Studio"]],
       ["Publish", ["Publications", "Calendar", "Social Accounts"]],
+      ["Account", ["Settings", "Billing", "Activity"]],
     ],
   );
   for (const item of items) {
@@ -178,26 +181,29 @@ for (const pathname of [
   "/transcription",
   "/job-history",
   "/billing",
+  "/profile",
+  "/activity",
 ]) {
   test(`rendered desktop and mobile sidebar highlights at ${pathname}`, () => {
     currentPath = pathname;
     const html = renderToStaticMarkup(React.createElement(AppShell));
     const navs = [...html.matchAll(/<nav\b[^>]*>(.*?)<\/nav>/gs)];
     assert.equal(navs.length, 2);
-    assert.doesNotMatch(navs[0][1], /data-slot="sidebar-group-label"/);
     assert.match(
       navs[0][1],
       /<a\b[^>]*href="\/dashboard"[^>]*aria-label="Home"/,
-    );
-    assert.equal(
-      (navs[1][1].match(/data-slot="sidebar-group-label"/g) ?? []).length,
-      navGroups.length,
     );
     const expectedHref = items.find(
       ({ href, disabled }) =>
         !disabled && href === `/${pathname.split("/")[1]}`,
     )?.href;
     for (const [, nav] of navs) {
+      assert.equal(
+        (nav.match(/data-slot="sidebar-group-label"/g) ?? []).length,
+        navGroups.length,
+      );
+      assert.match(nav, /aria-label="Account"/);
+      assert.match(nav, /aria-label="Log out"/);
       for (const href of [
         "/short-clips",
         "/long-clips",
@@ -222,3 +228,15 @@ for (const pathname of [
     }
   });
 }
+
+test("desktop rail puts the home brand and collapse control above navigation", () => {
+  currentPath = "/dashboard";
+  const html = renderToStaticMarkup(React.createElement(AppShell));
+  const rail = html.match(/<aside\b[^>]*id="app-sidebar".*?<\/aside>/s)?.[0];
+  assert.ok(rail);
+  assert.match(
+    rail,
+    /aria-label="Blynta home".*?aria-label="Expand sidebar".*?<nav\b/s,
+  );
+  assert.doesNotMatch(rail, /Create clips/);
+});
