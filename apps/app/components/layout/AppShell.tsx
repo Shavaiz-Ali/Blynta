@@ -12,18 +12,14 @@ import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
   CalendarDays,
-  Captions,
   Clapperboard,
-  FileText,
   Film,
   House,
   Layers,
   PanelLeft,
   Plus,
-  Scissors,
   Share2,
   Sparkles,
-  SquarePlay,
   Upload,
   UserPlus,
 } from "lucide-react";
@@ -31,6 +27,7 @@ import {
   AppButton,
   AppCreditsControl,
   AppSidebar,
+  AppSidebarGroup,
   AppSidebarItem,
 } from "@blynta/ui";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -47,14 +44,12 @@ import {
   type NavRoute,
 } from "@/features/dashboard/navigation";
 import { studioHomeUrl } from "@/features/jobs/studio-navigation";
-import { cn } from "@/lib/utils";
 import { AppHeader } from "./AppHeader";
 import {
   creationInputId,
   focusCreation,
   getAppRoute,
   homeCreationHref,
-  newProjectHref,
 } from "./routes";
 
 interface NavGroup {
@@ -77,12 +72,8 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    title: "Creative tools",
+    title: "Edit",
     items: [
-      { label: "Short Clips", href: newProjectHref, icon: Scissors },
-      { label: "Long Clips", href: "/long-clips", icon: SquarePlay },
-      { label: "Add Captions", href: "/captions", icon: Captions },
-      { label: "Transcription", href: "/transcription", icon: FileText },
       { label: "AI Studio", href: "/studio", icon: Sparkles },
       {
         label: "Blynta Studio",
@@ -94,7 +85,7 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    title: "Publishing",
+    title: "Publish",
     items: [
       { label: "Publications", href: "/publications", icon: Upload },
       { label: "Calendar", href: "/calendar", icon: CalendarDays },
@@ -139,65 +130,63 @@ function SidebarContent({
                   onNavigate?.();
                 }}
               >
-                {collapsed ? undefined : "Create clips"}
+                {collapsed ? undefined : "Create"}
               </AppButton>
             }
           />
-          <TooltipContent side="right">Create clips</TooltipContent>
+          <TooltipContent side="right" aria-hidden="true">
+            Create clips
+          </TooltipContent>
         </Tooltip>
       </div>
 
-      <div className="workspace-navigation-scroll">
-        <nav aria-label="Workspace navigation" className="workspace-rail-nav">
-          {navGroups.map(({ title, items }) => (
-            <div
-              key={title}
-              role="group"
-              aria-label={title}
-              className="flex flex-col"
-            >
-              {items.map((item) => (
-                <AppSidebarItem
-                  key={item.label}
-                  label={item.label}
-                  icon={<item.icon />}
-                  active={isNavItemActive(pathname, item)}
-                  collapsed={collapsed}
-                  disabled={item.disabled}
-                  href={item.href}
-                  aria-label={
-                    item.external && !item.disabled
-                      ? "Blynta Studio (opens in a new tab)"
-                      : collapsed
-                        ? item.label
-                        : undefined
-                  }
-                  appearance="soft"
-                  className="workspace-nav-item"
-                  onClick={onNavigate}
-                  badge={
-                    item.external && !item.disabled ? (
-                      <ArrowUpRight className="size-4" aria-hidden="true" />
-                    ) : undefined
-                  }
-                  renderLink={(props) =>
-                    item.external ? (
-                      <a
-                        href={item.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        {...props}
-                      />
-                    ) : (
-                      <Link href={item.href} {...props} />
-                    )
-                  }
-                />
-              ))}
-            </div>
-          ))}
-        </nav>
-      </div>
+      <nav aria-label="Workspace navigation" className="workspace-rail-nav">
+        {navGroups.map(({ title, items }) => (
+          <AppSidebarGroup
+            key={title}
+            label={title}
+            collapsed={collapsed}
+            className="workspace-rail-group"
+          >
+            {items.map((item) => (
+              <AppSidebarItem
+                key={item.label}
+                label={item.label}
+                icon={<item.icon />}
+                active={isNavItemActive(pathname, item)}
+                collapsed={collapsed}
+                disabled={item.disabled}
+                href={item.href}
+                aria-label={
+                  item.external && !item.disabled
+                    ? "Blynta Studio (opens in a new tab)"
+                    : undefined
+                }
+                appearance="soft"
+                className="workspace-nav-item"
+                onClick={onNavigate}
+                badge={
+                  item.external && !item.disabled ? (
+                    <ArrowUpRight className="size-4" aria-hidden="true" />
+                  ) : undefined
+                }
+                renderLink={(props) =>
+                  item.external ? (
+                    <a
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      {...props}
+                    />
+                  ) : (
+                    <Link href={item.href} {...props} />
+                  )
+                }
+              />
+            ))}
+          </AppSidebarGroup>
+        ))}
+      </nav>
 
       <div className="workspace-rail-footer">
         <Tooltip>
@@ -215,7 +204,9 @@ function SidebarContent({
               </AppButton>
             }
           />
-          <TooltipContent side="right">Invite people</TooltipContent>
+          <TooltipContent side="right" aria-hidden="true">
+            Invite people
+          </TooltipContent>
         </Tooltip>
         {onToggle && (
           <Tooltip>
@@ -234,7 +225,7 @@ function SidebarContent({
                 </AppButton>
               }
             />
-            <TooltipContent side="right">
+            <TooltipContent side="right" aria-hidden="true">
               {collapsed ? "Expand sidebar" : "Collapse sidebar"}
             </TooltipContent>
           </Tooltip>
@@ -305,6 +296,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           id="app-sidebar"
           collapsed={collapsed}
           data-collapsed={collapsed}
+          variant="floating"
           className="workspace-rail"
         >
           <SidebarContent
@@ -316,7 +308,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main
           id="workspace-content"
           tabIndex={-1}
-          className={cn("workspace-main", workspace && "lg:overflow-hidden!")}
+          className="workspace-main"
+          data-editor={workspace || undefined}
         >
           {children}
         </main>

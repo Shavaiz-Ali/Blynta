@@ -135,7 +135,17 @@ const { AppShell, navGroups } = load("components/layout/AppShell.tsx", {
 const items = navGroups.flatMap((group) => group.items);
 
 test("every actual sidebar item uses segment-safe section matching", () => {
-  assert.equal(items.length, 12);
+  assert.deepEqual(
+    navGroups.map(({ title, items }) => [
+      title,
+      items.map(({ label }) => label),
+    ]),
+    [
+      ["Workspace", ["Home", "My Clips", "Jobs"]],
+      ["Edit", ["AI Studio", "Blynta Studio"]],
+      ["Publish", ["Publications", "Calendar", "Social Accounts"]],
+    ],
+  );
   for (const item of items) {
     const internal = !item.disabled && !item.external;
     assert.equal(isNavItemActive(item.href, item), internal, item.label);
@@ -174,11 +184,27 @@ for (const pathname of [
     const html = renderToStaticMarkup(React.createElement(AppShell));
     const navs = [...html.matchAll(/<nav\b[^>]*>(.*?)<\/nav>/gs)];
     assert.equal(navs.length, 2);
+    assert.doesNotMatch(navs[0][1], /data-slot="sidebar-group-label"/);
+    assert.match(
+      navs[0][1],
+      /<a\b[^>]*href="\/dashboard"[^>]*aria-label="Home"/,
+    );
+    assert.equal(
+      (navs[1][1].match(/data-slot="sidebar-group-label"/g) ?? []).length,
+      navGroups.length,
+    );
     const expectedHref = items.find(
       ({ href, disabled }) =>
         !disabled && href === `/${pathname.split("/")[1]}`,
     )?.href;
     for (const [, nav] of navs) {
+      for (const href of [
+        "/short-clips",
+        "/long-clips",
+        "/captions",
+        "/transcription",
+      ])
+        assert.ok(!nav.includes(`href="${href}"`), href);
       const active = [...nav.matchAll(/<a\b([^>]*)>/g)].filter(([, attrs]) =>
         attrs.includes('aria-current="page"'),
       );

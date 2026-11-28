@@ -18,18 +18,54 @@ export function AppHeader({ className, ...props }: ComponentProps<"header">) {
 
 export function AppSidebar({
   collapsed = false,
+  variant = "default",
   className,
   ...props
-}: ComponentProps<"aside"> & { collapsed?: boolean }) {
+}: ComponentProps<"aside"> & {
+  collapsed?: boolean;
+  variant?: "default" | "floating";
+}) {
   return (
     <aside
       className={cn(
-        "hidden md:flex shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground h-screen transition-all duration-300 ease-in-out",
-        collapsed ? "w-[60px]" : "w-[220px] lg:w-[240px]",
+        "hidden md:flex shrink-0 flex-col text-sidebar-foreground",
+        variant === "floating"
+          ? "min-h-0 transition-[width] duration-200 ease-in-out motion-reduce:transition-none"
+          : [
+              "h-screen border-r border-sidebar-border bg-sidebar transition-all duration-300 ease-in-out",
+              collapsed ? "w-[60px]" : "w-[220px] lg:w-[240px]",
+            ],
         className,
       )}
       {...props}
     />
+  );
+}
+
+export function AppSidebarGroup({
+  label,
+  collapsed = false,
+  className,
+  children,
+}: {
+  label: string;
+  collapsed?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={cn("flex flex-col", className)}
+    >
+      {!collapsed && (
+        <p data-slot="sidebar-group-label" aria-hidden="true">
+          {label}
+        </p>
+      )}
+      {children}
+    </div>
   );
 }
 
@@ -72,6 +108,8 @@ export function AppSidebarItem({
     "aria-current"?: "page";
   }) => ReactElement;
 }) {
+  const showTooltip = collapsed && !rail;
+  const focusableDisabled = disabled && showTooltip && appearance === "soft";
   const classes = cn(
     "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-all w-full",
     appearance === "soft" && "min-h-9 rounded-md text-sm transition-colors",
@@ -113,10 +151,12 @@ export function AppSidebarItem({
   );
   const props = {
     ...accessibility,
+    "aria-label":
+      accessibility["aria-label"] ?? (showTooltip ? label : undefined),
     className: classes,
     children,
-    onClick,
-    title: collapsed ? label : undefined,
+    onClick: disabled ? undefined : onClick,
+    title: collapsed && rail ? label : undefined,
     "aria-current": active && href ? ("page" as const) : undefined,
   };
   const element =
@@ -129,16 +169,17 @@ export function AppSidebarItem({
     ) : (
       <button
         type="button"
-        disabled={disabled}
-        aria-label={label}
+        disabled={disabled && !focusableDisabled}
+        aria-disabled={focusableDisabled || undefined}
         aria-pressed={active}
         {...props}
+        aria-label={props["aria-label"] ?? label}
       />
     );
-  return collapsed && !rail ? (
+  return showTooltip ? (
     <Tooltip>
       <TooltipTrigger render={element} />
-      <TooltipContent side="right" className="text-xs">
+      <TooltipContent side="right" className="text-xs" aria-hidden="true">
         {label}
       </TooltipContent>
     </Tooltip>

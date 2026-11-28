@@ -15,6 +15,7 @@ export type {
 export {
   AppHeader,
   AppSidebar,
+  AppSidebarGroup,
   AppSidebarItem,
 } from "./components/AppWorkspace";
 export type { AppInputProps, AppInputSize } from "./components/AppInput";
