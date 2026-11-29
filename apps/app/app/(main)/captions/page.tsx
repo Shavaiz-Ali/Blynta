@@ -1,5 +1,2 @@
-import { UnavailableTool } from "@/features/production/UnavailableTool";
-
-export default function CaptionsPage() {
-  return <UnavailableTool tool="captions" />;
-}
+import { CaptionPage } from "@/features/production/CaptionPage";
+export default CaptionPage;

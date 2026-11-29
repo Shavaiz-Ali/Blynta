@@ -21,7 +21,7 @@ const clipsParent = { title: "My Clips", href: "/my-clips" };
 
 /** Match URL segments, including dynamic descendants, without substring matches. */
 const sections = {
-  dashboard: { title: "Home", pageHeading: true },
+  dashboard: { title: "Home" },
   "short-clips": { title: "Short Clips", pageHeading: true },
   "long-clips": { title: "Long Clips", pageHeading: true },
   captions: { title: "Add Captions", pageHeading: true },

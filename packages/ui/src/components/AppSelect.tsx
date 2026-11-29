@@ -34,6 +34,7 @@ export interface AppSelectProps {
   onValueChange?: (value: string) => void;
   placeholder?: string;
   prefixIcon?: React.ReactNode;
+  valueLabel?: string;
   disabled?: boolean;
   size?: AppSelectSize;
   className?: string;
@@ -64,6 +65,7 @@ export function AppSelect({
   onValueChange,
   placeholder = "Select an option",
   prefixIcon,
+  valueLabel,
   disabled,
   size = "default",
   className,
@@ -101,6 +103,24 @@ export function AppSelect({
     return undefined;
   }
   const selectedLabel = selectedOption?.label ?? findChildLabel(children);
+  const displayValue = (
+    <SelectValue
+      placeholder={placeholder}
+      className={
+        valueLabel
+          ? "block min-w-0 truncate font-medium leading-tight"
+          : prefixIcon
+            ? "min-w-0 flex-1 text-start"
+            : undefined
+      }
+    >
+      {selectedLabel !== undefined && (
+        <span className={valueLabel ? "block truncate" : "truncate"}>
+          {selectedLabel}
+        </span>
+      )}
+    </SelectValue>
+  );
 
   return (
     <div className={cn("flex w-full flex-col gap-1.5", wrapperClassName)}>
@@ -133,7 +153,7 @@ export function AppSelect({
       >
         <SelectTrigger
           id={selectId}
-          aria-label={ariaLabel}
+          aria-label={ariaLabel ?? (label ? undefined : valueLabel)}
           aria-invalid={!!error}
           aria-describedby={error ? errorId : helperText ? helperId : undefined}
           className={cn(
@@ -149,14 +169,19 @@ export function AppSelect({
               {prefixIcon}
             </span>
           )}
-          <SelectValue
-            placeholder={placeholder}
-            className={prefixIcon ? "min-w-0 flex-1 text-start" : undefined}
-          >
-            {selectedLabel !== undefined ? (
-              <span className="truncate">{selectedLabel}</span>
-            ) : undefined}
-          </SelectValue>
+          {valueLabel ? (
+            <span className="grid min-w-0 flex-1 content-center gap-0.5 text-start">
+              <span
+                aria-hidden="true"
+                className="truncate text-xs leading-tight text-muted-foreground"
+              >
+                {valueLabel}
+              </span>
+              {displayValue}
+            </span>
+          ) : (
+            displayValue
+          )}
         </SelectTrigger>
         <SelectContent
           className={cn(

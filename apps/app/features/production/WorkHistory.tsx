@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { focusCreation, homeCreationHref } from "@/components/layout/routes";
 import Link from "next/link";
 import {
   AppButton,
@@ -382,7 +381,7 @@ const filters = [
   },
 ] as const;
 
-export function RecentWork() {
+export function RecentWork({ onAddSource }: { onAddSource: () => void }) {
   const [filter, setFilter] = useState<(typeof filters)[number]>(filters[0]);
   const [mode, setMode] = useViewMode("blynta-recent-projects-view");
   const short = useJobs({ page: 1, limit: 5 });
@@ -514,16 +513,7 @@ export function RecentWork() {
             title={failed ? "No projects to show" : "No projects yet"}
             description="Add a source video to create clips."
           >
-            <AppButton
-              nativeButton={false}
-              render={<Link href={homeCreationHref} />}
-              onClick={(event) => {
-                event.preventDefault();
-                focusCreation();
-              }}
-            >
-              Add a source video
-            </AppButton>
+            <AppButton onClick={onAddSource}>Add a source video</AppButton>
           </AppQueryState>
         )}
       </div>

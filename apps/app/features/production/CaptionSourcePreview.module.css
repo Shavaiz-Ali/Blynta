@@ -1,0 +1,56 @@
+.preview {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+  min-height: var(--source-control-height, 3.75rem);
+  padding: 0.55rem clamp(0.65rem, 1.1cqi, 1.1rem);
+  border-color: var(--glass-edge-hover, var(--border));
+  border-radius: var(--workspace-control-radius, 0.75rem);
+}
+
+.source[data-dragging] {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.filename,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.filename {
+  flex: 1 1 12.5rem;
+  min-width: 0;
+}
+
+.actions {
+  gap: 0.35rem;
+  margin-inline-start: auto;
+}
+
+.actions button {
+  min-height: 2.5rem;
+}
+
+.actions button[aria-label="Remove video"] {
+  min-width: 2.5rem;
+}
+
+.video {
+  width: 100%;
+  max-height: min(19rem, 45dvh);
+  border-radius: var(--workspace-control-radius, 0.75rem);
+  background: black;
+  object-fit: contain;
+}

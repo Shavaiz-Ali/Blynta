@@ -123,6 +123,7 @@ interface HeroInputProps {
   initialMode?: "short" | "long";
   workspace?: boolean;
   dashboard?: boolean;
+  active?: boolean;
 }
 
 export function HeroInput({
@@ -132,6 +133,7 @@ export function HeroInput({
   initialMode = "short",
   workspace = false,
   dashboard = false,
+  active = true,
 }: HeroInputProps) {
   const [mode, setMode] = React.useState(initialMode);
   const [aspectRatioPreviews, setAspectRatioPreviews] = React.useState(
@@ -717,10 +719,13 @@ export function HeroInput({
       <form
         onSubmit={handleSubmit}
         noValidate
+        aria-label={dashboard ? "Create clips" : undefined}
         className={workspace ? "mt-7 space-y-4 sm:mt-8" : "space-y-4"}
       >
         <AppMediaComposer
-          className={dashboard ? "workspace-glass-panel" : undefined}
+          className={
+            dashboard ? "border-0 bg-transparent rounded-none" : undefined
+          }
           fieldsClassName={dashboard ? styles.fields : undefined}
           settingsClassName={dashboard ? styles.settings : undefined}
           settings={
@@ -784,6 +789,7 @@ export function HeroInput({
                   disabled={busy}
                   triggerClassName={`workspace-glass-control ${styles.settingControl}`}
                   prefixIcon={<Cpu aria-hidden="true" />}
+                  valueLabel="AI model"
                   compact
                   field
                 />
@@ -792,7 +798,12 @@ export function HeroInput({
                   className={`workspace-glass-control ${styles.settingControl} ${styles.modelStatus}`}
                 >
                   <Cpu aria-hidden="true" />
-                  <span>AI model: Auto</span>
+                  <span className="grid gap-0.5">
+                    <span className="text-xs leading-tight text-muted-foreground">
+                      AI model
+                    </span>
+                    <span className="font-medium leading-tight">Auto</span>
+                  </span>
                 </p>
               )}
             </div>
@@ -804,7 +815,8 @@ export function HeroInput({
               onValueChange={changeDashboardDuration}
               disabled={!canChangeMode}
               options={DASHBOARD_DURATIONS}
-              prefixIcon={<Clock3 />}
+              prefixIcon={<Clock3 aria-hidden="true" />}
+              valueLabel="Duration"
               wrapperClassName="min-w-0"
               triggerClassName={`workspace-glass-control ${styles.settingControl}`}
               contentClassName="min-w-[min(15rem,calc(100vw-2rem))]"
@@ -932,7 +944,7 @@ export function HeroInput({
       {!shortMode ? (
         <GenerationConfirmation
           mode="analysis"
-          estimate={long.review.quote}
+          estimate={active ? long.review.quote : undefined}
           available={long.review.quote?.availableCredits ?? 0}
           enabled
           busy={long.review.submitting}
@@ -953,7 +965,7 @@ export function HeroInput({
       ) : (
         <GenerationConfirmation
           returnFocus={() => submitButton.current}
-          estimate={confirmation?.estimate}
+          estimate={active ? confirmation?.estimate : undefined}
           available={
             verifiedAvailable === undefined ||
             balance.data?.available !== verifiedAvailable.prior

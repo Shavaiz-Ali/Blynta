@@ -2,82 +2,98 @@
   container: home / inline-size;
   width: min(90rem, calc(100% - var(--workspace-edge)));
   margin-inline: auto;
-  padding-block: clamp(0.65rem, 2.9vw, 1.875rem) 3rem;
+  padding-block: clamp(0.65rem, 1.4vw, 1.25rem) 3rem;
 }
 
-.headingRow {
-  display: grid;
-  align-items: center;
-  gap: 1.25rem;
-  margin-block-end: clamp(1rem, 1.5vw, 1.3rem);
+.creation {
+  --panel-inset: clamp(0.875rem, 2.05cqi, 1.75rem);
+  --composer-control-height: clamp(3rem, 4.4cqi, 3.75rem);
+  --source-control-height: clamp(3.5rem, 5.25cqi, 4.5rem);
+  padding: var(--panel-inset);
 }
 
-.eyebrow {
-  margin-block-end: 0.55rem;
-  font-size: 0.77rem;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.26em;
-}
-
-.heading {
-  font-family: var(--workspace-editorial);
-  font-size: clamp(2.35rem, 1.65rem + 2.7cqi, 4.05rem);
-  line-height: 0.95;
-  font-weight: 600;
-  letter-spacing: -0.055em;
-}
-
-.heading em {
-  color: var(--brand-ink);
+.tabs {
+  gap: clamp(0.85rem, 1.65cqi, 1.4rem);
 }
 
 .tools {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(0.35rem, 1.25cqi, 1.25rem);
-  padding: clamp(0.4rem, 2.05cqi, 1.75rem);
+  align-items: stretch;
+  width: 100%;
+  height: auto;
+  gap: clamp(0.35rem, 0.9cqi, 0.85rem);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
-.tools > :is(a, button) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(0.35rem, 1.15cqi, 1.15rem);
+.tools .tab {
+  height: auto;
   min-width: 0;
-  min-height: clamp(3rem, 4.4cqi, 4rem);
-  padding: 0.35rem 0.4rem;
+  min-height: clamp(3.25rem, 4.7cqi, 3.9rem);
+  gap: clamp(0.35rem, 1.15cqi, 1rem);
+  padding: 0.4rem;
   border-radius: var(--workspace-control-radius);
-  font-size: clamp(0.75rem, 0.59rem + 0.62cqi, 1.1rem);
-  font-weight: 560;
-  line-height: 1.15;
+  color: var(--foreground);
+  font-size: clamp(0.74rem, 0.64rem + 0.46cqi, 1.03rem);
+  line-height: 1.2;
   text-align: center;
+  white-space: normal;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    color 160ms ease-out;
 }
 
-.tools svg {
-  width: clamp(1.125rem, 2.1cqi, 1.75rem);
-  height: clamp(1.125rem, 2.1cqi, 1.75rem);
-  flex: none;
+.tab span {
+  min-width: 0;
 }
 
-.tools > .activeTool {
+.tools .tab svg {
+  width: clamp(1.1rem, 1.8cqi, 1.55rem);
+  height: clamp(1.1rem, 1.8cqi, 1.55rem);
+}
+
+.tools .tab[aria-selected="true"] {
+  border-color: transparent;
   background: var(--workspace-action);
   color: var(--workspace-action-ink);
-  border-color: transparent;
-  font-weight: 650;
-  cursor: pointer;
+  box-shadow: none;
 }
 
-.tools > .activeTool:hover {
+.tools .tab[aria-selected="true"]:hover {
   background: var(--workspace-action-hover);
 }
 
+.workflowFields {
+  display: grid;
+  gap: clamp(0.55rem, 1.3cqi, 1.2rem);
+  min-width: 0;
+}
+
+.workflowActions {
+  display: grid;
+  align-items: center;
+  gap: 0.7rem 1.25rem;
+}
+
+.workflowActions p {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.settingControl.transcriptSource {
+  min-height: var(--source-control-height);
+}
+
 .fields {
-  --composer-control-height: clamp(3rem, 4.25cqi, 4rem);
   --source-icon-inset: clamp(0.75rem, 1.3cqi, 1.25rem);
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(0.55rem, 1.3cqi, 1.2rem);
-  padding: clamp(0.875rem, 2.05cqi, 1.875rem);
 }
 
 .source {
@@ -93,6 +109,7 @@
 }
 
 .fields .sourceControl {
+  min-height: var(--source-control-height);
   min-width: 0;
   padding-inline: calc(var(--source-icon-inset) + 1.9rem)
     var(--source-icon-inset);
@@ -206,7 +223,7 @@
 }
 
 .settings {
-  margin-inline: clamp(0.875rem, 2.05cqi, 1.875rem);
+  margin-block-start: clamp(0.7rem, 1.4cqi, 1.125rem);
 }
 
 .inlineSettings [data-slot="disclosure-summary"] {
@@ -410,25 +427,19 @@
 
 @media (prefers-reduced-motion: reduce) {
   .inlineSettings [data-slot="collapsible-panel"],
-  .moreSettings svg {
+  .moreSettings svg,
+  .tools .tab {
     transition: none;
-  }
-}
-
-@container home (width >= 50rem) {
-  .headingRow {
-    grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr);
-    gap: clamp(1.25rem, 3cqi, 3rem);
-  }
-
-  .headingRow > div {
-    padding-inline-start: 0.75rem;
   }
 }
 
 @container home (width >= 33rem) {
   .fields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(9rem, 0.72fr);
+  }
+
+  .workflowActions {
+    grid-template-columns: minmax(0, 1fr) minmax(9rem, 22%);
   }
 
   .fields .submit {
@@ -449,21 +460,8 @@
   }
 }
 
-@container home (width >= 54rem) {
-  .fields {
-    grid-template-columns:
-      minmax(0, 1fr) clamp(11.5rem, 14.5cqi, 15rem)
-      clamp(11.5rem, 14.5cqi, 15rem)
-      clamp(9rem, 12.5cqi, 12rem);
-  }
-
-  .fields .source {
-    grid-column: auto;
-  }
-}
-
 @container home (width < 29rem) {
-  .tools > :is(a, button) {
+  .tools .tab {
     flex-direction: column;
     gap: 0.35rem;
     min-height: 3.75rem;

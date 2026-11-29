@@ -28,6 +28,7 @@ export function ModelSelector({
   label,
   triggerClassName,
   prefixIcon,
+  valueLabel,
 }: {
   data?: AvailableEditingModels;
   loading: boolean;
@@ -40,6 +41,7 @@ export function ModelSelector({
   label?: string;
   triggerClassName?: string;
   prefixIcon?: ReactNode;
+  valueLabel?: string;
 }) {
   if (field && loading)
     return (
@@ -103,6 +105,7 @@ export function ModelSelector({
           disabled={disabled}
           triggerClassName={triggerClassName}
           prefixIcon={prefixIcon}
+          valueLabel={valueLabel}
           wrapperClassName={
             field
               ? "min-w-0 w-full"
@@ -113,7 +116,7 @@ export function ModelSelector({
           options={[
             {
               value: "auto",
-              label: compact ? "Auto" : "Auto (Recommended)",
+              label: compact && !valueLabel ? "Auto" : "Auto (Recommended)",
               description: "Automatic model routing",
             },
             ...(selected !== "auto" && !eligible.some((m) => m.id === selected)
@@ -133,6 +136,16 @@ export function ModelSelector({
             })),
           ]}
         />
+      ) : valueLabel ? (
+        <p className={triggerClassName}>
+          {prefixIcon}
+          <span className="grid min-w-0 gap-0.5 text-start">
+            <span className="text-xs leading-tight text-muted-foreground">
+              {valueLabel}
+            </span>
+            <span className="truncate font-medium leading-tight">Auto</span>
+          </span>
+        </p>
       ) : (
         <p className="flex min-h-8 items-center gap-2 text-xs text-muted-foreground">
           <span className="size-1.5 shrink-0 rounded-full bg-primary" />

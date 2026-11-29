@@ -1,5 +1,9 @@
-import { UnavailableTool } from "@/features/production/UnavailableTool";
-
-export default function TranscriptionPage() {
-  return <UnavailableTool tool="transcript" />;
+import { TranscriptionPage } from "@/features/production/TranscriptionPage";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ job?: string }>;
+}) {
+  const { job } = await searchParams;
+  return <TranscriptionPage initialJob={job} />;
 }
