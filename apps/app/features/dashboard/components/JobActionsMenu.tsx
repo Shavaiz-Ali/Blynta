@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Ellipsis } from "lucide-react";
 import { Job, JobStatus, useDeleteJob, useRetryJob } from "@/features/jobs";
 import { AppDialog } from "@blynta/ui";
 import { AppButton } from "@blynta/ui";
@@ -24,12 +25,14 @@ export interface JobActionsMenuProps {
   job: Job;
   menuPlacement?: "top" | "bottom";
   className?: string;
+  projectLabel?: string;
 }
 
 export function JobActionsMenu({
   job,
   menuPlacement = "bottom",
   className,
+  projectLabel,
 }: JobActionsMenuProps) {
   const router = useRouter();
   const [deleteOpen, setDeleteOpen] = React.useState(false);
@@ -37,7 +40,7 @@ export function JobActionsMenu({
   const deleteJob = useDeleteJob();
   const retryJob = useRetryJob();
 
-  const jobId = (job as any)._id || job.id;
+  const jobId = job._id || job.id;
   const canDelete =
     [JobStatus.COMPLETED, JobStatus.FAILED, JobStatus.CANCELLED].includes(
       job.status,
@@ -50,7 +53,7 @@ export function JobActionsMenu({
         toast.success("Job deleted.");
         setDeleteOpen(false);
       },
-      onError: (err: any) => {
+      onError: (err) => {
         toast.error(err?.message || "Failed to delete job.");
       },
     });
@@ -61,7 +64,7 @@ export function JobActionsMenu({
       onSuccess: () => {
         toast.success("Job re-queued for processing");
       },
-      onError: (err: any) => {
+      onError: (err) => {
         toast.error(err?.message || "Failed to retry job");
       },
     });
@@ -79,9 +82,13 @@ export function JobActionsMenu({
               variant="ghost"
               size="icon"
               className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 cursor-pointer"
-              aria-label="More options"
+              aria-label={projectLabel ?? "More options"}
             >
-              <MoreVerticalIcon className="h-4 w-4" />
+              {projectLabel ? (
+                <Ellipsis className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <MoreVerticalIcon className="h-4 w-4" />
+              )}
             </AppButton>
           }
         />

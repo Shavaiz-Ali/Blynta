@@ -122,7 +122,15 @@
   outline-offset: 2px;
 }
 
-:root:has(.production-shell [data-workspace-dashboard])
+:root:has(
+    .production-shell
+      :is(
+        [data-workspace-dashboard],
+        [data-workspace-library],
+        [data-workspace-project],
+        [data-workspace-clip]
+      )
+  )
   :is(
     [data-slot="select-content"],
     [data-slot="dropdown-menu-content"],
@@ -138,7 +146,15 @@
     var(--glass-overlay-shadow);
 }
 
-:root:has(.production-shell [data-workspace-dashboard])
+:root:has(
+    .production-shell
+      :is(
+        [data-workspace-dashboard],
+        [data-workspace-library],
+        [data-workspace-project],
+        [data-workspace-clip]
+      )
+  )
   [data-slot="dialog-content"] {
   border: 1px solid var(--glass-edge);
 }
@@ -150,7 +166,15 @@
 }
 
 @supports (backdrop-filter: blur(1px)) {
-  :root:has(.production-shell [data-workspace-dashboard])
+  :root:has(
+      .production-shell
+        :is(
+          [data-workspace-dashboard],
+          [data-workspace-library],
+          [data-workspace-project],
+          [data-workspace-clip]
+        )
+    )
     :is(
       [data-slot="select-content"],
       [data-slot="dropdown-menu-content"],
@@ -303,6 +327,47 @@ body:has(.production-shell) {
   flex: none;
   padding-inline: var(--workspace-edge);
   border-block-end: 1px solid var(--border);
+}
+
+.workspace-header:is([data-project-details], [data-clip-details])
+  .workspace-header-title {
+  font-family: var(--workspace-editorial);
+  font-size: clamp(1.15rem, 0.85rem + 1.15vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.workspace-breadcrumb:is([data-project-details], [data-clip-details]) {
+  border-block-end: 0;
+}
+
+.workspace-breadcrumb:is([data-project-details], [data-clip-details])
+  [aria-current="page"] {
+  font-weight: 600;
+}
+
+@media (width >= 48rem) {
+  :is(.workspace-header, .workspace-breadcrumb):is(
+    [data-project-details],
+    [data-clip-details]
+  ) {
+    padding-inline-start: max(
+      calc(var(--workspace-edge) / 2),
+      calc((100% - 90rem - var(--workspace-edge)) / 2)
+    );
+  }
+}
+
+@media (width < 48rem) {
+  .workspace-header[data-clip-details] {
+    gap: 0.3rem;
+  }
+
+  .workspace-header[data-clip-details] .workspace-header-title {
+    font-size: clamp(1rem, 4.5vw, 1.25rem);
+    line-height: 1.1;
+    white-space: normal;
+  }
 }
 
 .workspace-layout {

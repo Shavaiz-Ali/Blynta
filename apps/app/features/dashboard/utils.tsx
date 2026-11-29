@@ -218,18 +218,25 @@ export function getJobThumbnail(
 export function getJobDurationFormatted(
   job: Pick<Job, "transcript" | "clips" | "videoDuration">,
 ): string {
+  const duration = getJobDurationSeconds(job);
+  return duration === undefined ? "—" : formatTimestamp(duration);
+}
+
+export function getJobDurationSeconds(
+  job: Pick<Job, "transcript" | "clips" | "videoDuration">,
+): number | undefined {
   if (typeof job.videoDuration === "number" && job.videoDuration > 0) {
-    return formatTimestamp(job.videoDuration);
+    return job.videoDuration;
   }
   if (job.transcript && job.transcript.length > 0) {
     const lastSegment = job.transcript[job.transcript.length - 1];
     if (lastSegment && lastSegment.endTime > 0) {
-      return formatTimestamp(lastSegment.endTime);
+      return lastSegment.endTime;
     }
   }
   if (job.clips && job.clips.length > 0) {
     const maxEnd = Math.max(...job.clips.map((c) => c.endTime || 0));
-    if (maxEnd > 0) return formatTimestamp(maxEnd);
+    if (maxEnd > 0) return maxEnd;
   }
-  return "—";
+  return undefined;
 }

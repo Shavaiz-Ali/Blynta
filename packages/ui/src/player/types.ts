@@ -8,6 +8,9 @@ export interface PlayerMenuActions {
 export interface StudioVideoPlayerProps extends PlayerMenuActions {
   /** Called when a signed source fails; the owner may refresh it. */
   onError?: () => void;
+  onRetryPlayback?: () => void;
+  onDurationChange?: (duration: number) => void;
+  pausePlayback?: boolean;
   ariaLabel?: string;
   src: string;
   poster?: string;
@@ -19,6 +22,7 @@ export interface StudioVideoPlayerProps extends PlayerMenuActions {
   /** Fill an editor pane with centered, contained media and full-width docked controls. */
   fillWorkspace?: boolean;
   showTopBar?: boolean;
+  optionsInControls?: boolean;
   seekRequest?: { seconds: number };
 }
 

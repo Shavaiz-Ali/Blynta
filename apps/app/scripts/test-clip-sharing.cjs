@@ -166,27 +166,35 @@ test("card menu closes before opening the shared dialog for the selected clip", 
 });
 
 test("details page uses the same dialog with the resolved clip ID", () => {
+  const mediaIds = [];
+  const PublishingPackage = function PublishingContent() {};
+  let detailJob = job;
   const render = harness("features/jobs/components/ClipDetailView.tsx", {
     "next/link": { default: component },
     "next/navigation": { useRouter: () => ({ push() {} }) },
     "@tanstack/react-query": { useQueryClient: () => ({ prefetchQuery() {} }) },
     "@/features/jobs": {
-      useJob: () => ({ data: job }),
+      useJob: () => ({ data: detailJob }),
       useDeleteClip: () => ({}),
       useDownloadClip: () => ({}),
-      useClipSignedUrl: () => ({}),
+      useClipSignedUrl: (_jobId, clipId) => {
+        mediaIds.push(clipId);
+        return {};
+      },
+      JobStatus: {
+        COMPLETED: "completed",
+        FAILED: "failed",
+        CANCELLED: "cancelled",
+      },
     },
     "@/config/axiosClient": { axiosClient: {} },
     "@/features/auth/queries": { useCurrentUser: () => ({}) },
-    "@/components/layout/PageContent": {
-      PageContent: component,
-    },
     "@/components/ui/button": { Button: component },
     "./TranscriptDialog": { TranscriptDialog: component },
     "./ClipDetailsSkeleton": { ClipDetailsSkeleton: component },
     "@/features/dashboard/utils": { getJobDisplayTitle: () => "Job" },
     "./clip-detail": new Proxy(
-      { ClipHeader },
+      { ClipHeader, PublishingPackage },
       { get: (target, name) => target[name] || component },
     ),
     "@/features/shares": { ShareDialog },
@@ -194,6 +202,8 @@ test("details page uses the same dialog with the resolved clip ID", () => {
     "./ScheduleDialog": { ScheduleDialog: component },
     "./clip-detail/EditInStudioButton": { EditInStudioButton: component },
     "../clip-details-cache": { cachedClipJob: () => job },
+    "./helpers": { getClipId: (clip) => clip?._id ?? clip?.id ?? "" },
+    "./clip-detail/ClipDetails.module.css": { default: {} },
   });
   for (const clipId of [job.clips[0]._id, "0"]) {
     let tree = render({ jobId: job._id, clipId });
@@ -204,8 +214,26 @@ test("details page uses the same dialog with the resolved clip ID", () => {
     assert.equal(dialog.props.clipId, job.clips[0]._id);
     assert.equal(dialog.props.jobId, job._id);
     assert.equal(dialog.props.clipTitle, "Selected clip");
+    assert.equal(mediaIds.at(-1), job.clips[0]._id);
+    assert.equal(find(tree, PublishingPackage).props.title, "Selected clip");
     dialog.props.onOpenChange(false);
   }
+  detailJob = { ...job, highlights: [] };
+  const tree = render({ jobId: job._id, clipId: job.clips[0]._id });
+  assert.equal(find(tree, ClipHeader).props.title, "Generated Short #1");
+  const { title, description, keywords, hashtags } = find(
+    tree,
+    PublishingPackage,
+  ).props;
+  assert.deepEqual(
+    { title, description, keywords, hashtags },
+    {
+      title: "",
+      description: "",
+      keywords: [],
+      hashtags: [],
+    },
+  );
 });
 
 test("shared dialog loads on demand, preserves expiration and existing links, and creates once", async () => {

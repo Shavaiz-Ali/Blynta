@@ -12,7 +12,13 @@ import { GeneratedClipCard } from "./GeneratedClipCard";
 import { formatRemainingTime } from "../format-eta";
 import { getJobDisplayTitle } from "@/features/dashboard/utils";
 
-export function JobProcessingView({ job }: { job: Job }) {
+export function JobProcessingView({
+  job,
+  showReadyClips = true,
+}: {
+  job: Job;
+  showReadyClips?: boolean;
+}) {
   const stopped = job.status === "cancelling" || job.status === "cancelled";
   const current = pipelineIndex(job);
   const issues = completedWithIssues(job);
@@ -21,6 +27,8 @@ export function JobProcessingView({ job }: { job: Job }) {
   const highlights = job.highlights ?? [];
   const ready = clips.filter((clip) => clip.status === "completed").length;
   const failedCount = clips.filter((clip) => clip.status === "failed").length;
+  const showClipStatuses =
+    showReadyClips || clips.length === 0 || ready < clips.length;
   const total = job.render?.total ?? Math.max(clips.length, highlights.length);
   const totalSeconds = clips.reduce(
     (sum, clip) => sum + Math.max(0.001, clip.endTime - clip.startTime),
@@ -160,17 +168,19 @@ export function JobProcessingView({ job }: { job: Job }) {
                   </span>
                 </div>
               </div>
-              {index === 3 && total > 0 && (
+              {index === 3 && total > 0 && showClipStatuses && (
                 <div className="grid w-full min-w-0 grid-cols-1 items-start gap-x-3 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
                   {clips.map((clip, clipIndex) =>
                     clip.status === "completed" ? (
-                      <GeneratedClipCard
-                        key={clip._id || clip.id}
-                        job={job}
-                        clip={clip}
-                        highlight={highlights[clipIndex]}
-                        clipIndex={clipIndex}
-                      />
+                      showReadyClips && (
+                        <GeneratedClipCard
+                          key={clip._id || clip.id}
+                          job={job}
+                          clip={clip}
+                          highlight={highlights[clipIndex]}
+                          clipIndex={clipIndex}
+                        />
+                      )
                     ) : (
                       <ClipProcessingCard
                         key={clip._id || clip.id}

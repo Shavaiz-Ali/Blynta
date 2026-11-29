@@ -71,7 +71,7 @@ export const longClips = {
     ).data,
 };
 
-export function useLongClipHistory(limit = 20) {
+export function useLongClipHistory(limit = 20, enabled = true) {
   return useInfiniteQuery({
     queryKey: [...longClipKeys.history, limit],
     initialPageParam: undefined as string | undefined,
@@ -83,6 +83,7 @@ export function useLongClipHistory(limit = 20) {
         })
       ).data,
     getNextPageParam: (page) => page.nextCursor,
+    enabled,
     staleTime: 10_000,
     refetchInterval: (query) =>
       query.state.data?.pages.some((page) =>

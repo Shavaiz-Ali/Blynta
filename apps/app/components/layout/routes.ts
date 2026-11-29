@@ -2,6 +2,9 @@ type AppRoute = {
   title: string;
   workspace?: boolean;
   pageHeading?: boolean;
+  showHeaderTitle?: boolean;
+  projectDetails?: boolean;
+  clipDetails?: boolean;
   breadcrumb?: { parents: { title: string; href: string }[]; current: string };
 };
 
@@ -24,7 +27,7 @@ const sections = {
   captions: { title: "Add Captions", pageHeading: true },
   transcription: { title: "Transcription", pageHeading: true },
   "job-history": { title: "Jobs", pageHeading: true },
-  "my-clips": { title: "My Clips", pageHeading: true },
+  "my-clips": { title: "My Clips", pageHeading: true, showHeaderTitle: false },
   jobs: { title: "My Clips" },
   studio: { title: "AI Studio", pageHeading: true },
   publications: { title: "Publications", pageHeading: true },
@@ -65,8 +68,17 @@ export function getAppRoute(pathname: string): AppRoute {
     case "jobs":
     case "my-clips": {
       const generatedClip = page === "clips" && Boolean(clip);
+      if (section === "my-clips" && !page) {
+        return {
+          title: "Project Details",
+          projectDetails: true,
+          workspace: false,
+          breadcrumb: { parents: [clipsParent], current: "Project Details" },
+        };
+      }
       return {
-        title: generatedClip ? "Generated clip" : "Source video",
+        title: generatedClip ? "Clip details" : "Source video",
+        clipDetails: generatedClip,
         pageHeading: !generatedClip,
         workspace: false,
         breadcrumb: {

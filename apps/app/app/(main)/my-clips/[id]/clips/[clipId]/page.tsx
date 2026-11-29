@@ -17,5 +17,5 @@ export default async function ClipStudioPage({
 
   const { id, clipId } = await params;
 
-  return <ClipDetailView jobId={id} clipId={clipId} />;
+  return <ClipDetailView key={`${id}:${clipId}`} jobId={id} clipId={clipId} />;
 }

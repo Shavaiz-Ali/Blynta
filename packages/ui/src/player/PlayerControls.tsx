@@ -195,6 +195,7 @@ export function PlayerControls({
               neutralControl,
             )}
             title="Change Speed"
+            aria-label={`Playback speed, ${playbackRate} times`}
           >
             {playbackRate}x
           </button>
@@ -215,6 +216,8 @@ export function PlayerControls({
                 : neutralControl,
             )}
             title={isLooping ? "Disable Loop (L)" : "Enable Loop (L)"}
+            aria-label="Loop video"
+            aria-pressed={isLooping}
           >
             <svg
               className="h-3.5 w-3.5"

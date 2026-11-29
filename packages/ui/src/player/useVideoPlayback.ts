@@ -32,6 +32,7 @@ export interface VideoPlayback {
     onPlay: () => void;
     onPause: () => void;
     onTimeUpdate: () => void;
+    onProgress: () => void;
     onLoadedMetadata: () => void;
     onWaiting: () => void;
     onPlaying: () => void;
@@ -140,15 +141,20 @@ export function useVideoPlayback(
     setShowControls(true);
   }, []);
 
+  const handleProgress = React.useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    setBufferedEnd(
+      video.buffered.length ? video.buffered.end(video.buffered.length - 1) : 0,
+    );
+  }, [videoRef]);
+
   const handleTimeUpdate = React.useCallback(() => {
     const video = videoRef.current;
     if (!video || isScrubbing) return;
     setCurrentTime(video.currentTime);
-
-    if (video.buffered.length > 0) {
-      setBufferedEnd(video.buffered.end(video.buffered.length - 1));
-    }
-  }, [isScrubbing, videoRef]);
+    handleProgress();
+  }, [handleProgress, isScrubbing, videoRef]);
 
   const handleLoadedMetadata = React.useCallback(() => {
     setDuration(videoRef.current?.duration || 0);
@@ -328,6 +334,7 @@ export function useVideoPlayback(
       onPlay: handlePlay,
       onPause: handlePause,
       onTimeUpdate: handleTimeUpdate,
+      onProgress: handleProgress,
       onLoadedMetadata: handleLoadedMetadata,
       onWaiting: handleWaiting,
       onPlaying: handlePlaying,

@@ -6,6 +6,7 @@ import { PlayerTopBar } from "./PlayerTopBar";
 import { PlayerOverlay } from "./PlayerOverlay";
 import { PlayerScrubber } from "./PlayerScrubber";
 import { PlayerControls } from "./PlayerControls";
+import { PlayerMenuDropdown } from "./PlayerMenuDropdown";
 import { useVideoPlayback } from "./useVideoPlayback";
 import { AppButton } from "../components/AppButton";
 import { cn } from "../lib/utils";
@@ -13,6 +14,9 @@ import { cn } from "../lib/utils";
 export function StudioVideoPlayer({
   src,
   onError,
+  onRetryPlayback,
+  onDurationChange,
+  pausePlayback = false,
   ariaLabel = "Video preview",
   poster,
   autoPlay = false,
@@ -21,6 +25,7 @@ export function StudioVideoPlayer({
   dockedControls = false,
   fillWorkspace = false,
   showTopBar = true,
+  optionsInControls = false,
   seekRequest,
   onDownloadTranscript,
   onDownloadSubtitles,
@@ -34,7 +39,10 @@ export function StudioVideoPlayer({
   const controlsRef = React.useRef<HTMLDivElement>(null);
   const [ratio, setRatio] = React.useState(9 / 16);
   const [fittedWidth, setFittedWidth] = React.useState<number>();
-  const player = useVideoPlayback({ containerRef, videoRef });
+  const player = useVideoPlayback({ containerRef, videoRef }, { autoPlay });
+  React.useEffect(() => {
+    if (pausePlayback) videoRef.current?.pause();
+  }, [pausePlayback, src]);
   React.useEffect(() => {
     const video = videoRef.current;
     if (seekRequest && video && video.readyState >= 1) {
@@ -116,6 +124,10 @@ export function StudioVideoPlayer({
             setLoading(true);
             setFailed(false);
           }}
+          onDurationChange={(event) => {
+            const duration = event.currentTarget.duration;
+            if (Number.isFinite(duration)) onDurationChange?.(duration);
+          }}
           onLoadedData={() => setLoading(false)}
           onError={() => {
             setLoading(false);
@@ -157,6 +169,7 @@ export function StudioVideoPlayer({
                 setFailed(false);
                 setLoading(true);
                 videoRef.current?.load();
+                onRetryPlayback?.();
               }}
             >
               Retry playback
@@ -209,6 +222,16 @@ export function StudioVideoPlayer({
 
         <PlayerControls
           appearance={dockedControls ? "surface" : "overlay"}
+          actions={
+            optionsInControls && (
+              <PlayerMenuDropdown
+                hasTranscript={hasTranscript}
+                onDownloadTranscript={onDownloadTranscript}
+                onDownloadSubtitles={onDownloadSubtitles}
+                onDeleteClip={onDeleteClip}
+              />
+            )
+          }
           isPlaying={player.isPlaying}
           onTogglePlay={player.togglePlay}
           isMuted={player.isMuted}

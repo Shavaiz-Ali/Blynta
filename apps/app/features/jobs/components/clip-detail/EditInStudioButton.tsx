@@ -5,14 +5,17 @@ import { Film } from "lucide-react";
 import { toast } from "sonner";
 import { axiosClient } from "@/config/axiosClient";
 import { studioEditorUrl } from "../../studio-navigation";
+import { cn } from "@/lib/utils";
 export function EditInStudioButton({
   jobId,
   clipId,
   ready = true,
+  className,
 }: {
   jobId: string;
   clipId: string;
   ready?: boolean;
+  className?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
@@ -20,7 +23,7 @@ export function EditInStudioButton({
     <AppButton
       size="sm"
       variant="outline"
-      className="h-9"
+      className={cn("h-9", className)}
       aria-busy={busy}
       disabled={busy || !ready}
       title={

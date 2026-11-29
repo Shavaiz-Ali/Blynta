@@ -25,8 +25,8 @@ for (const [route, title] of Object.entries({
   "/studio": "AI Studio",
   "/studio/clip-1": "Clip editor",
   "/my-clips": "My Clips",
-  "/my-clips/job-1": "Source video",
-  "/my-clips/job-1/clips/clip-1": "Generated clip",
+  "/my-clips/job-1": "Project Details",
+  "/my-clips/job-1/clips/clip-1": "Clip details",
   "/publications": "Publications",
   "/calendar": "Calendar",
   "/social-accounts": "Social Accounts",
@@ -49,7 +49,9 @@ for (const [route, title] of Object.entries({
     assert.equal((html.match(/<main\b/g) || []).length, 1);
     const header = html.match(/<header\b.*?<\/header>/)?.[0];
     assert.match(header, /aria-label="Blynta home"/);
-    assert.ok(header.includes(`class="workspace-header-title">${title}<`));
+    if (route === "/my-clips")
+      assert.doesNotMatch(header, /workspace-header-title/);
+    else assert.ok(header.includes(`class="workspace-header-title">${title}<`));
     if (getAppRoute(route).pageHeading) assert.doesNotMatch(header, /<h1\b/);
     else assert.ok(header.includes(`>${title}</h1>`));
     assert.equal(

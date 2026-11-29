@@ -1,156 +1,164 @@
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Clip, Highlight, Job, JobStatus } from "@/features/jobs";
+import { AppButton } from "@blynta/ui";
+import {
+  JobStatus,
+  type Clip,
+  type Highlight,
+  type Job,
+} from "@/features/jobs";
 import {
   ClockIcon,
   FilmIcon,
   PlayIcon,
   SparklesIcon,
 } from "@/features/dashboard/icons";
-import { cn } from "@/lib/utils";
+import {
+  formatTimestamp,
+  getJobDisplayTitle,
+} from "@/features/dashboard/utils";
+import styles from "./ClipDetails.module.css";
 
 export interface ClipInformationProps {
   job: Job;
   clip: Clip;
   highlight?: Highlight;
   clipTitle: string;
-  clipIndex: number;
-  totalClips: number;
+  position: string;
+  duration?: number;
   sourceHref: string;
   onWatch: () => void;
-  className?: string;
 }
 
-function platformLabel(platform: string): string {
-  if (!platform) return "Source";
-  return platform.charAt(0).toUpperCase() + platform.slice(1);
-}
-
-/** Status is a quiet inline signal — never another badge. */
-function clipStatus(status: JobStatus): { label: string; dot: string } {
+function clipStatus(status: JobStatus | undefined) {
   switch (status) {
     case JobStatus.COMPLETED:
-      return { label: "Ready to publish", dot: "bg-emerald-500" };
+    case undefined:
+      return { label: "Ready to publish", dot: "bg-success" };
     case JobStatus.FAILED:
       return { label: "Processing failed", dot: "bg-destructive" };
+    case JobStatus.CANCELLED:
+      return { label: "Cancelled", dot: "bg-muted-foreground" };
     default:
-      return { label: "Processing", dot: "bg-muted-foreground" };
+      return { label: "Processing", dot: "bg-warning" };
   }
 }
 
-/**
- * Answers "what clip am I looking at?" — identity, position and a single
- * primary action. No settings, no fields, no cards.
- */
 export function ClipInformation({
   job,
   clip,
   highlight,
   clipTitle,
-  clipIndex,
-  totalClips,
+  position,
+  duration,
   sourceHref,
   onWatch,
-  className,
 }: ClipInformationProps) {
-  const durationSec = Math.max(0, Math.round(clip.endTime - clip.startTime));
   const status = clipStatus(clip.status);
-  const sourceTitle =
-    job.videoTitle || `${platformLabel(job.sourcePlatform)} video`;
+  const sourceTitle = getJobDisplayTitle(job) || "Source video";
+  const score = highlight?.score;
   const scorePercent =
-    typeof highlight?.score === "number"
-      ? Math.max(0, Math.min(100, Math.round(highlight.score * 100)))
-      : null;
+    typeof score === "number" &&
+    Number.isFinite(score) &&
+    score >= 0 &&
+    score <= 100
+      ? Math.round(score <= 1 ? score * 100 : score)
+      : undefined;
+  const description = highlight?.clipDescription?.trim();
 
   return (
-    <div className={cn("flex min-w-0 flex-col gap-5", className)}>
-      {/* Type + position */}
+    <section
+      aria-labelledby="clip-overview-title"
+      className={`workspace-glass-panel ${styles.panel} ${styles.overview}`}
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">
-          <SparklesIcon className="h-3.5 w-3.5" />
-          AI generated short
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/9 px-2.5 py-1 text-[0.67rem] font-semibold uppercase text-primary">
+          <SparklesIcon className="size-3.5" aria-hidden="true" /> AI generated
+          short
         </span>
-        <span className="rounded-full border border-border/70 bg-background/60 px-2.5 py-1 text-[11px] text-muted-foreground">
-          Short {clipIndex + 1} of {Math.max(totalClips, 1)}
+        <span className="rounded-full border border-border bg-muted/35 px-2.5 py-1 text-xs text-muted-foreground">
+          {position}
         </span>
-        {scorePercent !== null && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-foreground">
-            <span className="text-primary">{scorePercent}</span>
+        {scorePercent !== undefined && (
+          <span className="rounded-full border border-primary/25 bg-primary/8 px-2.5 py-1 text-xs font-medium">
+            <span className="me-1 font-bold text-primary">{scorePercent}</span>{" "}
             virality score
           </span>
         )}
       </div>
-
-      {/* Title + description */}
-      <div className="space-y-3">
-        <h1 className="max-w-4xl break-words text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl lg:text-4xl">
+      <div className="space-y-2">
+        <h2 className={styles.clipTitle} id="clip-overview-title">
           {clipTitle}
-        </h1>
-        {highlight?.clipDescription && (
-          <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-[15px]">
-            {highlight.clipDescription}
+        </h2>
+        {description && (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {description}
           </p>
         )}
       </div>
-
-      {/* Basic metadata */}
-      <div className="grid gap-2 sm:grid-cols-3">
-        <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border/70 bg-background/50 p-3">
-          <FilmIcon className="h-4 w-4 shrink-0 text-primary" />
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Source
-            </p>
+      <dl className={styles.metrics}>
+        <div>
+          <dt>
+            <FilmIcon
+              className={styles.metricIcon + " size-4 text-primary"}
+              aria-hidden="true"
+            />
+            Source
+          </dt>
+          <dd className="truncate">
             <Link
               href={sourceHref}
-              className="mt-0.5 block truncate text-xs font-semibold text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+              title={sourceTitle}
+              className="hover:underline"
             >
               {sourceTitle}
             </Link>
-          </div>
+          </dd>
         </div>
-        <div className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-background/50 p-3">
-          <ClockIcon className="h-4 w-4 shrink-0 text-primary" />
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Duration
-            </p>
-            <p className="mt-0.5 text-xs font-semibold tabular-nums text-foreground">
-              {durationSec} seconds
-            </p>
-          </div>
+        <div>
+          <dt>
+            <ClockIcon
+              className={styles.metricIcon + " size-4 text-primary"}
+              aria-hidden="true"
+            />
+            Duration
+          </dt>
+          <dd className="tabular-nums">
+            {duration === undefined
+              ? "Unavailable"
+              : duration >= 60
+                ? formatTimestamp(duration)
+                : duration + (duration === 1 ? " second" : " seconds")}
+          </dd>
         </div>
-        <div className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-background/50 p-3">
-          <span className={cn("h-2 w-2 shrink-0 rounded-full", status.dot)} />
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Status
-            </p>
-            <p className="mt-0.5 text-xs font-semibold text-foreground">
-              {status.label}
-            </p>
-          </div>
+        <div>
+          <dt>
+            <span
+              className={
+                styles.metricIcon + " size-2.5 rounded-full " + status.dot
+              }
+              aria-hidden="true"
+            />
+            Status
+          </dt>
+          <dd>{status.label}</dd>
         </div>
-      </div>
-
-      {/* Primary action for the clip */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Button
+      </dl>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <AppButton
+          className={styles.primaryAction + " min-w-36"}
           variant="default"
-          onClick={onWatch}
           size="lg"
-          className="w-full cursor-pointer gap-2 px-5 font-semibold shadow-sm sm:w-auto"
+          onClick={onWatch}
+          icon={<PlayIcon className="fill-current" aria-hidden="true" />}
         >
-          <PlayIcon className="h-3.5 w-3.5 fill-current" />
           Preview short
-        </Button>
-        <p className="text-center text-xs text-muted-foreground sm:text-left">
+        </AppButton>
+        <p className="text-xs text-muted-foreground">
           Review playback, captions and framing
         </p>
       </div>
-    </div>
+    </section>
   );
 }

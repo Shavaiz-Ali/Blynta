@@ -9,14 +9,18 @@ import {
   useDeleteClip,
   useClipSignedUrl,
   useDownloadClip,
+  JobStatus,
 } from "@/features/jobs";
 import { axiosClient } from "@/config/axiosClient";
 import { useCurrentUser } from "@/features/auth/queries";
-import { PageContent } from "@/components/layout/PageContent";
 
 import { Button } from "@/components/ui/button";
-import { AppDialog } from "@blynta/ui";
-import { AlertTriangleIcon, TrashIcon } from "@/features/dashboard/icons";
+import { AppButton, AppDialog, AppLinkButton } from "@blynta/ui";
+import {
+  AlertTriangleIcon,
+  SparklesIcon,
+  TrashIcon,
+} from "@/features/dashboard/icons";
 import {
   TranscriptDialog,
   downloadTranscriptAsSrt,
@@ -38,23 +42,14 @@ import { toast } from "sonner";
 import { ScheduleDialog } from "./ScheduleDialog";
 import { EditInStudioButton } from "./clip-detail/EditInStudioButton";
 import { cachedClipJob } from "../clip-details-cache";
+import { getClipId } from "./helpers";
+import styles from "./clip-detail/ClipDetails.module.css";
 
 export interface ClipDetailViewProps {
   jobId: string;
   clipId: string;
 }
 
-/**
- * Clip review page.
- *
- * Four responsibilities only:
- *   1. what clip this is, 2. what it looks like,
- *   3. why it was generated, 4. what content can be published.
- *
- * Composed as a compact hero inside a deliberately narrow reading column,
- * followed by three tight sections. Editing lives inside the media workspace
- * (VideoWorkspaceDialog).
- */
 export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -63,6 +58,7 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
     data: job,
     isLoading,
     error,
+    refetch,
   } = useJob(jobId, {
     placeholderData: () => cachedClipJob(queryClient, jobId, clipId),
   });
@@ -75,6 +71,8 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
   const [videoPlayerOpen, setVideoPlayerOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [isDownloading, setIsDownloading] = React.useState(false);
+  const [mediaDuration, setMediaDuration] = React.useState<number>();
+  const downloadPending = React.useRef(false);
 
   const downloadMutation = useDownloadClip();
   const deleteMutation = useDeleteClip();
@@ -114,12 +112,9 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
 
       const clip = job.clips[index];
       const highlight =
-        job.highlights?.[index] ||
         job.highlights?.find(
-          (h) =>
-            Math.abs(h.startTime - clip.startTime) < 2 ||
-            Math.abs(h.endTime - clip.endTime) < 2,
-        );
+          (h) => h.startTime === clip.startTime && h.endTime === clip.endTime,
+        ) ?? job.highlights?.[index];
 
       const prevClip = index > 0 ? job.clips[index - 1] : null;
       const nextClip =
@@ -135,52 +130,36 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
     }, [job, clipId]);
 
   const totalClips = job?.clips?.length ?? 1;
-  const clipTitle = React.useMemo(
-    () =>
-      activeHighlight?.clipTitle ||
-      activeHighlight?.hookText ||
-      `Generated Short #${clipIndex + 1}`,
-    [activeHighlight, clipIndex],
+  const generatedTitle =
+    activeHighlight?.clipTitle?.trim() || activeHighlight?.hookText?.trim();
+  const clipTitle = generatedTitle || `Generated Short #${clipIndex + 1}`;
+
+  const clipDescriptionText = activeHighlight?.clipDescription?.trim() ?? "";
+  const clipKeywords = Array.from(
+    new Set(
+      [...(job?.keywords?.split(",") ?? []), ...(activeHighlight?.tags ?? [])]
+        .map((keyword) => keyword.trim().replace(/^#/, ""))
+        .filter(Boolean),
+    ),
   );
-
-  const clipDescriptionText = React.useMemo(() => {
-    return (
-      activeHighlight?.clipDescription ||
-      activeHighlight?.reason ||
-      (job?.videoTitle
-        ? `Watch this high-retention AI extracted short clip from ${job.videoTitle}.`
-        : "")
-    );
-  }, [activeHighlight, job]);
-
-  const clipKeywords = React.useMemo(() => {
-    const list = new Set<string>();
-    if (job?.keywords) {
-      job.keywords.split(",").forEach((k) => {
-        const trimmed = k.trim().replace(/^#/, "");
-        if (trimmed) list.add(trimmed);
-      });
-    }
-    activeHighlight?.tags?.forEach((t) => list.add(t.replace(/^#/, "")));
-    if (list.size === 0) {
-      ["shorts", "viral", "video"].forEach((k) => list.add(k));
-    }
-    return Array.from(list).slice(0, 30);
-  }, [job, activeHighlight?.tags]);
-
-  const clipHashtags = React.useMemo(() => {
-    const list = new Set<string>();
-    job?.hashtags?.forEach((h) => {
-      list.add(h.startsWith("#") ? h : `#${h}`);
-    });
-    activeHighlight?.tags?.forEach((t) => {
-      list.add(t.startsWith("#") ? t : `#${t}`);
-    });
-    if (list.size === 0) {
-      clipKeywords.slice(0, 10).forEach((k) => list.add(`#${k}`));
-    }
-    return Array.from(list).slice(0, 10);
-  }, [job?.hashtags, activeHighlight?.tags, clipKeywords]);
+  const clipHashtags = Array.from(
+    new Set(
+      [
+        ...(job?.hashtags ?? []),
+        ...(activeHighlight?.tags ?? []).filter((tag) =>
+          tag.trim().startsWith("#"),
+        ),
+      ]
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+        .map((tag) => (tag.startsWith("#") ? tag : "#" + tag)),
+    ),
+  );
+  const activeClipId = getClipId(activeClip) || clipId;
+  const clipReady = Boolean(
+    activeClip &&
+    (!activeClip.status || activeClip.status === JobStatus.COMPLETED),
+  );
 
   // Cached signed URL for active clip
   const {
@@ -189,8 +168,8 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
     isFetching: videoFetching,
     isError: videoError,
     refetch: refetchVideoSrc,
-  } = useClipSignedUrl(jobId, clipId, {
-    enabled: Boolean(jobId && clipId && activeClip),
+  } = useClipSignedUrl(jobId, activeClipId, {
+    enabled: Boolean(jobId && activeClipId && clipReady),
   });
 
   // Prefetch adjacent clips signed URLs in background
@@ -225,12 +204,14 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
   }, [jobId, prevClipId, nextClipId, queryClient]);
 
   const handleDownload = async () => {
+    if (downloadPending.current) return;
+    downloadPending.current = true;
     setIsDownloading(true);
     try {
       toast.info("Generating secure download URL...");
       const res = await downloadMutation.mutateAsync({
         jobId,
-        clipId,
+        clipId: activeClipId,
         actionId: crypto.randomUUID(),
       });
       if (res.signedUrl) {
@@ -242,6 +223,7 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
         err instanceof Error ? err.message : "Failed to download clip";
       toast.error(msg);
     } finally {
+      downloadPending.current = false;
       setIsDownloading(false);
     }
   };
@@ -249,7 +231,7 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
   const handleDeleteConfirm = async () => {
     setIsDeleting(true);
     try {
-      await deleteMutation.mutateAsync({ jobId, clipId });
+      await deleteMutation.mutateAsync({ jobId, clipId: activeClipId });
       toast.success("Clip deleted successfully");
       setDeleteOpen(false);
       router.push(`/my-clips/${jobId}`);
@@ -288,158 +270,172 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
     toast.success("Downloaded subtitles (.srt)");
   };
 
-  if (isLoading) {
-    return (
-      <PageContent>
-        <ClipDetailsSkeleton />
-      </PageContent>
-    );
-  }
+  if (isLoading) return <ClipDetailsSkeleton />;
 
+  const sourceHref = "/my-clips/" + encodeURIComponent(jobId);
   if (!job || !activeClip) {
     return (
-      <PageContent>
-        <div className="mx-auto my-12 max-w-lg rounded-xl border border-destructive/30 bg-card p-6 text-center">
-          <AlertTriangleIcon className="mx-auto mb-3 h-10 w-10 text-destructive" />
-          <h3 className="text-base font-bold text-foreground">
+      <div data-workspace-clip="" className={styles.page}>
+        <section
+          className={`workspace-glass-panel ${styles.panel} mx-auto mt-6 max-w-lg space-y-3 text-center`}
+        >
+          <AlertTriangleIcon
+            className="mx-auto size-8 text-destructive"
+            aria-hidden="true"
+          />
+          <h2 className="text-base font-semibold">
             This clip is no longer available
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
+          </h2>
+          <p className="text-sm text-muted-foreground">
             {error?.message || "The clip you requested could not be found."}
           </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => router.push(`/my-clips/${jobId}`)}
-            className="mt-4 cursor-pointer"
-          >
-            Back to generated shorts
-          </Button>
-        </div>
-      </PageContent>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <AppLinkButton
+              variant="outline"
+              size="sm"
+              render={<Link href={sourceHref} />}
+            >
+              Back to project details
+            </AppLinkButton>
+            {error && (
+              <AppButton
+                variant="ghost"
+                size="sm"
+                onClick={() => void refetch()}
+              >
+                Retry
+              </AppButton>
+            )}
+          </div>
+        </section>
+      </div>
     );
   }
 
-  const durationSec = Math.max(
-    0,
-    Math.round(activeClip.endTime - activeClip.startTime),
-  );
+  const sourceDuration = activeClip.endTime - activeClip.startTime;
+  const duration =
+    Number.isFinite(sourceDuration) && sourceDuration > 0
+      ? Math.round(sourceDuration)
+      : undefined;
+  const durationSec = mediaDuration ?? duration;
+  const position = `Short ${clipIndex + 1} of ${totalClips}`;
+  const hasTranscript = Boolean(job.transcript?.length);
   const contextLine = [
-    `Short ${clipIndex + 1} of ${Math.max(totalClips, 1)}`,
-    `${durationSec}s`,
+    position,
+    durationSec === undefined ? "" : `${durationSec}s`,
     activeClip.hasCaptions ? "Captions burned in" : "No captions",
-  ].join(" \u00b7 ");
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const preview = {
+    title: clipTitle,
+    videoSrc: clipReady ? videoSrc : undefined,
+    loading: clipReady && (videoLoading || videoFetching) && !videoSrc,
+    error: clipReady && videoError,
+    failed:
+      activeClip.status === JobStatus.FAILED ||
+      activeClip.status === JobStatus.CANCELLED,
+    pending: !clipReady,
+    hasTranscript,
+    onRetry: () => {
+      void refetchVideoSrc();
+    },
+    onDownloadTranscript: handleDownloadTranscript,
+    onDownloadSubtitles: handleDownloadSubtitles,
+  };
 
   return (
-    <PageContent>
-      {/* Content spans the same width as every other workspace page, so it lines
-        up with the top bar. Sections are composed, not stretched: text keeps a
-        reading width and the supporting content sits in cards. */}
-      <div className="w-full space-y-6 pb-14">
-        {/* Context + review utilities */}
-        <ClipHeader
-          studioAction={
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href={`/studio/${String(activeClip._id || activeClip.id)}?jobId=${jobId}`}
-                className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                Edit with AI
-              </Link>
-              <EditInStudioButton
-                jobId={jobId}
-                clipId={String(activeClip._id || activeClip.id)}
-                ready={!activeClip.status || activeClip.status === "completed"}
-              />
-            </div>
-          }
-          backHref={`/my-clips/${jobId}`}
-          title={clipTitle}
-          clipIndex={clipIndex}
-          totalClips={totalClips}
-          onDownload={handleDownload}
-          isDownloading={isDownloading}
-          onShare={() => setShareOpen(true)}
-          onPublishYouTube={() => setYoutubePublishOpen(true)}
-          onSchedule={() => setScheduleOpen(true)}
-          hasTranscript={Boolean(job.transcript?.length)}
-          onOpenTranscript={() => setTranscriptOpen(true)}
-          sourceUrl={job.sourceUrl}
-          onDelete={() => setDeleteOpen(true)}
-        />
-
-        {/* Review stage: compact hero - the clip leads, its information follows */}
-        <section
-          aria-label="Clip review"
-          className="relative overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm"
-        >
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-primary/[0.08] to-transparent" />
-          <div className="relative grid items-center gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)] lg:gap-10 lg:p-8">
-            <div className="mx-auto w-full max-w-[18rem] lg:mx-0">
-              <ClipPreview
-                posterUrl={job.thumbnailUrl}
-                clipTitle={clipTitle}
-                clipIndex={clipIndex}
-                startTime={activeClip.startTime}
-                endTime={activeClip.endTime}
-                onOpenViewer={() => setVideoPlayerOpen(true)}
-                className="w-full"
-              />
-            </div>
-            <ClipInformation
-              job={job}
-              clip={activeClip}
-              highlight={activeHighlight}
-              clipTitle={clipTitle}
-              clipIndex={clipIndex}
-              totalClips={totalClips}
-              sourceHref={`/my-clips/${jobId}`}
-              onWatch={() => setVideoPlayerOpen(true)}
-              className="min-w-0 py-1 lg:py-4"
+    <div data-workspace-clip="" className={styles.page}>
+      <ClipHeader
+        studioAction={
+          <>
+            <Link
+              href={`/studio/${encodeURIComponent(activeClipId)}?jobId=${encodeURIComponent(jobId)}`}
+              className={
+                styles.primaryAction +
+                " inline-flex h-9 items-center gap-1.5 px-2.5 text-xs font-semibold"
+              }
+            >
+              <SparklesIcon className="size-4" aria-hidden="true" /> Edit with
+              AI
+            </Link>
+            <EditInStudioButton
+              jobId={jobId}
+              clipId={activeClipId}
+              ready={clipReady}
+              className="workspace-glass-control"
             />
-          </div>
-        </section>
-
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.4fr)]">
-          <AIInsights
-            highlight={activeHighlight}
-            plan={profile?.plan}
-            onSchedule={() => setScheduleOpen(true)}
-          />
-          <PublishingPackage
-            job={job}
-            highlight={activeHighlight}
-            clipTitle={clipTitle}
-          />
-        </div>
+          </>
+        }
+        backHref={sourceHref}
+        title={clipTitle}
+        position={position}
+        onDownload={handleDownload}
+        isDownloading={isDownloading}
+        onShare={() => setShareOpen(true)}
+        onPublishYouTube={() => setYoutubePublishOpen(true)}
+        onSchedule={() => setScheduleOpen(true)}
+        hasTranscript={hasTranscript}
+        onOpenTranscript={() => setTranscriptOpen(true)}
+        sourceUrl={job.sourceUrl}
+        onDelete={() => setDeleteOpen(true)}
+      />
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          Clip updates are unavailable.{" "}
+          <AppButton variant="link" size="sm" onClick={() => void refetch()}>
+            Retry updates
+          </AppButton>
+        </p>
+      )}
+      <div className={styles.mainGrid}>
+        <ClipPreview
+          {...preview}
+          pausePlayback={videoPlayerOpen}
+          onDurationChange={(seconds) => {
+            if (seconds > 0) setMediaDuration(Math.round(seconds));
+          }}
+        />
+        <ClipInformation
+          job={job}
+          clip={activeClip}
+          highlight={activeHighlight}
+          clipTitle={clipTitle}
+          position={position}
+          duration={durationSec}
+          sourceHref={sourceHref}
+          onWatch={() => setVideoPlayerOpen(true)}
+        />
       </div>
 
-      {/* Media workspace: watch now, edit later */}
+      <div className={styles.supportGrid}>
+        <AIInsights
+          highlight={activeHighlight}
+          plan={profile?.plan}
+          onSchedule={() => setScheduleOpen(true)}
+        />
+        <PublishingPackage
+          title={generatedTitle ?? ""}
+          description={clipDescriptionText}
+          keywords={clipKeywords}
+          hashtags={clipHashtags}
+        />
+      </div>
+
       <VideoWorkspaceDialog
         open={videoPlayerOpen}
         onOpenChange={setVideoPlayerOpen}
-        title={clipTitle}
         context={contextLine}
-        videoSrc={videoSrc}
-        videoLoading={(videoLoading || videoFetching) && !videoSrc}
-        videoError={videoError}
-        poster={job.thumbnailUrl}
-        aspectLabel="9:16 Short"
+        preview={preview}
         isDownloading={isDownloading}
         onDownload={handleDownload}
-        onRetry={() => {
-          void refetchVideoSrc();
-        }}
-        hasTranscript={Boolean(job.transcript?.length)}
-        onDownloadTranscript={handleDownloadTranscript}
-        onDownloadSubtitles={handleDownloadSubtitles}
       />
 
       <ScheduleDialog
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}
         jobId={jobId}
-        clipId={String(activeClip._id || activeClip.id || clipId)}
+        clipId={activeClipId}
         clipTitle={clipTitle}
         clipDescription={
           activeHighlight?.clipDescription || job.videoDescription
@@ -494,11 +490,11 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
 
       {/* Share Dialog */}
       <ShareDialog
-        key={`${jobId}:${activeClip._id || activeClip.id || clipId}`}
+        key={`${jobId}:${activeClipId}`}
         open={shareOpen}
         onOpenChange={setShareOpen}
         jobId={jobId}
-        clipId={String(activeClip._id || activeClip.id || clipId)}
+        clipId={activeClipId}
         clipTitle={clipTitle}
       />
 
@@ -507,12 +503,12 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
         open={youtubePublishOpen}
         onOpenChange={setYoutubePublishOpen}
         jobId={jobId}
-        clipId={clipId}
+        clipId={activeClipId}
         clipTitle={clipTitle}
         defaultDescription={clipDescriptionText}
         defaultTags={clipKeywords}
         defaultHashtags={clipHashtags}
       />
-    </PageContent>
+    </div>
   );
 }

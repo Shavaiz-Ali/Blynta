@@ -1,248 +1,286 @@
 "use client";
 
-import * as React from "react";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowDownUp,
+  Clock3,
+  Film,
+  Layers,
+  Plus,
+  RefreshCw,
+  Search,
+} from "lucide-react";
+import {
+  AppButton,
+  AppInput,
+  AppQueryState,
+  AppSelect,
+  AppViewModeToggle,
+} from "@blynta/ui";
 import { useViewMode } from "@/features/dashboard/use-view-mode";
-import { useRouter } from "next/navigation";
-import { JobStatus, useJobs } from "@/features/jobs";
-import { PageContent } from "@/components/layout/PageContent";
-
-import { AppButton } from "@blynta/ui";
-import { AppCard } from "@blynta/ui";
+import { useLongClipHistory } from "@/features/production/long-clips-api";
+import { homeCreationHref } from "@/components/layout/routes";
+import { useInfiniteJobs } from "../queries";
 import {
-  LibraryHeading,
-  LibraryToolbar,
-  LibraryItems,
-  LibraryPagination,
-} from "./ClipLibraryLayout";
-import { SourceVideoCard } from "./SourceVideoCard";
+  filterLibraryProjects,
+  libraryProjects,
+  shortJobStatuses,
+  type ProjectSort,
+  type ProjectStatusFilter,
+  type ProjectType,
+} from "../project-library";
+import { ProjectList, LibraryProjectCard } from "./LibraryProjectCard";
 import { ClipsLibrarySkeleton } from "./ClipsLibrarySkeleton";
-import {
-  FilmIcon,
-  PlusIcon,
-  AlertTriangleIcon,
-} from "@/features/dashboard/icons";
+import styles from "./ClipsLibrary.module.css";
 
-type StatusFilter =
-  "all" | "processing" | JobStatus.COMPLETED | JobStatus.FAILED;
-type SortOption = "newest" | "oldest" | "clips_desc" | "duration_desc";
+const pageSize = 12;
 
-const ACTIVE_STATUSES: JobStatus[] = [
-  JobStatus.PENDING,
-  JobStatus.TRANSCRIBING,
-  JobStatus.DETECTING_HIGHLIGHTS,
-  JobStatus.CUTTING_CLIPS,
+const projectTypes = [
+  { value: "all", label: "All Projects" },
+  { value: "short", label: "Short Clips" },
+  { value: "long", label: "Long Clips" },
 ];
 
-export function ClipsLibrary() {
-  const router = useRouter();
+const projectStatuses = [
+  { value: "all", label: "All Statuses" },
+  { value: "completed", label: "Completed" },
+  { value: "processing", label: "Processing" },
+  { value: "queued", label: "Queued" },
+  { value: "failed", label: "Failed" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "no_suggestions", label: "No suggestions" },
+];
 
-  const [statusFilter, setStatusFilter] = React.useState<StatusFilter>("all");
-  const [searchQuery, setSearchQuery] = React.useState("");
-  const [sortBy, setSortBy] = React.useState<SortOption>("newest");
-  const [page, setPage] = React.useState(1);
-  const [viewMode, handleViewModeChange] = useViewMode(
-    "blynta_clips_view_mode",
+const sorts = [
+  { value: "newest", label: "Newest" },
+  { value: "oldest", label: "Oldest" },
+  { value: "clips_desc", label: "Most Clips" },
+  { value: "duration_desc", label: "Duration" },
+];
+
+const glassControl = "workspace-glass-control " + styles.control;
+
+function CreateProjectLink() {
+  return (
+    <AppButton
+      nativeButton={false}
+      render={<Link href={homeCreationHref} />}
+      icon={<Plus aria-hidden="true" />}
+      className={styles.create}
+    >
+      Create project
+    </AppButton>
   );
-  const LIMIT = 24;
+}
 
-  const apiStatus =
-    statusFilter === "all" || statusFilter === "processing"
-      ? undefined
-      : (statusFilter as JobStatus);
+export function ClipsLibrary() {
+  const [projectType, setProjectType] = useState<ProjectType>("all");
+  const [status, setStatus] = useState<ProjectStatusFilter>("all");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<ProjectSort>("newest");
+  const [viewMode, setViewMode] = useViewMode("blynta_clips_view_mode");
 
-  const { data, isLoading, error, refetch, isFetching } = useJobs({
-    status: apiStatus,
-    page,
-    limit: LIMIT,
-  });
+  const showShort = projectType !== "long" && status !== "no_suggestions";
+  const showLong = projectType !== "short";
+  const short = useInfiniteJobs(
+    { limit: pageSize, status: shortJobStatuses[status] },
+    showShort,
+  );
+  const long = useLongClipHistory(pageSize, showLong);
+  const feeds = [...(showShort ? [short] : []), ...(showLong ? [long] : [])];
+  const projects = useMemo(
+    () =>
+      libraryProjects(
+        showShort ? (short.data?.pages.flatMap(({ jobs }) => jobs) ?? []) : [],
+        showLong ? (long.data?.pages.flatMap(({ items }) => items) ?? []) : [],
+      ),
+    [short.data, long.data, showShort, showLong],
+  );
+  const results = useMemo(
+    () => filterLibraryProjects(projects, status, search, sort),
+    [projects, status, search, sort],
+  );
 
-  const allJobs = React.useMemo(() => data?.jobs ?? [], [data?.jobs]);
-  const total = data?.total ?? 0;
-  const totalPages = data?.totalPages ?? 1;
+  const isLoading =
+    viewMode === null ||
+    (!projects.length && feeds.some((feed) => feed.isPending));
+  const failed = feeds.filter((feed) => feed.isError);
+  const unavailable =
+    failed.length === feeds.length && failed.every((feed) => !feed.data);
+  const canLoadMore = feeds.some((feed) => feed.hasNextPage);
+  const loadingMore = feeds.some((feed) => feed.isFetchingNextPage);
+  const isFetching = feeds.some((feed) => feed.isFetching);
+  const filtered =
+    projectType !== "all" || status !== "all" || search.trim() !== "";
+  const noProjects = !projects.length && !filtered && !failed.length;
+  const statusOptions =
+    projectType === "short"
+      ? projectStatuses.filter(({ value }) => value !== "no_suggestions")
+      : projectStatuses;
 
-  // Filter jobs by processing status (if processing filter active) and by search query
-  const filteredJobs = React.useMemo(() => {
-    let result = allJobs;
-
-    if (statusFilter === "processing") {
-      result = result.filter((j) => ACTIVE_STATUSES.includes(j.status));
+  function retry() {
+    for (const feed of failed) {
+      if (feed.isFetchNextPageError) void feed.fetchNextPage();
+      else void feed.refetch();
     }
+  }
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter((j) => {
-        const title = (j.videoTitle || "").toLowerCase();
-        const uploader = (j.videoUploader || "").toLowerCase();
-        const url = (j.sourceUrl || "").toLowerCase();
-        const platform = (j.sourcePlatform || "").toLowerCase();
-        return (
-          title.includes(q) ||
-          uploader.includes(q) ||
-          url.includes(q) ||
-          platform.includes(q)
-        );
-      });
+  function loadMore() {
+    for (const feed of feeds) {
+      if (feed.hasNextPage && !feed.isFetching) void feed.fetchNextPage();
     }
-
-    // Sort
-    return [...result].sort((a, b) => {
-      if (sortBy === "newest") {
-        return (
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-      }
-      if (sortBy === "oldest") {
-        return (
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-        );
-      }
-      if (sortBy === "clips_desc") {
-        return (b.clips?.length ?? 0) - (a.clips?.length ?? 0);
-      }
-      if (sortBy === "duration_desc") {
-        return (b.videoDuration ?? 0) - (a.videoDuration ?? 0);
-      }
-      return 0;
-    });
-  }, [allJobs, statusFilter, searchQuery, sortBy]);
+  }
 
   return (
-    <PageContent>
-      <LibraryHeading
-        title="My Clips"
-        description={`${total} uploaded or linked ${total === 1 ? "video" : "videos"}`}
-        action={
-          <AppButton
-            variant="default"
-            size="sm"
-            onClick={() => router.push("/short-clips")}
-            icon={<PlusIcon className="h-4 w-4" />}
-            className="self-start md:self-auto h-9 font-semibold shadow-sm"
-          >
-            New short clips
-          </AppButton>
-        }
-      />
-      <LibraryToolbar
-        filter={statusFilter}
-        onFilterChange={(val) => {
-          setStatusFilter(val as StatusFilter);
-          setPage(1);
-        }}
-        filters={[
-          { value: "all", label: "All Videos" },
-          { value: "processing", label: "Processing" },
-          { value: JobStatus.COMPLETED, label: "Completed" },
-          { value: JobStatus.FAILED, label: "Failed" },
-        ]}
-        search={searchQuery}
-        onSearchChange={(value) => {
-          setSearchQuery(value);
-          setPage(1);
-        }}
-        searchPlaceholder="Search by title, creator, URL..."
-        sort={sortBy}
-        onSortChange={(value) => setSortBy(value as SortOption)}
-        sortOptions={[
-          { value: "newest", label: "Newest" },
-          { value: "oldest", label: "Oldest" },
-          { value: "clips_desc", label: "Most Clips" },
-          { value: "duration_desc", label: "Duration" },
-        ]}
-        viewMode={viewMode}
-        onViewModeChange={handleViewModeChange}
-      />
-      {/* ── Content Area ── */}
-      {viewMode === null || (isLoading && !data) ? (
-        <ClipsLibrarySkeleton viewMode={viewMode} showHeader={false} />
-      ) : error && !data ? (
-        <AppCard
-          className="p-8 text-center border-destructive/30"
-          useDefaultClasses={false}
-        >
-          <AlertTriangleIcon className="h-8 w-8 text-destructive mx-auto mb-2" />
-          <p className="text-sm font-semibold text-foreground">
-            We couldn&apos;t load your videos
-          </p>
-          <p className="text-xs text-muted-foreground mt-1">
-            {error.message || "Please refresh the page to try again."}
-          </p>
+    <section
+      className={styles.library}
+      data-workspace-library=""
+      aria-labelledby="my-clips-title"
+    >
+      <div className={styles.heading}>
+        <div>
+          <h1 id="my-clips-title">My Clips</h1>
+          <p>Manage and revisit your video projects.</p>
+        </div>
+        <CreateProjectLink />
+      </div>
+
+      <div
+        className={"workspace-glass-panel " + styles.toolbar}
+        role="group"
+        aria-label="Project filters"
+      >
+        <AppInput
+          type="search"
+          aria-label="Search projects"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search by title, creator, or source..."
+          prefixIcon={<Search aria-hidden="true" />}
+          wrapperClassName={styles.search}
+          className={glassControl}
+        />
+        <AppSelect
+          aria-label="Project type"
+          options={projectTypes}
+          value={projectType}
+          onValueChange={(value) => {
+            setProjectType(value as ProjectType);
+            if (value === "short" && status === "no_suggestions")
+              setStatus("all");
+          }}
+          prefixIcon={<Layers aria-hidden="true" />}
+          triggerClassName={glassControl}
+        />
+        <AppSelect
+          aria-label="Project status"
+          options={statusOptions}
+          value={status}
+          onValueChange={(value) => setStatus(value as ProjectStatusFilter)}
+          prefixIcon={<Clock3 aria-hidden="true" />}
+          triggerClassName={glassControl}
+        />
+        <AppSelect
+          aria-label="Sort projects"
+          options={sorts}
+          value={sort}
+          onValueChange={(value) => setSort(value as ProjectSort)}
+          prefixIcon={<ArrowDownUp aria-hidden="true" />}
+          triggerClassName={glassControl}
+        />
+        <AppViewModeToggle
+          iconOnly
+          className={"workspace-glass-control " + styles.switcher}
+          mode={viewMode ?? "grid"}
+          onChange={setViewMode}
+        />
+      </div>
+
+      {isLoading ? (
+        <ClipsLibrarySkeleton viewMode={viewMode} />
+      ) : unavailable ? (
+        <AppQueryState
+          appearance="centered"
+          className="workspace-glass-panel"
+          title="Couldn’t load your projects"
+          description="Try again to reconnect to your project library."
+          onRetry={retry}
+          retrying={isFetching}
+        />
+      ) : (
+        <>
+          {failed.length > 0 && (
+            <div className={styles.loadNotice} role="status">
+              <span>Some projects couldn’t load.</span>
+              <AppButton
+                variant="ghost"
+                size="sm"
+                icon={<RefreshCw aria-hidden="true" />}
+                isLoading={isFetching}
+                onClick={retry}
+              >
+                Retry
+              </AppButton>
+            </div>
+          )}
+          {results.length ? (
+            viewMode === "list" ? (
+              <ProjectList projects={results} />
+            ) : (
+              <ul className={styles.grid} aria-label="Video projects">
+                {results.map((project) => (
+                  <li key={project.href}>
+                    <LibraryProjectCard project={project} />
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : (
+            <AppQueryState
+              appearance="centered"
+              className="workspace-glass-panel"
+              icon={<Film aria-hidden="true" />}
+              title={noProjects ? "No projects yet" : "No matching projects"}
+              description={
+                noProjects
+                  ? "Add a source video to create your first project."
+                  : canLoadMore
+                    ? "No matches in the loaded projects. Change the filters or load more to keep looking."
+                    : "Try another search or change the project filters."
+              }
+            >
+              {noProjects ? (
+                <CreateProjectLink />
+              ) : (
+                <AppButton
+                  variant="outline"
+                  onClick={() => {
+                    setSearch("");
+                    setStatus("all");
+                    setProjectType("all");
+                  }}
+                >
+                  Clear filters
+                </AppButton>
+              )}
+            </AppQueryState>
+          )}
+        </>
+      )}
+
+      {!isLoading && canLoadMore && (
+        <div className={styles.pagination}>
           <AppButton
             variant="outline"
-            size="sm"
-            className="mt-4"
-            disabled={isFetching}
-            onClick={() => void refetch()}
+            disabled={isFetching && !loadingMore}
+            isLoading={loadingMore}
+            onClick={loadMore}
           >
-            {isFetching ? "Retrying..." : "Try again"}
+            Load more projects
           </AppButton>
-        </AppCard>
-      ) : statusFilter === "all" && total === 0 ? (
-        /* Zero videos onboarding empty state */
-        <AppCard className=" overflow-hidden" useDefaultClasses={false}>
-          <div className="px-6 py-9 flex flex-col items-center text-center">
-            <div className="h-14 w-14 rounded-md bg-primary/10 flex items-center justify-center mb-4 text-primary border border-primary/20">
-              <FilmIcon className="h-7 w-7" />
-            </div>
-            <h3 className="text-lg font-bold text-foreground">No videos yet</h3>
-            <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground max-w-md">
-              Start with a YouTube or Vimeo link.
-            </p>
-            <AppButton
-              variant="default"
-              size="default"
-              onClick={() => router.push("/short-clips")}
-              icon={<PlusIcon className="h-4 w-4" />}
-              className="mt-5 font-semibold shadow-sm"
-            >
-              Create your first clips
-            </AppButton>
-          </div>
-        </AppCard>
-      ) : filteredJobs.length === 0 ? (
-        /* Filtered to zero */
-        <AppCard className="p-0 overflow-hidden" useDefaultClasses={false}>
-          <div className="flex flex-col items-center py-12 px-6 text-center gap-3">
-            <FilmIcon className="h-10 w-10 text-muted-foreground/30" />
-            <p className="text-sm font-semibold text-foreground">
-              No videos match your criteria
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Try adjusting your search query or reset your status filter.
-            </p>
-            <AppButton
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setPage(1);
-                setStatusFilter("all");
-                setSearchQuery("");
-              }}
-              className="mt-1"
-            >
-              Show all videos
-            </AppButton>
-          </div>
-        </AppCard>
-      ) : (
-        /* Render Videos */
-        <div className="space-y-6">
-          <LibraryItems viewMode={viewMode}>
-            {filteredJobs.map((job) => (
-              <SourceVideoCard
-                key={job._id || job.id}
-                job={job}
-                viewMode={viewMode}
-              />
-            ))}
-          </LibraryItems>
-          <LibraryPagination
-            page={page}
-            totalPages={totalPages}
-            onPageChange={setPage}
-          />
         </div>
       )}
-    </PageContent>
+    </section>
   );
 }

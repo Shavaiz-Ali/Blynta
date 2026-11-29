@@ -4,6 +4,7 @@ import {
   useMutation,
   UseMutationOptions,
   UseMutationResult,
+  useInfiniteQuery,
   useQuery,
   useQueryClient,
   UseQueryOptions,
@@ -54,27 +55,49 @@ export const jobsQueryKeys = {
 /*                  useJobs — GET /jobs (paginated + filtered)                */
 /* -------------------------------------------------------------------------- */
 
+async function fetchJobs(params?: JobsListParams, signal?: AbortSignal) {
+  const { data } = await axiosClient.get<JobsListResult>(
+    API_ENDPOINTS.jobs.list,
+    { params, signal },
+  );
+  return data;
+}
+
 export function useJobs(
   params?: JobsListParams,
   opts?: Omit<UseQueryOptions<JobsListResult, Error>, "queryKey" | "queryFn">,
 ): UseQueryResult<JobsListResult, Error> {
   return useQuery({
     queryKey: jobsQueryKeys.list(params),
-    queryFn: async () => {
-      const { data } = await axiosClient.get<JobsListResult>(
-        API_ENDPOINTS.jobs.list,
-        {
-          params,
-        },
-      );
-      return data;
-    },
+    queryFn: ({ signal }) => fetchJobs(params, signal),
     staleTime: 1000 * 10,
     refetchInterval: (query) =>
       query.state.data?.jobs.some((job) => processingPollInterval(job.status))
         ? 5000
         : false,
     ...opts,
+  });
+}
+
+export function useInfiniteJobs(
+  params: Omit<JobsListParams, "page">,
+  enabled: boolean,
+) {
+  return useInfiniteQuery({
+    queryKey: [...jobsQueryKeys.lists(), "pages", params],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      fetchJobs({ ...params, page: pageParam }, signal),
+    getNextPageParam: (lastPage, _, page) =>
+      page < lastPage.totalPages ? page + 1 : undefined,
+    enabled,
+    staleTime: 10_000,
+    refetchInterval: (query) =>
+      query.state.data?.pages.some(({ jobs }) =>
+        jobs.some((job) => processingPollInterval(job.status)),
+      )
+        ? 5000
+        : false,
   });
 }
 

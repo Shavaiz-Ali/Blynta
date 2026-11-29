@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import type { ReactNode, Ref } from "react";
-import { ChevronRight, Menu } from "lucide-react";
+import { ChevronRight, House, Menu } from "lucide-react";
 import { AppButton } from "@blynta/ui";
 import type { UserProfile } from "@/features/auth/types";
 import { AppHeaderRight } from "./AppHeaderRight";
@@ -27,10 +27,22 @@ export function AppHeader({
   onInvite: () => void;
   credits: ReactNode;
 }) {
-  const { title, pageHeading, breadcrumb } = getAppRoute(usePathname());
+  const {
+    title,
+    pageHeading,
+    showHeaderTitle = true,
+    projectDetails,
+    clipDetails,
+    breadcrumb,
+  } = getAppRoute(usePathname());
   return (
     <>
-      <header data-app-header="" className="workspace-header">
+      <header
+        data-app-header=""
+        data-project-details={projectDetails || undefined}
+        data-clip-details={clipDetails || undefined}
+        className="workspace-header"
+      >
         <AppButton
           ref={menuRef}
           variant="ghost"
@@ -45,11 +57,12 @@ export function AppHeader({
           <Menu aria-hidden="true" />
         </AppButton>
         <WorkspaceBrand className="workspace-header-brand" />
-        {pageHeading ? (
-          <span className="workspace-header-title">{title}</span>
-        ) : (
-          <h1 className="workspace-header-title">{title}</h1>
-        )}
+        {showHeaderTitle &&
+          (pageHeading ? (
+            <span className="workspace-header-title">{title}</span>
+          ) : (
+            <h1 className="workspace-header-title">{title}</h1>
+          ))}
         <AppHeaderRight
           profile={profile}
           plan={plan}
@@ -58,15 +71,23 @@ export function AppHeader({
         />
       </header>
       {breadcrumb && (
-        <nav aria-label="Breadcrumb" className="workspace-breadcrumb">
+        <nav
+          aria-label="Breadcrumb"
+          data-project-details={projectDetails || undefined}
+          data-clip-details={clipDetails || undefined}
+          className="workspace-breadcrumb"
+        >
           <ol className="flex min-h-8 min-w-0 items-center gap-2 text-xs text-muted-foreground">
             {[{ title: "Home", href: "/dashboard" }, ...breadcrumb.parents].map(
               ({ title, href }) => (
                 <li key={href} className="flex shrink-0 items-center gap-2">
                   <Link
                     href={href}
-                    className="rounded-sm py-1.5 hover:text-foreground"
+                    className="inline-flex items-center gap-1.5 rounded-sm py-1.5 hover:text-foreground"
                   >
+                    {clipDetails && href === "/dashboard" && (
+                      <House aria-hidden="true" className="size-3.5" />
+                    )}
                     {title}
                   </Link>
                   <ChevronRight className="size-3" aria-hidden="true" />

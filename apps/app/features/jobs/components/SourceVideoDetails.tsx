@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { JobStatus, useJob, useDeleteJob, useCancelJob } from "@/features/jobs";
 import { PageContent } from "@/components/layout/PageContent";
 
+import { ApiError } from "@/config/axiosClient";
 import { AppButton } from "@blynta/ui";
 import { ShortClipReview } from "./ShortClipReview";
 import { WorkStatus } from "@/features/production/WorkStatus";
@@ -13,6 +14,11 @@ import { ToolLink } from "@/features/production/ToolPage";
 import { JobProcessingView } from "./JobProcessingView";
 import { FailedStateCard } from "./FailedStateCard";
 import { SourceVideoDetailsSkeleton } from "./SourceVideoDetailsSkeleton";
+import {
+  ProjectDetailsContent,
+  ProjectDetailsPage,
+  ProjectDetailsSkeleton,
+} from "./ProjectDetailsContent";
 import {
   getJobDisplayTitle,
   getJobThumbnail,
@@ -39,9 +45,8 @@ export function SourceVideoDetails({
   shortTool,
 }: SourceVideoDetailsProps) {
   const router = useRouter();
-  const { data: job, isLoading, error } = useJob(jobId);
+  const { data: job, isLoading, error, refetch } = useJob(jobId);
   const libraryHref = shortTool ? "/short-clips" : "/my-clips";
-  const SourceHeading = "h1";
 
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
@@ -93,6 +98,7 @@ export function SourceVideoDetails({
   };
 
   if (isLoading) {
+    if (!shortTool) return <ProjectDetailsSkeleton />;
     return (
       <PageContent>
         <SourceVideoDetailsSkeleton />
@@ -101,12 +107,15 @@ export function SourceVideoDetails({
   }
 
   if (!job) {
+    const DetailsLayout = shortTool ? PageContent : ProjectDetailsPage;
     return (
-      <PageContent>
+      <DetailsLayout>
         <div className="rounded-2xl border border-destructive/30 bg-card p-10 text-center shadow-sm max-w-lg mx-auto my-12">
           <AlertTriangleIcon className="h-10 w-10 text-destructive mx-auto mb-3" />
           <h3 className="text-base font-bold text-foreground">
-            This video is no longer available
+            {error instanceof ApiError && error.status === 404
+              ? "Video not found"
+              : "Couldn’t load this video"}
           </h3>
           <p className="text-xs text-muted-foreground mt-1">
             {error?.message ||
@@ -118,10 +127,13 @@ export function SourceVideoDetails({
             onClick={() => router.push(libraryHref)}
             className="mt-4"
           >
-            Back to Clips Library
+            Back to library
+          </AppButton>
+          <AppButton variant="link" size="sm" onClick={() => void refetch()}>
+            Retry video
           </AppButton>
         </div>
-      </PageContent>
+      </DetailsLayout>
     );
   }
 
@@ -152,8 +164,28 @@ export function SourceVideoDetails({
     (clip) => clip.status === JobStatus.FAILED,
   );
   const thumbnail = getJobThumbnail(job);
+  const actions = {
+    sourceUrl: job.sourceUrl,
+    cancellationAvailable:
+      isEarlyProcessing ||
+      isCuttingClips ||
+      isCancelling ||
+      shutdownUnconfirmed,
+    cancelling: isCancelling || cancelMutation.isPending,
+    canDelete,
+    onCancel: () => setCancelOpen(true),
+    onDelete: () => setDeleteOpen(true),
+  };
+  const updatesError = error && (
+    <p role="alert" className="text-sm text-destructive">
+      Job updates are unavailable.{" "}
+      <AppButton variant="link" onClick={() => void refetch()}>
+        Retry updates
+      </AppButton>
+    </p>
+  );
 
-  return (
+  const shortDetails = shortTool && (
     <PageContent>
       {job.billing && (
         <div
@@ -184,9 +216,9 @@ export function SourceVideoDetails({
             )}
           </div>
           <div className="min-w-0">
-            <SourceHeading className="text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
               {getJobDisplayTitle(job, 100)}
-            </SourceHeading>
+            </h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span className="tabular-nums">{duration} source</span>
               <span>
@@ -200,12 +232,10 @@ export function SourceVideoDetails({
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {shortTool && (
-            <ToolLink href={libraryHref}>
-              <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
-              Short Clips
-            </ToolLink>
-          )}
+          <ToolLink href={libraryHref}>
+            <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
+            Short Clips
+          </ToolLink>
           {job.sourceUrl && (
             <a
               href={job.sourceUrl}
@@ -216,19 +246,7 @@ export function SourceVideoDetails({
               <ExternalLinkIcon className="size-3.5" /> Original video
             </a>
           )}
-          <VideoActionsDropdown
-            sourceUrl={job.sourceUrl}
-            cancellationAvailable={
-              isEarlyProcessing ||
-              isCuttingClips ||
-              isCancelling ||
-              shutdownUnconfirmed
-            }
-            cancelling={isCancelling || cancelMutation.isPending}
-            canDelete={canDelete}
-            onCancel={() => setCancelOpen(true)}
-            onDelete={() => setDeleteOpen(true)}
-          />
+          <VideoActionsDropdown {...actions} />
         </div>
       </div>
 
@@ -238,6 +256,7 @@ export function SourceVideoDetails({
         isCancelled ||
         isFailed) && <JobProcessingView job={job} />}
       {isFailed && !hasClipFailures && <FailedStateCard job={job} />}
+      {updatesError}
       {clipsCount > 0 && <ShortClipReview job={job} />}
       {isCompleted && hasClipFailures && <JobProcessingView job={job} />}
       {isCompleted && clipsCount === 0 && !hasClipFailures && (
@@ -248,6 +267,19 @@ export function SourceVideoDetails({
           </p>
           <ToolLink href="/short-clips">New short clips</ToolLink>
         </section>
+      )}
+    </PageContent>
+  );
+
+  return (
+    <>
+      {shortDetails || (
+        <ProjectDetailsContent
+          job={job}
+          jobId={jobId}
+          actions={actions}
+          updatesError={updatesError}
+        />
       )}
 
       <AppDialog
@@ -308,6 +340,6 @@ export function SourceVideoDetails({
           </>
         }
       />
-    </PageContent>
+    </>
   );
 }
