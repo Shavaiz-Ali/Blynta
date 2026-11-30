@@ -67,6 +67,9 @@ export const HighlightSchema = SchemaFactory.createForClass(Highlight);
 // A finished, cut clip — the actual deliverable to the user
 @Schema({ timestamps: true })
 export class Clip {
+  createdAt?: Date;
+  updatedAt?: Date;
+
   @Prop({ default: false })
   retryRequested?: boolean;
 
@@ -180,10 +183,14 @@ export class Job {
   @Prop({ default: false })
   deletionRequested?: boolean;
 
+  createdAt: Date;
   updatedAt: Date;
 
   @Prop({ default: false })
   pipelineRetryRequested?: boolean;
+
+  @Prop()
+  retryCount?: number;
 
   @Prop({ default: false })
   renderRetryRequested?: boolean;
@@ -284,3 +291,4 @@ export class Job {
 }
 
 export const JobSchema = SchemaFactory.createForClass(Job);
+JobSchema.index({ userId: 1, createdAt: -1, _id: -1 });

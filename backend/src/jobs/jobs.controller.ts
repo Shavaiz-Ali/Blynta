@@ -1,5 +1,4 @@
-import { highlightPolicy } from '../media/highlight-policy';
-import { requiresSourceApproval } from '../billing/source-authorization';
+import { estimateJob } from './job-estimate';
 import {
   Body,
   Controller,
@@ -11,10 +10,7 @@ import {
   Request,
   UseGuards,
   Logger,
-  ServiceUnavailableException,
-  BadRequestException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { DownloadClipDto } from './dto/download-clip.dto';
 import { clipFailure } from './clip-failure';
 import { jobFailure } from './job-failure';
@@ -32,13 +28,7 @@ import { UserPlan } from '../users/schemas/user.schema';
 import { JobDocument, JobStatus } from './schemas/job.schema';
 import { STYLE_PRESETS } from '../media/style-presets';
 import { ActivitiesService } from '../activities/activities.service';
-import {
-  ActivityActorType,
-  ActivityCategory,
-  ActivitySeverity,
-  ActivityStatus,
-  ActivityType,
-} from '../activities/schemas/activity.schema';
+import { requestShortClipDownload, signShortClip } from './job-clip-delivery';
 
 @Controller('jobs')
 @UseGuards(AuthGuard('jwt'))
@@ -153,66 +143,14 @@ export class JobsController {
     @Request() req: { user: { userId: string } },
     @Body() body: PreflightJobDto,
   ) {
-    if (!this.credits?.enabled || !this.videoDownload)
-      throw new ServiceUnavailableException(
-        'Usage-based billing is not active',
-      );
-    const metadata = await this.videoDownload.fetchVideoMetadata(
-      body.sourceUrl,
+    return estimateJob(
+      req.user.userId,
+      body,
+      this.jobsService,
+      this.usersService,
+      this.credits,
+      this.videoDownload,
     );
-    if (
-      !Number.isFinite(metadata.duration) ||
-      metadata.duration <= 0 ||
-      metadata.duration > 14400
-    )
-      throw new BadRequestException(
-        'Verified source duration is unavailable or exceeds the four-hour limit',
-      );
-    let verifiedDuration = metadata.duration;
-    if (body.reviewJobId) {
-      const failed = await this.jobsService.getJobById(
-        req.user.userId,
-        body.reviewJobId,
-      );
-      if (
-        failed.status !== JobStatus.FAILED ||
-        failed.sourceUrl !== body.sourceUrl ||
-        !requiresSourceApproval(failed.errorMessage)
-      )
-        throw new BadRequestException(
-          'Review the original failed video to request a revised authorization',
-        );
-      if (
-        Number.isFinite(failed.measuredSourceSeconds) &&
-        failed.measuredSourceSeconds! > 0
-      )
-        verifiedDuration = Math.max(
-          verifiedDuration,
-          failed.measuredSourceSeconds!,
-        );
-    }
-    if (verifiedDuration > 14400)
-      throw new BadRequestException(
-        'The downloaded source exceeds the supported four-hour limit',
-      );
-    const sourceSeconds = Math.ceil(verifiedDuration);
-    const account = await this.usersService.findById(req.user.userId);
-    const policy = highlightPolicy(account?.plan, sourceSeconds);
-    const maxOutputSeconds = body.maxOutputSeconds ?? policy.outputSeconds;
-    if (maxOutputSeconds < policy.outputSeconds)
-      throw new BadRequestException(
-        `Authorize at least ${policy.outputSeconds} output seconds for the ${policy.min}–${policy.max} clip target`,
-      );
-    return {
-      ...(await this.credits.estimate(
-        req.user.userId,
-        sourceSeconds,
-        Math.min(maxOutputSeconds, sourceSeconds),
-      )),
-      metadataSourceSeconds: metadata.duration,
-      clipTargetMin: policy.min,
-      clipTargetMax: policy.max,
-    };
   }
 
   // POST /jobs — create a new clip job
@@ -335,15 +273,13 @@ export class JobsController {
     @Param('jobId') jobId: string,
     @Param('clipId') clipId: string,
   ): Promise<{ signedUrl: string }> {
-    const { clip } = await this.jobsService.getClipForDownload(
-      req.user.userId,
-      jobId,
-      clipId,
-    );
     return {
-      signedUrl: await this.r2Service.getSignedDownloadUrl(
-        clip.r2ObjectKey,
-        3600,
+      signedUrl: await signShortClip(
+        this.jobsService,
+        this.r2Service,
+        req.user.userId,
+        jobId,
+        clipId,
       ),
     };
   }
@@ -355,49 +291,16 @@ export class JobsController {
     @Param('clipId') clipId: string,
     @Body() dto: DownloadClipDto,
   ): Promise<{ signedUrl: string; requestId: string; actionId: string }> {
-    const requestId = randomUUID();
-    const dedupeKey = `activity:download:${req.user.userId}:${jobId}:${clipId}:${dto.actionId}`;
-    this.logger.log(
-      JSON.stringify({
-        phase: 'clip.download_requested',
-        requestId,
-        actionId: dto.actionId,
-        userId: req.user.userId,
-        jobId,
-        clipId,
-        activityType: ActivityType.CLIP_DOWNLOAD,
-        eventId: dedupeKey,
-      }),
-    );
-    const { clip } = await this.jobsService.getClipForDownload(
+    return requestShortClipDownload(
+      this.jobsService,
+      this.r2Service,
+      this.activitiesService,
+      this.logger,
       req.user.userId,
       jobId,
       clipId,
+      dto.actionId,
     );
-
-    const signedUrl = await this.r2Service.getSignedDownloadUrl(
-      clip.r2ObjectKey,
-      3600,
-    );
-
-    await this.activitiesService.queueCreate({
-      userId: req.user.userId,
-      type: ActivityType.CLIP_DOWNLOAD,
-      category: ActivityCategory.JOB,
-      title: 'Clip download requested',
-      description: 'A download link was generated for your clip.',
-      activityUrl: `/my-clips/${jobId}/clips/${clipId}`,
-      entityType: 'clip',
-      entityId: clip._id,
-      actorType: ActivityActorType.USER,
-      actorId: req.user.userId,
-      status: ActivityStatus.SUCCESS,
-      severity: ActivitySeverity.INFO,
-      dedupeKey,
-      metadata: { jobId, clipId, requestId, actionId: dto.actionId },
-    });
-
-    return { signedUrl, requestId, actionId: dto.actionId };
   }
 
   // DELETE /jobs/:jobId/clips/:clipId — remove a single clip from a job (Task 3)

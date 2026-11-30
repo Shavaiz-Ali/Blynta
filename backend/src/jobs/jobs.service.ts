@@ -7,7 +7,11 @@ import { highlightDurationSeconds } from '../media/highlight-duration';
 import { requiresSourceApproval } from '../billing/source-authorization';
 import { hostname } from 'node:os';
 import { CreditsService } from '../billing/credits.service';
-import { clipPrice, eligibleClipPrice } from '../billing/credit-pricing';
+import {
+  clipPrice,
+  eligibleClipPrice,
+  PricingSnapshot,
+} from '../billing/credit-pricing';
 import { randomUUID } from 'node:crypto';
 import { mediaExecution, ProcessingCancelled } from './cancellation-context';
 import {
@@ -36,6 +40,7 @@ import { HighlightDto } from '../media/services/highlight-detection.service';
 import { CreateJobDto } from './dto/create-job.dto';
 import { JobAccessDeniedException } from '../common/exceptions';
 import { UsersService } from '../users/users.service';
+import { UserPlan } from '../users/schemas/user.schema';
 import {
   JOBS_QUEUE,
   JOBS_TYPES,
@@ -279,124 +284,168 @@ export class JobsService {
     }
   }
 
-  async createJob(userId: string, dto: CreateJobDto): Promise<JobDocument> {
-    let operationId: string | undefined;
-    let relatedId: string | undefined;
-    let clipTargetMax: number | undefined;
-    let highlightModel: HighlightModelSelection | undefined;
+  async createJob(
+    userId: string,
+    dto: CreateJobDto,
+    project?: { validateSource: (pricing: PricingSnapshot) => Promise<void> },
+  ): Promise<JobDocument> {
+    const {
+      operationId: requestId,
+      sourceSeconds,
+      maxOutputSeconds,
+      authorizedCredits,
+    } = dto;
+    // Projects share one ledger key across short creation, long analysis, and export.
+    // Existing /jobs approvals keep their historical key.
+    const operationId = project ? requestId : `clips-${userId}-${requestId}`;
+    const settings = [
+      dto.sourceUrl,
+      sourceSeconds,
+      maxOutputSeconds,
+      dto.customPrompt,
+      dto.aiModel,
+      dto.modelId,
+      dto.stylePreset,
+      dto.pricingVersion,
+    ];
+    const fingerprint = JSON.stringify(
+      project
+        ? ['short-project', dto.sourcePlatform, authorizedCredits, ...settings]
+        : settings,
+    );
+    if (project && requestId && this.credits) {
+      const operation = await this.credits.operations
+        .findOne({ operationId })
+        .lean();
+      if (operation) {
+        if (
+          operation.userId !== userId ||
+          operation.fingerprint !== fingerprint
+        )
+          throw new ConflictException(
+            'Operation ID has already been used for different work',
+          );
+        const existing = await this.findJob(operation.relatedId);
+        if (existing) return existing;
+        throw new ConflictException(
+          'This operation has ended. Submit a new authorization.',
+        );
+      }
+    }
     if (!this.credits?.enabled)
       throw new ServiceUnavailableException(
         'Usage-based billing is not active. New processing is temporarily unavailable.',
       );
-    if (this.credits.enabled) {
-      if (
-        !dto.operationId ||
-        !dto.sourceSeconds ||
-        !dto.maxOutputSeconds ||
-        !dto.authorizedCredits
-      )
-        throw new ConflictException(
-          'Confirm a source duration limit and output budget before starting',
-        );
-      const pricing = this.credits.pricing();
-      if (dto.pricingVersion !== pricing.version)
-        throw new ConflictException(
-          'Pricing changed. Review your estimate again.',
-        );
-      const amount = clipPrice(
-        dto.sourceSeconds,
-        dto.maxOutputSeconds,
-        pricing,
-      ).totalCredits;
-      if (amount !== dto.authorizedCredits)
-        throw new ConflictException('Review the current credit estimate');
-      const user = await this.usersService.findById(userId);
-      if (!user || !user.isActive)
-        throw new ConflictException('Account is not active');
-      if (
-        user.plan === 'free' &&
-        (dto.customPrompt ||
-          (dto.aiModel && dto.aiModel !== 'default') ||
-          STYLE_PRESETS[dto.stylePreset || 'default']?.isPro)
-      )
-        throw new ConflictException(
-          'Advanced clip options require a paid plan',
-        );
-      const policy = highlightPolicy(user.plan, dto.sourceSeconds);
-      if (dto.maxOutputSeconds < policy.outputSeconds)
-        throw new ConflictException(
-          `Output budget is too small for the ${policy.min}–${policy.max} clip target. Review a larger estimate.`,
-        );
-      clipTargetMax = policy.max;
-      if (dto.aiModel && dto.aiModel !== 'default')
-        throw new ConflictException(
-          'Use a registered model selection instead of an external model identifier',
-        );
-      if (this.highlightRouting)
-        highlightModel = await this.highlightRouting.select(
-          userId,
-          dto.modelId,
-        );
-      else if (dto.modelId)
-        throw new ServiceUnavailableException('AI registry is unavailable');
-      operationId = `clips-${userId}-${dto.operationId}`;
-      const op = await this.credits.reserve({
-        userId,
-        operationId,
-        product: 'ai-clips',
-        relatedId: new Types.ObjectId().toString(),
-        sourceSeconds: dto.sourceSeconds,
-        maxOutputSeconds: dto.maxOutputSeconds,
-        amount,
-        pricing,
-        fingerprint: JSON.stringify([
-          dto.sourceUrl,
-          dto.sourceSeconds,
-          dto.maxOutputSeconds,
-          dto.customPrompt,
-          dto.aiModel,
-          dto.modelId,
-          dto.stylePreset,
-          pricing.version,
-        ]),
+    if (
+      !requestId ||
+      !operationId ||
+      !sourceSeconds ||
+      !maxOutputSeconds ||
+      !authorizedCredits
+    )
+      throw new ConflictException(
+        'Confirm a source duration limit and output budget before starting',
+      );
+    const pricing = this.credits.pricing();
+    if (dto.pricingVersion !== pricing.version)
+      throw new ConflictException(
+        'Pricing changed. Review your estimate again.',
+      );
+    const amount = clipPrice(
+      sourceSeconds,
+      maxOutputSeconds,
+      pricing,
+    ).totalCredits;
+    if (amount !== authorizedCredits)
+      throw new ConflictException('Review the current credit estimate');
+    const user = await this.usersService.findById(userId);
+    if (!user || !user.isActive)
+      throw new ConflictException('Account is not active');
+    if (
+      user.plan === UserPlan.FREE &&
+      (dto.customPrompt ||
+        (dto.aiModel && dto.aiModel !== 'default') ||
+        STYLE_PRESETS[dto.stylePreset || 'default']?.isPro)
+    )
+      throw new ConflictException('Advanced clip options require a paid plan');
+    const policy = highlightPolicy(user.plan, sourceSeconds);
+    if (maxOutputSeconds < policy.outputSeconds)
+      throw new ConflictException(
+        `Output budget is too small for the ${policy.min}–${policy.max} clip target. Review a larger estimate.`,
+      );
+    if (dto.aiModel && dto.aiModel !== 'default')
+      throw new ConflictException(
+        'Use a registered model selection instead of an external model identifier',
+      );
+    let highlightModel: HighlightModelSelection | undefined;
+    if (this.highlightRouting)
+      highlightModel = await this.highlightRouting.select(userId, dto.modelId);
+    else if (dto.modelId)
+      throw new ServiceUnavailableException('AI registry is unavailable');
+    await project?.validateSource(pricing);
+
+    const candidateId = new Types.ObjectId();
+    const newJob = (id: Types.ObjectId) =>
+      new this.jobModel({
+        _id: id,
+        creditOperationId: operationId,
+        clipTargetMax: policy.max,
+        creditSourceSeconds: sourceSeconds,
+        creditOutputSeconds: maxOutputSeconds,
+        userId: new Types.ObjectId(userId),
+        sourceUrl: dto.sourceUrl,
+        sourcePlatform: dto.sourcePlatform,
+        status: JobStatus.PENDING,
+        customPrompt: dto.customPrompt,
+        aiModel: dto.aiModel,
+        highlightModel,
+        stylePreset: dto.stylePreset || 'default',
+        resolutionUsed: dto.resolution,
+        progressPercent: 0,
+        pipelineRetryRequested: true,
       });
-      relatedId = op.relatedId;
-      const existing = await this.findJob(relatedId);
+    const reservation = {
+      userId,
+      operationId,
+      product: 'ai-clips' as const,
+      ...(project ? { kind: 'clips' as const } : {}),
+      relatedId: candidateId.toHexString(),
+      sourceSeconds,
+      maxOutputSeconds,
+      amount,
+      pricing,
+      fingerprint,
+    };
+    const op = project
+      ? await this.credits.reserve(reservation, async (session) => {
+          await newJob(candidateId).save({ session });
+        })
+      : await this.credits.reserve(reservation);
+    let saved: JobDocument;
+    const existing = await this.findJob(op.relatedId);
+    if (project) {
+      if (!existing)
+        throw new ConflictException(
+          'This operation has ended. Submit a new authorization.',
+        );
+      if (op.relatedId !== candidateId.toHexString()) return existing;
+      saved = existing;
+    } else {
       if (existing) return existing;
       if (op.status !== 'reserved')
         throw new ConflictException(
           'This operation has ended. Submit a new authorization.',
         );
-    }
-
-    const job = new this.jobModel({
-      ...(relatedId ? { _id: new Types.ObjectId(relatedId) } : {}),
-      creditOperationId: operationId,
-      clipTargetMax,
-      creditSourceSeconds: dto.sourceSeconds,
-      creditOutputSeconds: dto.maxOutputSeconds,
-      userId: new Types.ObjectId(userId),
-      sourceUrl: dto.sourceUrl,
-      sourcePlatform: dto.sourcePlatform,
-      status: JobStatus.PENDING,
-      customPrompt: dto.customPrompt,
-      aiModel: dto.aiModel,
-      highlightModel,
-      stylePreset: dto.stylePreset || 'default',
-      resolutionUsed: dto.resolution,
-      progressPercent: 0,
-      pipelineRetryRequested: true,
-    });
-    let saved: JobDocument;
-    try {
-      saved = await job.save();
-    } catch (error) {
-      if ((error as { code?: number }).code === 11000 && relatedId) {
-        const existing = await this.findJob(relatedId);
-        if (existing) return existing;
+      try {
+        saved = await newJob(new Types.ObjectId(op.relatedId)).save();
+      } catch (error) {
+        if ((error as { code?: number }).code === 11000) {
+          const winner = await this.findJob(op.relatedId);
+          if (winner) return winner;
+        }
+        // Durable reservations without a parent are recovered by reconciliation.
+        throw error;
       }
-      // Durable reservations without a parent are recovered by reconciliation.
-      throw error;
     }
 
     try {
@@ -1369,10 +1418,16 @@ export class JobsService {
   async retryJob(
     userId: string,
     jobId: string,
+    attempt?: number,
   ): Promise<{ jobId: string; status: string }> {
     await this.getJobById(userId, jobId); // ownership check + NotFoundException
     const job = await this.jobModel.findById(jobId).exec();
     if (!job) throw new NotFoundException('Job not found');
+    const currentAttempt = job.retryCount ?? 0;
+    if (attempt !== undefined && currentAttempt === attempt + 1)
+      return { jobId, status: 'queued_for_retry' };
+    if (attempt !== undefined && attempt !== currentAttempt)
+      throw new ConflictException('Retry the current failed project attempt');
     if (job.status !== JobStatus.FAILED) {
       throw new ConflictException('Only failed jobs can be retried');
     }
@@ -1392,6 +1447,11 @@ export class JobsService {
             status: JobStatus.FAILED,
             cancellationRequestedAt: null,
             deletionRequested: { $ne: true },
+            ...(attempt === 0
+              ? { retryCount: { $in: [0, null] } }
+              : attempt !== undefined
+                ? { retryCount: attempt }
+                : {}),
           },
           {
             $set: {
@@ -1412,6 +1472,7 @@ export class JobsService {
                 : {}),
             },
             $unset: { errorMessage: '', errorStage: '' },
+            $inc: { retryCount: 1 },
           },
           {
             returnDocument: 'after',
@@ -1496,13 +1557,23 @@ export class JobsService {
       .exec();
   }
 
-  async retryClip(userId: string, jobId: string, clipId: string) {
+  async retryClip(
+    userId: string,
+    jobId: string,
+    clipId: string,
+    attempt?: number,
+  ) {
     const job = await this.getJobById(userId, jobId);
     if (job.cancellationRequestedAt || job.deletionRequested)
       throw new ConflictException('Cancelled videos cannot be retried.');
     const index = job.clips.findIndex((clip) => clip._id.toString() === clipId);
     const clip = job.clips[index];
     if (!clip) throw new NotFoundException('Clip not found');
+    const currentAttempt = clip.retryCount ?? 0;
+    if (attempt !== undefined && currentAttempt === attempt + 1)
+      return { jobId, clipId, status: 'queued' as const };
+    if (attempt !== undefined && attempt !== currentAttempt)
+      throw new ConflictException('Retry the current failed clip attempt');
     if (clip.status !== JobStatus.FAILED && !clip.retryRequested)
       throw new ConflictException('This clip is already processing or ready.');
     if (!job.renderManifestReady)
@@ -1543,7 +1614,15 @@ export class JobsService {
               cancellationRequestedAt: null,
               deletionRequested: { $ne: true },
               clips: {
-                $elemMatch: { _id: clip._id, status: JobStatus.FAILED },
+                $elemMatch: {
+                  _id: clip._id,
+                  status: JobStatus.FAILED,
+                  ...(attempt === 0
+                    ? { retryCount: { $in: [0, null] } }
+                    : attempt !== undefined
+                      ? { retryCount: attempt }
+                      : {}),
+                },
               },
             },
             {

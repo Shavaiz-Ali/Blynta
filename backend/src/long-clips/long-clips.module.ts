@@ -38,7 +38,7 @@ import { LongClipsService } from './long-clips.service';
     StorageModule,
   ],
   providers: [LongClipsService, LongClipExecution],
-  exports: [LongClipsService, LongClipExecution],
+  exports: [LongClipsService, LongClipExecution, MongooseModule],
 })
 export class LongClipsCoreModule {}
 

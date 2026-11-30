@@ -13,11 +13,13 @@ const approval = {
   pricingVersion: z.string().min(1).max(80),
   authorizedCredits: z.number().int().positive(),
 };
-const clipExport = z.object({
-  suggestionId: z.string().regex(/^[a-f0-9]{32}$/),
+export const longClipExportSettings = z.object({
   startTime: z.number().nonnegative().max(14400).optional(),
   endTime: z.number().positive().max(14400).optional(),
   captions: z.boolean().default(false),
+});
+const clipExport = longClipExportSettings.extend({
+  suggestionId: z.string().regex(/^[a-f0-9]{32}$/),
 });
 
 export class LongClipEstimateDto extends createZodDto(analysis.strict()) {}

@@ -24,6 +24,7 @@ import { StudioModule } from './studio/studio.module';
 import { AiEditorModule } from './ai-editor/ai-editor.module';
 import { AIEditingAgentModule } from './ai-editor/agent/ai-editing-agent.module';
 import { LongClipsModule } from './long-clips/long-clips.module';
+import { ProjectsModule } from './projects/projects.module';
 
 const logger = new Logger('MongooseModule');
 
@@ -80,6 +81,7 @@ const logger = new Logger('MongooseModule');
     AuthModule,
     JobsModule,
     LongClipsModule,
+    ProjectsModule,
     RedisModule,
     SharesModule,
     YouTubeModule,
