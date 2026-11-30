@@ -69,6 +69,7 @@ export function ComposerPromptField({
       </div>
       <AppTextarea
         id={id}
+        name="instruction"
         rows={2}
         maxLength={2000}
         value={value}

@@ -40,6 +40,7 @@ export function StudioVideoPlayer({
   const [ratio, setRatio] = React.useState(9 / 16);
   const [fittedWidth, setFittedWidth] = React.useState<number>();
   const player = useVideoPlayback({ containerRef, videoRef }, { autoPlay });
+  const previewEnd = React.useRef<number>(undefined);
   React.useEffect(() => {
     if (pausePlayback) videoRef.current?.pause();
   }, [pausePlayback, src]);
@@ -47,6 +48,9 @@ export function StudioVideoPlayer({
     const video = videoRef.current;
     if (seekRequest && video && video.readyState >= 1) {
       video.currentTime = Math.min(seekRequest.seconds, video.duration);
+      previewEnd.current = seekRequest.endSeconds;
+      if (seekRequest.endSeconds !== undefined)
+        void video.play().catch(() => {});
     }
   }, [seekRequest]);
   React.useEffect(() => {
@@ -141,11 +145,26 @@ export function StudioVideoPlayer({
           preload="metadata"
           onClick={player.togglePlay}
           {...player.videoProps}
+          onTimeUpdate={(event) => {
+            const video = event.currentTarget;
+            if (
+              previewEnd.current !== undefined &&
+              video.currentTime >= previewEnd.current
+            ) {
+              previewEnd.current = undefined;
+              video.pause();
+            }
+            player.videoProps.onTimeUpdate();
+          }}
           onLoadedMetadata={(event) => {
             player.videoProps.onLoadedMetadata();
             const video = event.currentTarget;
-            if (seekRequest)
+            if (seekRequest) {
               video.currentTime = Math.min(seekRequest.seconds, video.duration);
+              previewEnd.current = seekRequest.endSeconds;
+              if (seekRequest.endSeconds !== undefined)
+                void video.play().catch(() => {});
+            }
             if (video.videoWidth && video.videoHeight)
               setRatio(video.videoWidth / video.videoHeight);
           }}

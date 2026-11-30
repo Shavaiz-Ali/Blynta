@@ -13,9 +13,11 @@ export function CaptionPage() {
         <ToolPanel title="Captioned MP4">
           <p className="text-sm leading-6 text-muted-foreground">
             Full-video caption processing and export are unavailable. You can
-            export a captioned segment from Long Clips.
+            export a longer segment with captions from Create Clips.
           </p>
-          <ToolLink href="/long-clips">Open Long Clips</ToolLink>
+          <ToolLink href="/dashboard?duration=5-10#create-clips">
+            Create Clips
+          </ToolLink>
         </ToolPanel>
       </div>
     </ToolPage>

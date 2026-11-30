@@ -1,21 +1,11 @@
-import { productSignInDestination } from "@blynta/auth/server";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
-import { ClipDetailView } from "@/features/jobs";
+import { clipHref } from "@/features/projects/presentation";
 
-export const dynamic = "force-dynamic";
-
-export default async function ClipStudioPage({
+export default async function LegacyPage({
   params,
 }: {
   params: Promise<{ id: string; clipId: string }>;
 }) {
-  const session = await auth();
-  if (!session?.user) {
-    redirect(await productSignInDestination());
-  }
-
   const { id, clipId } = await params;
-
-  return <ClipDetailView key={`${id}:${clipId}`} jobId={id} clipId={clipId} />;
+  redirect(clipHref(id, clipId));
 }

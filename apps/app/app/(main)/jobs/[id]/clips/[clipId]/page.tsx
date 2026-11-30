@@ -1,19 +1,11 @@
-import { productSignInDestination } from "@blynta/auth/server";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { clipHref } from "@/features/projects/presentation";
 
-export const dynamic = "force-dynamic";
-
-export default async function LegacyJobClipDetailPage({
+export default async function LegacyPage({
   params,
 }: {
   params: Promise<{ id: string; clipId: string }>;
 }) {
-  const session = await auth();
-  if (!session?.user) {
-    redirect(await productSignInDestination());
-  }
-
   const { id, clipId } = await params;
-  redirect(`/my-clips/${id}/clips/${clipId}`);
+  redirect(clipHref(id, clipId));
 }

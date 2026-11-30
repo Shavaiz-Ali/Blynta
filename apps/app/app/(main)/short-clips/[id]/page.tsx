@@ -1,10 +1,11 @@
-import { SourceVideoDetails } from "@/features/jobs";
+import { redirect } from "next/navigation";
+import { projectHref } from "@/features/projects/presentation";
 
-export default async function ShortClipJobPage({
+export default async function LegacyPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <SourceVideoDetails jobId={id} shortTool />;
+  redirect(projectHref(id));
 }

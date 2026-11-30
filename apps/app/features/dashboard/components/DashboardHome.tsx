@@ -16,7 +16,8 @@ import {
   TranscriptSourcePicker,
   useTranscriptSource,
 } from "@/features/production/TranscriptSourcePicker";
-import { RecentWork } from "@/features/production/WorkHistory";
+import { ProjectsList } from "@/features/projects/ProjectsList";
+import type { ProjectDuration } from "@blynta/api-client";
 import { HeroInput } from "./HeroInput";
 import styles from "./DashboardHome.module.css";
 
@@ -35,16 +36,16 @@ function CaptionCreation({ active }: { active: boolean }) {
       <div className={styles.workflowActions}>
         <p>
           Full-video captioning is unavailable. Add captions when exporting a
-          segment in Long Clips.
+          longer segment in Create Clips.
         </p>
         <AppLinkButton
-          render={<Link href="/long-clips" />}
+          render={<Link href="/dashboard?duration=5-10#create-clips" />}
           role="link"
           icon={<ArrowRight aria-hidden="true" />}
           iconPosition="right"
           className={styles.submit}
         >
-          Open Long Clips
+          Create Clips
         </AppLinkButton>
       </div>
     </div>
@@ -91,8 +92,10 @@ function TranscriptionCreation({ active }: { active: boolean }) {
 
 export function DashboardHome({
   initialWorkflow = "clips",
+  initialDuration = "short",
 }: {
   initialWorkflow?: HomeWorkflow;
+  initialDuration?: ProjectDuration;
 }) {
   const [workflow, setWorkflow] = useState<HomeWorkflow>(initialWorkflow);
 
@@ -132,7 +135,11 @@ export function DashboardHome({
             ))}
           </TabsList>
           <TabsContent value="clips" keepMounted>
-            <HeroInput dashboard active={workflow === "clips"} />
+            <HeroInput
+              dashboard
+              initialDuration={initialDuration}
+              active={workflow === "clips"}
+            />
           </TabsContent>
           <TabsContent value="captions" keepMounted>
             <CaptionCreation active={workflow === "captions"} />
@@ -142,7 +149,7 @@ export function DashboardHome({
           </TabsContent>
         </Tabs>
       </section>
-      <RecentWork onAddSource={addSourceVideo} />
+      <ProjectsList recent onCreate={addSourceVideo} />
     </div>
   );
 }

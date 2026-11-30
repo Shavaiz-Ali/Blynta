@@ -148,7 +148,7 @@ test("every actual sidebar item uses segment-safe section matching", () => {
       items.map(({ label }) => label),
     ]),
     [
-      ["Workspace", ["Home", "My Clips", "Jobs"]],
+      ["Workspace", ["Home", "My Clips", "Projects"]],
       ["Edit", ["AI Studio", "Blynta Studio"]],
       ["Publish", ["Publications", "Calendar", "Social Accounts"]],
       ["Account", ["Settings", "Pricing", "Activity"]],
@@ -185,6 +185,9 @@ for (const pathname of [
   "/captions",
   "/transcription",
   "/job-history",
+  "/projects",
+  "/projects/job",
+  "/projects/job/clips/clip",
   "/billing",
   "/billing/usage",
   "/profile",

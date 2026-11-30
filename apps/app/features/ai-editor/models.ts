@@ -18,9 +18,11 @@ export interface AvailableEditingModels {
 }
 export function useAvailableEditingModels(
   task: AITask = AI_TASK.EDIT_PLANNING,
+  enabled = true,
 ) {
   return useQuery({
     queryKey: ["ai-editor", "available-models", task],
+    enabled,
     queryFn: async ({ signal }) =>
       (
         await axiosClient.get<AvailableEditingModels>(

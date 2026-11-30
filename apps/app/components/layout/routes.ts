@@ -12,27 +12,24 @@ type AppRoute = {
   };
 };
 
-export const newProjectHref = "/short-clips";
 export const creationInputId = "create-clips";
 export const homeCreationHref = `/dashboard#${creationInputId}`;
+export const newProjectHref = homeCreationHref;
 
 export function focusCreation() {
   document.getElementById(creationInputId)?.focus();
 }
 
-const jobsParent = { title: "Jobs", href: "/job-history" };
+const projectsParent = { title: "Projects", href: "/projects" };
 const clipsParent = { title: "My Clips", href: "/my-clips" };
 
 /** Match URL segments, including dynamic descendants, without substring matches. */
 const sections = {
   dashboard: { title: "Home" },
-  "short-clips": { title: "Short Clips", pageHeading: true },
-  "long-clips": { title: "Long Clips", pageHeading: true },
   captions: { title: "Add Captions", pageHeading: true },
   transcription: { title: "Transcription", pageHeading: true },
-  "job-history": { title: "Jobs", pageHeading: true },
+  projects: { title: "Projects", pageHeading: true },
   "my-clips": { title: "My Clips", pageHeading: true, showHeaderTitle: false },
-  jobs: { title: "My Clips" },
   studio: { title: "AI Studio", pageHeading: true },
   publications: { title: "Publications", pageHeading: true },
   calendar: { title: "Calendar", pageHeading: true },
@@ -65,47 +62,25 @@ export function getAppRoute(pathname: string): AppRoute {
             },
           }
         : { ...route, workspace: false };
-    case "short-clips":
-      return {
-        title: "Short clip job",
-        pageHeading: true,
-        workspace: false,
-        breadcrumb: { parents: [jobsParent], current: "Job details" },
-      };
-    case "long-clips":
-      return {
-        title: "Long clip analysis",
-        pageHeading: true,
-        workspace: false,
-        breadcrumb: {
-          parents: [{ ...jobsParent, href: "/job-history?tool=long" }],
-          current: "Analysis details",
-        },
-      };
-    case "jobs":
+    case "projects":
     case "my-clips": {
       const generatedClip = page === "clips" && Boolean(clip);
-      if (section === "my-clips" && !page) {
-        return {
-          title: "Project Details",
-          projectDetails: true,
-          workspace: false,
-          breadcrumb: { parents: [clipsParent], current: "Project Details" },
-        };
-      }
+      const parent = section === "projects" ? projectsParent : clipsParent;
+      const title = generatedClip ? "Clip details" : "Project details";
       return {
-        title: generatedClip ? "Clip details" : "Source video",
+        title,
+        projectDetails: !generatedClip,
         clipDetails: generatedClip,
-        pageHeading: !generatedClip,
+        pageHeading: true,
         workspace: false,
         breadcrumb: {
           parents: generatedClip
             ? [
-                clipsParent,
-                { title: "Source video", href: `/my-clips/${resource}` },
+                parent,
+                { title: "Project details", href: `/projects/${resource}` },
               ]
-            : [clipsParent],
-          current: generatedClip ? "Clip details" : "Video details",
+            : [parent],
+          current: title,
         },
       };
     }

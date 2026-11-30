@@ -1,6 +1,8 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import type { ApiEnvelope } from "@blynta/types";
 
+export * from "./projects";
+
 export type BackendEnvelope<T> = ApiEnvelope<T>;
 
 function backendFailure(data: unknown) {
@@ -35,7 +37,6 @@ export class ApiError extends Error {
   }
 }
 
-/** Shared transport only. Product endpoint definitions remain in each application's features. */
 export function createApiClient(
   baseURL: string | undefined,
   resolveToken: () => Promise<string | undefined>,

@@ -1,5 +1,5 @@
-import { LongClipStart } from "@/features/production/LongClipStart";
+import { redirect } from "next/navigation";
 
-export default function LongClipsPage() {
-  return <LongClipStart />;
+export default function LegacyPage() {
+  redirect("/dashboard?duration=5-10#create-clips");
 }

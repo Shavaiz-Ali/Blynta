@@ -208,8 +208,9 @@ export function useStylePresets(
   return useQuery({
     queryKey: ["style-presets"],
     queryFn: async () => {
-      const { data } =
-        await axiosClient.get<StylePresetInfo[]>("/style-presets");
+      const { data } = await axiosClient.get<StylePresetInfo[]>(
+        "/jobs/style-presets",
+      );
       return data;
     },
     staleTime: 1000 * 60 * 60,

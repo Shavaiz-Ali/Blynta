@@ -69,7 +69,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { label: "Home", href: "/dashboard", icon: House },
       { label: "My Clips", href: "/my-clips", icon: Film },
-      { label: "Jobs", href: "/job-history", icon: Layers },
+      { label: "Projects", href: "/projects", icon: Layers },
     ],
   },
   {

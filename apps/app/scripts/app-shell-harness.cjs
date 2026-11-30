@@ -176,18 +176,17 @@ function workspaceMocks() {
       "@/features/auth/queries": {
         useCurrentUser: () => result({ id: "fixture" }),
       },
-      "@/features/jobs": {
-        JobStatus: { COMPLETED: "completed" },
-        useJob: () =>
+      "@/features/projects/queries": {
+        useProjectClip: () =>
           result({
-            clips: [
-              { _id: clipId, status: "completed", startTime: 0, endTime: 30 },
-            ],
-            highlights: [
-              { startTime: 0, endTime: 30, clipTitle: "A clip ready to edit" },
-            ],
+            id: clipId,
+            projectId: jobId,
+            durationSeconds: 30,
+            progress: { status: "completed" },
+            actions: { download: true },
+            metadata: { title: "A clip ready to edit" },
           }),
-        useClipSignedUrl: () => result(undefined),
+        useProjectMedia: () => result(undefined),
       },
       "./models": {
         useAvailableEditingModels: () =>

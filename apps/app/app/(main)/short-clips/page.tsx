@@ -1,5 +1,5 @@
-import { ClipCreationPage } from "@/features/production/ClipCreationPage";
+import { redirect } from "next/navigation";
 
-export default function ShortClipsPage() {
-  return <ClipCreationPage mode="short" />;
+export default function LegacyPage() {
+  redirect("/dashboard#create-clips");
 }

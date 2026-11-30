@@ -1,5 +1,4 @@
 "use client";
-import { APP_ROUTES } from "@blynta/types/contracts";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -24,7 +23,8 @@ import { useStudioPreferences } from "./useStudioPreferences";
 import { StudioConversation } from "./StudioConversation";
 import { StudioRenderStatus } from "./StudioRenderStatus";
 import { PageContent } from "@/components/layout/PageContent";
-import { useJob, useClipSignedUrl, JobStatus } from "@/features/jobs";
+import { useProjectClip, useProjectMedia } from "@/features/projects/queries";
+import { clipHref } from "@/features/projects/presentation";
 import { useAvailableEditingModels } from "./models";
 import { ModelSelector, modelSelectionError } from "./ModelSelector";
 import { StudioVideoPlayer } from "@blynta/ui/player";
@@ -59,12 +59,11 @@ export function StudioWorkspace({
 }) {
   const validRoute =
     /^[a-f\d]{24}$/i.test(jobId) && /^[a-f\d]{24}$/i.test(clipId);
-  const job = useJob(validRoute ? jobId : "");
-  const clip = job.data?.clips.find((c) => String(c._id || c.id) === clipId);
+  const clip = useProjectClip(jobId, clipId, validRoute);
   const initialize = useInitializePlan();
   const initialized = useRef(false);
   const ready =
-    clip?.status === JobStatus.COMPLETED && !job.data?.deletionRequested;
+    clip.data?.progress.status === "completed" && clip.data.actions.download;
   useEffect(() => {
     if (ready && !initialized.current) {
       initialized.current = true;
@@ -129,7 +128,7 @@ export function StudioWorkspace({
   const render = useRenderAction(planId, "preview");
   const cancel = useRenderAction(planId, "cancel");
   const retry = useRenderAction(planId, "retry");
-  const original = useClipSignedUrl(ready ? jobId : "", ready ? clipId : "");
+  const original = useProjectMedia(jobId, clipId, !!ready);
   const assets = useEditingAssets();
   const attachments = useStudioAttachments(sessionId);
   const [mode, setMode] = useState<"original" | "preview">("original");
@@ -174,7 +173,8 @@ export function StudioWorkspace({
   const currentRevisionRendered = recentVersions.data?.items.some(
     (v) => v.revision === plan.data?.revision && v.status === "completed",
   );
-  const url = mode === "original" ? original.data : version.data?.outputUrl;
+  const url =
+    mode === "original" ? original.data?.url : version.data?.outputUrl;
   const completedNotice = useRef("");
   useEffect(() => {
     const current = version.data;
@@ -192,10 +192,7 @@ export function StudioWorkspace({
       void recentVersions.refetch();
     }
   }, [version.data, plan, recentVersions]);
-  const clipTitle =
-    job.data?.highlights?.find(
-      (h) => h.startTime === clip?.startTime && h.endTime === clip?.endTime,
-    )?.clipTitle || "AI video edit";
+  const clipTitle = clip.data?.metadata.title || "AI video edit";
   async function submit(reuse = false) {
     if (
       sendLock.current ||
@@ -353,9 +350,16 @@ export function StudioWorkspace({
   }
   function recoverPlayback() {
     setPlaybackFailed(true);
+    if (
+      mode === "original" &&
+      original.data &&
+      Date.now() - original.dataUpdatedAt <
+        Math.max(0, original.data.expiresInSeconds - 15) * 1000
+    )
+      return;
     const identity =
       mode === "original"
-        ? `original:${jobId}:${clipId}`
+        ? `original:${original.dataUpdatedAt}`
         : `preview:${selectedVersionId}`;
     if (!url || refreshedUrls.current.has(identity)) return;
     refreshedUrls.current.add(identity);
@@ -365,25 +369,25 @@ export function StudioWorkspace({
       },
     );
   }
-  if (!validRoute || (job.data && !clip))
+  if (!validRoute)
     return (
       <PageContent>
         <EmptyWorkspace message="This clip could not be found. Open AI Studio from your clip details." />
       </PageContent>
     );
-  if (job.isError && !job.data)
+  if (clip.isError && !clip.data)
     return (
       <PageContent>
         <AppQueryState
           className="mx-auto max-w-3xl"
           title="Your clip couldn’t be loaded"
           description="The service may be offline. Retry to load the clip and its editing workspace."
-          onRetry={() => void job.refetch()}
-          retrying={job.isFetching}
+          onRetry={() => void clip.refetch()}
+          retrying={clip.isFetching}
         />
       </PageContent>
     );
-  if (job.isPending)
+  if (clip.isPending)
     return (
       <PageContent workspace>
         <WorkspaceLoading />
@@ -413,7 +417,7 @@ export function StudioWorkspace({
               variant="ghost"
               nativeButton={false}
               role="link"
-              render={<Link href={APP_ROUTES.clip(jobId, clipId)} />}
+              render={<Link href={clipHref(jobId, clipId)} />}
             >
               Open original clip
             </Button>
@@ -424,8 +428,8 @@ export function StudioWorkspace({
               className="flex h-[min(60dvh,520px)] items-center justify-center rounded-lg border bg-muted/40 p-4"
             >
               <StudioVideoPlayer
-                key={original.data}
-                src={original.data}
+                key={original.data.url}
+                src={original.data.url}
                 onError={recoverPlayback}
                 ariaLabel="Original clip"
                 className="h-full w-auto max-w-full"
@@ -533,7 +537,7 @@ export function StudioWorkspace({
                 previewError={version.isError}
                 refreshSource={original.refetch}
                 refreshPreview={version.refetch}
-                clipDuration={clip.endTime - clip.startTime}
+                clipDuration={clip.data.durationSeconds}
                 currentRevisionRendered={currentRevisionRendered}
                 renderPending={render.isPending}
                 renderRunning={recentVersions.data?.items.some(

@@ -4,14 +4,6 @@ import { AppButton, AppDialog, InsufficientCredits } from "@blynta/ui";
 import { Film, Scissors } from "lucide-react";
 import type { CreditEstimate } from "@blynta/types";
 import type { ReactNode } from "react";
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@ui-sdk/react/dialog";
 
 type ReviewEstimate = Pick<
   CreditEstimate,
@@ -38,6 +30,7 @@ export function GenerationConfirmation({
   available,
   busy,
   checking,
+  resuming,
   enabled,
   error,
   mode = "short",
@@ -50,6 +43,7 @@ export function GenerationConfirmation({
   available: number;
   busy: boolean;
   checking: boolean;
+  resuming?: boolean;
   enabled: boolean;
   error?: string;
   mode?: "short" | "analysis" | "export";
@@ -176,6 +170,13 @@ export function GenerationConfirmation({
       type="button"
       className="min-h-10"
       isLoading={busy}
+      aria-label={
+        busy
+          ? checking
+            ? "Checking estimate"
+            : "Starting processing"
+          : undefined
+      }
       disabled={
         busy ||
         !estimate ||
@@ -186,68 +187,24 @@ export function GenerationConfirmation({
       onClick={onApprove}
       data-agent-confirm="Approve the credit reservation and start processing"
     >
-      {checking ? (
-        "Checking estimate…"
-      ) : busy ? (
-        "Starting…"
-      ) : (
-        <>
-          <span>
-            {
-              {
-                short: "Generate clips",
-                analysis: "Analyze video",
-                export: "Export MP4",
-              }[mode]
-            }
-          </span>
-          <span className="text-xs font-normal">
-            {" "}
-            · Up to {estimate?.totalCredits} credits
-          </span>
-        </>
+      <span>
+        {resuming
+          ? "Retry submission"
+          : {
+              short: "Generate clips",
+              analysis: "Analyze video",
+              export: "Export MP4",
+            }[mode]}
+      </span>
+      {!resuming && (
+        <span className="text-xs font-normal">
+          {" "}
+          · Up to {estimate?.totalCredits} credits
+        </span>
       )}
     </AppButton>
   );
   const description = "Review the credits reserved for this task.";
-  if (mode === "export") {
-    return (
-      <Dialog
-        open={!!estimate}
-        dismissible={!busy}
-        onOpenChange={(open, details) => {
-          if (busy) details.cancel();
-          else if (!open) onCancel();
-        }}
-      >
-        <DialogBackdrop className="fixed inset-0 z-50 bg-black/50" />
-        <DialogContent
-          initialFocus="content"
-          finalFocus={returnFocus}
-          className="fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 grid-rows-[auto_minmax(0,1fr)_auto] rounded-xl border bg-popover text-popover-foreground shadow-lg"
-        >
-          <div className="border-b px-5 py-4">
-            <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
-            <DialogDescription className="mt-1 text-sm text-muted-foreground">
-              {description}
-            </DialogDescription>
-          </div>
-          <div className="overflow-y-auto overscroll-contain px-5 py-4">
-            {body}
-          </div>
-          <div className="flex flex-wrap justify-end gap-2 border-t px-5 py-4">
-            <DialogClose
-              disabled={busy}
-              render={<AppButton type="button" variant="outline" />}
-            >
-              Cancel
-            </DialogClose>
-            {approve}
-          </div>
-        </DialogContent>
-      </Dialog>
-    );
-  }
   return (
     <AppDialog
       open={!!estimate}
@@ -261,8 +218,7 @@ export function GenerationConfirmation({
       titleClassName="pr-8 leading-tight"
       descriptionClassName="mt-0"
       bodyClassName="min-h-0 overflow-y-auto py-5"
-      dismissible={!busy}
-      showCloseButton={!busy}
+      pending={busy}
       finalFocus={returnFocus}
       footer={
         <>

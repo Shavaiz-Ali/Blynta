@@ -23,7 +23,7 @@ export interface StudioVideoPlayerProps extends PlayerMenuActions {
   fillWorkspace?: boolean;
   showTopBar?: boolean;
   optionsInControls?: boolean;
-  seekRequest?: { seconds: number };
+  seekRequest?: { seconds: number; endSeconds?: number };
 }
 
 export interface ClipMediaStageProps extends PlayerMenuActions {

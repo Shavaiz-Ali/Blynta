@@ -14,6 +14,7 @@ export interface ClipPreviewProps {
   failed: boolean;
   hasTranscript: boolean;
   onRetry: () => void;
+  onError?: () => void;
   onDownloadTranscript: () => void;
   onDownloadSubtitles: () => void;
   onDurationChange?: (duration: number) => void;
@@ -30,6 +31,7 @@ export function ClipPreview({
   failed,
   hasTranscript,
   onRetry,
+  onError,
   onDownloadTranscript,
   onDownloadSubtitles,
   onDurationChange,
@@ -55,6 +57,7 @@ export function ClipPreview({
           pausePlayback={pausePlayback}
           onDurationChange={onDurationChange}
           onRetryPlayback={onRetry}
+          onError={onError}
         />
       ) : (
         <div

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "test:app-shell": "node --test scripts/test-app-shell.cjs",
+    "test:projects": "node --test scripts/test-projects.cjs",
     "test:clip-sharing": "node --test scripts/test-clip-sharing.cjs",
     "test:sidebar-navigation": "node --test scripts/test-sidebar-navigation.cjs",
     "dev": "next dev",

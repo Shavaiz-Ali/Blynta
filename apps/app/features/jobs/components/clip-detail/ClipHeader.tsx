@@ -21,15 +21,15 @@ export interface ClipHeaderProps {
   backHref: string;
   title: string;
   position: string;
-  onDownload: () => void;
+  onDownload?: () => void;
   isDownloading: boolean;
-  onShare: () => void;
-  onPublishYouTube: () => void;
-  onSchedule: () => void;
+  onShare?: () => void;
+  onPublishYouTube?: () => void;
+  onSchedule?: () => void;
   hasTranscript: boolean;
   onOpenTranscript: () => void;
   sourceUrl?: string;
-  onDelete: () => void;
+  onDelete?: () => void;
 }
 
 export function ClipHeader({
@@ -66,26 +66,30 @@ export function ClipHeader({
         </div>
       </div>
       <div className={styles.actions}>
-        <AppButton
-          variant="outline"
-          size="sm"
-          className={`workspace-glass-control ${styles.standardAction}`}
-          onClick={onPublishYouTube}
-          aria-label="Publish to YouTube"
-          icon={<YouTubeIcon aria-hidden="true" />}
-        >
-          Publish
-        </AppButton>
-        <AppButton
-          variant="ghost"
-          size="sm"
-          className={styles.wideAction}
-          onClick={onShare}
-          aria-label="Share clip link"
-          icon={<Share2Icon aria-hidden="true" />}
-        >
-          Share
-        </AppButton>
+        {onPublishYouTube && (
+          <AppButton
+            variant="outline"
+            size="sm"
+            className={`workspace-glass-control ${styles.standardAction}`}
+            onClick={onPublishYouTube}
+            aria-label="Publish to YouTube"
+            icon={<YouTubeIcon aria-hidden="true" />}
+          >
+            Publish
+          </AppButton>
+        )}
+        {onShare && (
+          <AppButton
+            variant="ghost"
+            size="sm"
+            className={styles.wideAction}
+            onClick={onShare}
+            aria-label="Share clip link"
+            icon={<Share2Icon aria-hidden="true" />}
+          >
+            Share
+          </AppButton>
+        )}
         {hasTranscript && (
           <AppButton
             variant="ghost"
@@ -99,16 +103,18 @@ export function ClipHeader({
           </AppButton>
         )}
         {studioAction}
-        <AppButton
-          variant="outline"
-          size="sm"
-          className={`workspace-glass-control ${styles.standardAction}`}
-          disabled={isDownloading}
-          onClick={onDownload}
-          icon={<DownloadIcon aria-hidden="true" />}
-        >
-          {isDownloading ? "Preparing…" : "Download"}
-        </AppButton>
+        {onDownload && (
+          <AppButton
+            variant="outline"
+            size="sm"
+            className={`workspace-glass-control ${styles.standardAction}`}
+            disabled={isDownloading}
+            onClick={onDownload}
+            icon={<DownloadIcon aria-hidden="true" />}
+          >
+            {isDownloading ? "Preparing…" : "Download"}
+          </AppButton>
+        )}
         <AppDropdown
           trigger={
             <AppButton
@@ -119,12 +125,24 @@ export function ClipHeader({
             />
           }
           items={[
-            {
-              label: "Publish to YouTube",
-              onClick: onPublishYouTube,
-              icon: <YouTubeIcon />,
-            },
-            { label: "Share link", onClick: onShare, icon: <Share2Icon /> },
+            ...(onPublishYouTube
+              ? [
+                  {
+                    label: "Publish to YouTube",
+                    onClick: onPublishYouTube,
+                    icon: <YouTubeIcon />,
+                  },
+                ]
+              : []),
+            ...(onShare
+              ? [
+                  {
+                    label: "Share link",
+                    onClick: onShare,
+                    icon: <Share2Icon />,
+                  },
+                ]
+              : []),
             ...(hasTranscript
               ? [
                   {
@@ -134,18 +152,28 @@ export function ClipHeader({
                   },
                 ]
               : []),
-            {
-              label: isDownloading ? "Preparing download…" : "Download MP4",
-              disabled: isDownloading,
-              onClick: onDownload,
-              icon: <DownloadIcon />,
-            },
-            {
-              label: "Schedule post",
-              onClick: onSchedule,
-              icon: <CalendarIcon />,
-              separatorBefore: true,
-            },
+            ...(onDownload
+              ? [
+                  {
+                    label: isDownloading
+                      ? "Preparing download…"
+                      : "Download MP4",
+                    disabled: isDownloading,
+                    onClick: onDownload,
+                    icon: <DownloadIcon />,
+                  },
+                ]
+              : []),
+            ...(onSchedule
+              ? [
+                  {
+                    label: "Schedule post",
+                    onClick: onSchedule,
+                    icon: <CalendarIcon />,
+                    separatorBefore: true,
+                  },
+                ]
+              : []),
             ...(sourceUrl
               ? [
                   {
@@ -156,13 +184,17 @@ export function ClipHeader({
                   },
                 ]
               : []),
-            {
-              label: "Delete short",
-              icon: <TrashIcon />,
-              onClick: onDelete,
-              destructive: true,
-              separatorBefore: true,
-            },
+            ...(onDelete
+              ? [
+                  {
+                    label: "Delete short",
+                    icon: <TrashIcon />,
+                    onClick: onDelete,
+                    destructive: true,
+                    separatorBefore: true,
+                  },
+                ]
+              : []),
           ]}
         />
       </div>

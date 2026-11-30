@@ -27,6 +27,7 @@ export interface AppDialogProps {
   descriptionClassName?: string;
   size?: "sm" | "md" | "lg" | "xl" | "2xl";
   /** When false, clicking outside or pressing Escape will NOT close the dialog. Defaults to true. */
+  pending?: boolean;
   dismissible?: boolean;
   finalFocus?: React.ComponentProps<typeof DialogContent>["finalFocus"];
 }
@@ -54,13 +55,14 @@ function AppDialog({
   descriptionClassName,
   size = "md",
   dismissible = true,
+  pending = false,
   finalFocus,
 }: AppDialogProps) {
   return (
     <Dialog
       open={open}
       onOpenChange={(open) => {
-        if (!dismissible) return;
+        if (!open && (!dismissible || pending)) return;
         onOpenChange(open);
       }}
     >
@@ -96,7 +98,7 @@ function AppDialog({
                 {description}
               </DialogDescription>
             )}
-            {showCloseButton && (
+            {showCloseButton && dismissible && !pending && (
               <Button
                 variant="ghost"
                 size="icon"

@@ -1,25 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { AppButton, AppPagination, AppSelect } from "@blynta/ui";
+import { useQueryClient } from "@tanstack/react-query";
+import { AppButton, AppSelect } from "@blynta/ui";
 import { Film } from "lucide-react";
-import { getJobDisplayTitle } from "@/features/dashboard/utils";
-import { JobStatus, useJobs } from "@/features/jobs";
+import { projectTitle } from "@/features/projects/presentation";
+import {
+  projectKeys,
+  restartOrRetryPages,
+  useProjects,
+} from "@/features/projects/queries";
+
+const pageSize = 20;
 
 export function useTranscriptSource(initialJob?: string, enabled = true) {
-  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(initialJob);
-  const query = useJobs(
-    { page, limit: 20, status: JobStatus.COMPLETED },
-    { enabled },
-  );
-  const jobs = query.data?.jobs ?? [];
-  const options = jobs.flatMap((job) => {
-    const id = job._id || job.id;
-    return id
-      ? [{ value: id, label: getJobDisplayTitle(job, 90) || "Source video" }]
-      : [];
-  });
+  const query = useProjects(pageSize, enabled);
+  const options = (query.data?.pages.flatMap(({ items }) => items) ?? [])
+    .filter(
+      ({ durationRange, progress }) =>
+        durationRange === "short" &&
+        (progress.status === "completed" || progress.status === "no_clips"),
+    )
+    .map((project) => ({ value: project.id, label: projectTitle(project) }));
   const id = selected ?? options[0]?.value;
   if (selected && !options.some(({ value }) => value === selected)) {
     options.unshift({ value: selected, label: "Selected video" });
@@ -30,11 +33,6 @@ export function useTranscriptSource(initialJob?: string, enabled = true) {
     options,
     select: setSelected,
     query,
-    page,
-    changePage(nextPage: number) {
-      setPage(nextPage);
-      setSelected(undefined);
-    },
   };
 }
 
@@ -47,7 +45,8 @@ export function TranscriptSourcePicker({
   triggerClassName?: string;
   inlineLabel?: boolean;
 }) {
-  const { id, options, select, query, page, changePage } = source;
+  const { id, options, select, query } = source;
+  const cache = useQueryClient();
   return (
     <div className="grid min-w-0 gap-2">
       <AppSelect
@@ -72,22 +71,28 @@ export function TranscriptSourcePicker({
           <AppButton
             variant="link"
             size="sm"
-            onClick={() => void query.refetch()}
+            onClick={() =>
+              restartOrRetryPages(
+                cache,
+                [...projectKeys.feeds, pageSize],
+                query,
+              )
+            }
           >
             Retry videos
           </AppButton>
         </p>
       )}
-      {(query.data?.totalPages ?? 0) > 1 && (
-        <AppPagination
-          page={page}
-          totalPages={query.data?.totalPages}
-          total={query.data?.total}
-          pageSize={20}
-          itemLabel="videos"
+      {query.hasNextPage && (
+        <AppButton
+          variant="outline"
+          size="sm"
           disabled={query.isFetching}
-          onPageChange={changePage}
-        />
+          isLoading={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage({ cancelRefetch: false })}
+        >
+          Load more videos
+        </AppButton>
       )}
     </div>
   );

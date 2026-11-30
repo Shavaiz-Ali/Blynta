@@ -9,6 +9,7 @@ import {
   AppSpinner,
 } from "@blynta/ui";
 import { PageContent } from "@/components/layout/PageContent";
+import { homeCreationHref } from "@/components/layout/routes";
 import { useViewMode } from "@/features/dashboard/use-view-mode";
 import {
   LibraryHeading,
@@ -126,9 +127,9 @@ export function StudioLanding() {
             <AppButton
               className="mt-5"
               nativeButton={false}
-              render={<Link href="/short-clips" />}
+              render={<Link href={homeCreationHref} />}
             >
-              New short clips
+              Create Clips
             </AppButton>
           )}
         </AppCard>

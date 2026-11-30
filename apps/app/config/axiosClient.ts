@@ -4,7 +4,11 @@ import {
   isProductLogoutInProgress,
 } from "@blynta/auth/client";
 import { readProductSession as getSession } from "@blynta/auth/react";
-import { ApiError, createApiClient } from "@blynta/api-client";
+import {
+  ApiError,
+  createApiClient,
+  createProjectsApi,
+} from "@blynta/api-client";
 export { ApiError } from "@blynta/api-client";
 export type { BackendEnvelope } from "@blynta/api-client";
 export const axiosClient = createApiClient(
@@ -27,6 +31,8 @@ export const axiosClient = createApiClient(
       productSessionState.getSnapshot() !== "active",
   },
 );
+export const projectsApi = createProjectsApi(axiosClient);
+
 export function setAxiosAuthToken(token?: string) {
   if (token)
     axiosClient.defaults.headers.common.Authorization = `Bearer ${token}`;

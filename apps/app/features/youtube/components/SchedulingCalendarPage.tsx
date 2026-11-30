@@ -28,11 +28,16 @@ import {
   Trash2Icon,
   YouTubeIcon,
 } from "@/features/dashboard/icons";
-import { JobStatus, useJobs } from "@/features/jobs";
+import { useQueryClient } from "@tanstack/react-query";
+import { getYouTubeThumbnail } from "@/features/dashboard/utils";
+import { projectTitle } from "@/features/projects/presentation";
 import {
-  getJobDisplayTitle,
-  getJobThumbnail,
-} from "@/features/dashboard/utils";
+  projectKeys,
+  restartOrRetryPages,
+  useProjects,
+  useProjectClips,
+} from "@/features/projects/queries";
+import { homeCreationHref } from "@/components/layout/routes";
 import { ScheduleDateTimeFields } from "./ScheduleDateTimeFields";
 import { YouTubeWizardStepDetails } from "./YouTubeWizardStepDetails";
 import { YouTubeWizardStepSettings } from "./YouTubeWizardStepSettings";
@@ -65,6 +70,7 @@ interface ScheduledClipDetails {
 
 export function SchedulingCalendarPage() {
   const router = useRouter();
+  const cache = useQueryClient();
   const [month, setMonth] = React.useState(() => new Date());
   const [selectedDate, setSelectedDate] = React.useState<Date>(
     () => new Date(),
@@ -115,22 +121,23 @@ export function SchedulingCalendarPage() {
     useYouTubeCategories({
       enabled: createOpen,
     });
-  const { data: jobsData, isLoading: jobsLoading } = useJobs(
-    { page: 1, limit: 50 },
-    { enabled: createOpen },
+  const projectFeed = useProjects(50, createOpen);
+  const projects = (
+    projectFeed.data?.pages.flatMap(({ items }) => items) ?? []
+  ).filter(
+    ({ durationRange, progress }) =>
+      durationRange === "short" &&
+      (progress.status === "completed" || progress.stage === "rendering"),
   );
-  const projects =
-    jobsData?.jobs.filter((job) =>
-      job.clips?.some((clip) => clip.status === JobStatus.COMPLETED),
-    ) ?? [];
-  const effectiveJobId =
-    selectedJobId || projects[0]?._id || projects[0]?.id || "";
-  const selectedJob = projects.find(
-    (job) => (job._id || job.id) === effectiveJobId,
+  const effectiveJobId = selectedJobId || projects[0]?.id || "";
+  const selectedJob = projects.find(({ id }) => id === effectiveJobId);
+  const clipFeed = useProjectClips(effectiveJobId, createOpen && !!selectedJob);
+  const availableClips = (
+    clipFeed.data?.pages.flatMap(({ items }) => items) ?? []
+  ).filter(
+    ({ actions, progress }) =>
+      actions.download && progress.status === "completed",
   );
-  const availableClips =
-    selectedJob?.clips?.filter((clip) => clip.status === JobStatus.COMPLETED) ??
-    [];
   const activeDetails = clipDetails[activeDetailsClipId];
   const categoryOptions = React.useMemo(
     () =>
@@ -241,22 +248,20 @@ export function SchedulingCalendarPage() {
     const nextDetails: Record<string, ScheduledClipDetails> = {};
     const tags = new Set<string>();
     selectedClipIds.forEach((clipId) => {
-      const clipIndex = selectedJob.clips.findIndex(
-        (clip) => (clip._id || clip.id) === clipId,
-      );
-      const highlight = selectedJob.highlights?.[clipIndex];
+      const clipIndex = availableClips.findIndex(({ id }) => id === clipId);
+      const metadata = availableClips[clipIndex]?.metadata;
       nextDetails[clipId] = clipDetails[clipId] || {
         title:
-          highlight?.clipTitle ||
-          highlight?.hookText ||
-          `${getJobDisplayTitle(selectedJob, 70)} — Clip ${clipIndex + 1}`,
+          metadata?.title ||
+          metadata?.hookText ||
+          `${projectTitle(selectedJob)} — Clip ${clipIndex + 1}`,
         description:
-          highlight?.clipDescription ||
-          highlight?.reason ||
-          selectedJob.videoDescription ||
+          metadata?.summary ||
+          metadata?.reason ||
+          selectedJob.source.description ||
           "",
       };
-      highlight?.tags?.forEach((tag) => tags.add(tag.replace(/^#/, "").trim()));
+      metadata?.tags.forEach((tag) => tags.add(tag.replace(/^#/, "").trim()));
     });
 
     setClipDetails(nextDetails);
@@ -304,11 +309,9 @@ export function SchedulingCalendarPage() {
       return;
     }
 
-    const jobId = selectedJob._id || selectedJob.id;
+    const jobId = selectedJob.id;
     const requests = selectedClipIds.map((clipId) => {
-      const clipIndex = selectedJob.clips.findIndex(
-        (clip) => (clip._id || clip.id) === clipId,
-      );
+      const clipIndex = availableClips.findIndex(({ id }) => id === clipId);
       const details = clipDetails[clipId];
       return {
         jobId,
@@ -316,7 +319,7 @@ export function SchedulingCalendarPage() {
         input: {
           title:
             details?.title.trim() ||
-            `${getJobDisplayTitle(selectedJob, 70)} — Clip ${clipIndex + 1}`,
+            `${projectTitle(selectedJob)} — Clip ${clipIndex + 1}`,
           description: details?.description.trim() || undefined,
           privacyStatus: createPrivacy as "private" | "unlisted" | "public",
           tags: createTags.length ? createTags : undefined,
@@ -690,7 +693,25 @@ export function SchedulingCalendarPage() {
                     The first available project is selected automatically.
                   </p>
                 </div>
-                {jobsLoading ? (
+                {projectFeed.error && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {projectFeed.error.message}{" "}
+                    <AppButton
+                      variant="link"
+                      size="sm"
+                      onClick={() =>
+                        restartOrRetryPages(
+                          cache,
+                          [...projectKeys.feeds, 50],
+                          projectFeed,
+                        )
+                      }
+                    >
+                      Retry projects
+                    </AppButton>
+                  </p>
+                )}
+                {projectFeed.isLoading ? (
                   <div className="grid gap-3 sm:grid-cols-2">
                     {Array.from({ length: 4 }).map((_, index) => (
                       <Skeleton key={index} className="h-20 rounded-lg" />
@@ -699,13 +720,18 @@ export function SchedulingCalendarPage() {
                 ) : projects.length ? (
                   <div className="themed-scrollbar grid max-h-52 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
                     {projects.map((job) => {
-                      const jobId = job._id || job.id;
+                      const jobId = job.id;
                       const selected = jobId === effectiveJobId;
-                      const thumbnail = getJobThumbnail(job);
+                      const thumbnail =
+                        job.source.thumbnailUrl ??
+                        (job.source.platform === "youtube"
+                          ? getYouTubeThumbnail(job.source.url)
+                          : null);
                       return (
                         <button
                           key={jobId}
                           type="button"
+                          aria-pressed={selected}
                           onClick={() => {
                             setSelectedJobId(jobId);
                             setSelectedClipIds([]);
@@ -735,13 +761,12 @@ export function SchedulingCalendarPage() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="line-clamp-2 text-xs font-semibold leading-snug">
-                              {getJobDisplayTitle(job, 65)}
+                              {projectTitle(job)}
                             </p>
                             <p className="mt-1 text-[10px] text-muted-foreground">
-                              {job.clips?.filter(
-                                (clip) => clip.status === JobStatus.COMPLETED,
-                              ).length ?? 0}{" "}
-                              finished clips
+                              {job.progress.status === "completed"
+                                ? "Rendered"
+                                : "Rendering"}
                             </p>
                           </div>
                           {selected && (
@@ -753,7 +778,7 @@ export function SchedulingCalendarPage() {
                       );
                     })}
                   </div>
-                ) : (
+                ) : !projectFeed.error && !projectFeed.hasNextPage ? (
                   <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-primary/25 bg-primary/[0.03] px-6 py-10 text-center">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-sm">
                       <FilmIcon className="h-6 w-6" />
@@ -771,12 +796,25 @@ export function SchedulingCalendarPage() {
                       icon={<PlusIcon className="h-4 w-4" />}
                       onClick={() => {
                         setCreateOpen(false);
-                        router.push("/dashboard");
+                        router.push(homeCreationHref);
                       }}
                     >
                       Create project
                     </AppButton>
                   </div>
+                ) : null}
+                {projectFeed.hasNextPage && (
+                  <AppButton
+                    size="sm"
+                    variant="outline"
+                    disabled={projectFeed.isFetching}
+                    isLoading={projectFeed.isFetchingNextPage}
+                    onClick={() =>
+                      void projectFeed.fetchNextPage({ cancelRefetch: false })
+                    }
+                  >
+                    Load more projects
+                  </AppButton>
                 )}
               </section>
 
@@ -803,9 +841,7 @@ export function SchedulingCalendarPage() {
                           setSelectedClipIds(
                             selectedClipIds.length === availableClips.length
                               ? []
-                              : availableClips.map(
-                                  (clip) => clip._id || clip.id,
-                                ),
+                              : availableClips.map(({ id }) => id),
                           )
                         }
                       >
@@ -815,19 +851,37 @@ export function SchedulingCalendarPage() {
                       </AppButton>
                     )}
                   </div>
-                  {selectedJob ? (
+                  {clipFeed.error && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {clipFeed.error.message}{" "}
+                      <AppButton
+                        variant="link"
+                        size="sm"
+                        onClick={() =>
+                          restartOrRetryPages(
+                            cache,
+                            projectKeys.clips(effectiveJobId),
+                            clipFeed,
+                          )
+                        }
+                      >
+                        Retry clips
+                      </AppButton>
+                    </p>
+                  )}
+                  {selectedJob && clipFeed.isLoading ? (
+                    <Skeleton className="h-16 rounded-lg" />
+                  ) : selectedJob && availableClips.length ? (
                     <div className="grid gap-2 sm:grid-cols-2">
-                      {availableClips.map((clip) => {
-                        const clipId = clip._id || clip.id;
-                        const clipIndex = selectedJob.clips.findIndex(
-                          (item) => (item._id || item.id) === clipId,
-                        );
-                        const highlight = selectedJob.highlights?.[clipIndex];
+                      {availableClips.map((clip, clipIndex) => {
+                        const clipId = clip.id;
+                        const metadata = clip.metadata;
                         const selected = selectedClipIds.includes(clipId);
                         return (
                           <button
                             key={clipId}
                             type="button"
+                            aria-pressed={selected}
                             onClick={() => toggleClip(clipId)}
                             className={cn(
                               "flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-left transition-colors",
@@ -848,15 +902,14 @@ export function SchedulingCalendarPage() {
                             </span>
                             <span className="min-w-0">
                               <span className="block truncate text-xs font-semibold">
-                                {highlight?.clipTitle ||
-                                  highlight?.hookText ||
+                                {metadata.title ||
+                                  metadata.hookText ||
                                   `Clip ${clipIndex + 1}`}
                               </span>
                               <span className="mt-1 block text-[10px] text-muted-foreground">
-                                {Math.round(clip.endTime - clip.startTime)} sec
-                                ·{" "}
-                                {highlight?.score
-                                  ? `${Math.round(highlight.score * 100)} score`
+                                {Math.round(clip.durationSeconds)} sec ·{" "}
+                                {metadata.score
+                                  ? `${Math.round(metadata.score <= 1 ? metadata.score * 100 : metadata.score)} score`
                                   : "Ready"}
                               </span>
                             </span>
@@ -866,8 +919,23 @@ export function SchedulingCalendarPage() {
                     </div>
                   ) : (
                     <div className="rounded-lg border border-dashed border-border p-5 text-center text-xs text-muted-foreground">
-                      Choose a project to see its clips.
+                      {selectedJob
+                        ? "No finished clips on this page."
+                        : "Choose a project to see its clips."}
                     </div>
+                  )}
+                  {clipFeed.hasNextPage && (
+                    <AppButton
+                      size="sm"
+                      variant="outline"
+                      disabled={clipFeed.isFetching}
+                      isLoading={clipFeed.isFetchingNextPage}
+                      onClick={() =>
+                        void clipFeed.fetchNextPage({ cancelRefetch: false })
+                      }
+                    >
+                      Load more clips
+                    </AppButton>
                   )}
                 </section>
               )}

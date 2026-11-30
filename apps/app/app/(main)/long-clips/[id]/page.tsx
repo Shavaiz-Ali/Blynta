@@ -1,6 +1,11 @@
-import { LongClipResult } from "@/features/production/LongClipResult";
+import { redirect } from "next/navigation";
+import { projectHref } from "@/features/projects/presentation";
 
-export default async function LongClipJobPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LegacyPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
-  return <LongClipResult jobId={id} />;
+  redirect(projectHref(id));
 }
