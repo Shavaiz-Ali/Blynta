@@ -35,10 +35,10 @@ export function AppHeader({
     clipDetails,
     breadcrumb,
   } = getAppRoute(usePathname());
-  const parents =
-    breadcrumb?.includeHome === false
-      ? breadcrumb.parents
-      : [{ title: "Home", href: "/dashboard" }, ...(breadcrumb?.parents ?? [])];
+  const parents = [
+    { title: "Home", href: "/dashboard" },
+    ...(breadcrumb?.parents ?? []),
+  ];
   return (
     <>
       <header
@@ -79,7 +79,7 @@ export function AppHeader({
           aria-label="Breadcrumb"
           data-project-details={projectDetails || undefined}
           data-clip-details={clipDetails || undefined}
-          data-page-breadcrumb={breadcrumb.includeHome === false || undefined}
+          data-page-breadcrumb={breadcrumb.alignToContent || undefined}
           className="workspace-breadcrumb"
         >
           <ol className="flex min-h-8 min-w-0 items-center gap-2 text-xs text-muted-foreground">

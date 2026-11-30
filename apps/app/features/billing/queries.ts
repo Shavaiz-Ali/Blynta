@@ -12,6 +12,7 @@ import { userQueryKeys } from "@/features/auth/queries";
 import type {
   CreditBalance,
   CreditHistoryPage,
+  CreditHistoryFilters,
   BillingPlan,
   PaidPlan,
 } from "@blynta/types";
@@ -53,9 +54,22 @@ export function useCreditBalance() {
   }, [client, signature]);
   return result;
 }
-export function useCreditHistory(page: number, product: string, type: string) {
+export function useCreditHistory(
+  page: number,
+  product: string,
+  type: string,
+  filters: CreditHistoryFilters = {},
+) {
   return useQuery({
-    queryKey: billingKeys.historyPage(page, product, type),
+    queryKey: billingKeys.historyPage(page, product, type, filters),
+    placeholderData: (data, previous) => {
+      const key = previous?.queryKey;
+      return key?.[2] === product &&
+        key[3] === type &&
+        JSON.stringify(key[4]) === JSON.stringify(filters)
+        ? data
+        : undefined;
+    },
     queryFn: async () =>
       (
         await axiosClient.get<CreditHistoryPage>(BILLING_ENDPOINTS.history, {
@@ -64,6 +78,7 @@ export function useCreditHistory(page: number, product: string, type: string) {
             limit: CREDIT_HISTORY_PAGE_SIZE,
             ...(product ? { product } : {}),
             ...(type ? { type } : {}),
+            ...filters,
           },
         })
       ).data,

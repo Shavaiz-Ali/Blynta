@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { cn } from "../lib/utils";
+import { recordListClasses } from "./list-presentation";
 
 /** Slots follow the existing Activity row; features retain their data and actions. */
 export interface AppTableRowProps {
@@ -31,7 +32,12 @@ export function AppTableRow({
   action,
 }: AppTableRowProps) {
   return (
-    <div className="group px-4 py-3.5 sm:px-5 sm:py-4 transition-all duration-150 hover:bg-muted/30">
+    <div
+      className={cn(
+        "group transition-colors hover:bg-muted/35",
+        recordListClasses.rowPadding,
+      )}
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div className="flex items-start gap-3.5 flex-1 min-w-0">
           <div

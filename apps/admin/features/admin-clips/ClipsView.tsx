@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAdminJobsQuery } from "@/features/admin-jobs/queries";
 import { AppPageHeader } from "@/components/common/AppPageHeader";
-import { AppInput, AppButton } from "@blynta/ui";
+import { AppInput, AppPagination } from "@blynta/ui";
 import { DataTable } from "@/components/common/DataTable";
 import { AppStatusBadge } from "@/components/common/AppStatusBadge";
 import { QueryErrorState } from "@/components/common/QueryErrorState";
@@ -114,36 +114,23 @@ export function ClipsView() {
                       aria-label={`Preview clip from ${clip.title}`}
                     />
                   ) : (
-                    <span className="text-xs text-muted-foreground">Preview unavailable</span>
+                    <span className="text-xs text-muted-foreground">
+                      Preview unavailable
+                    </span>
                   ),
               },
             ]}
           />
-          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-1">
-            <AppButton
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs font-semibold shadow-2xs border-border/70"
-              disabled={page <= 1 || query.isFetching}
-              onClick={() => setPage(page - 1)}
-            >
-              Previous jobs
-            </AppButton>
-            <span className="font-medium text-foreground">
-              Job page {page} of {Math.max(1, query.data?.meta.totalPages || 1)}
-            </span>
-            <AppButton
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs font-semibold shadow-2xs border-border/70"
-              disabled={
-                page >= (query.data?.meta.totalPages || 1) || query.isFetching
-              }
-              onClick={() => setPage(page + 1)}
-            >
-              Next jobs
-            </AppButton>
-          </div>
+          <AppPagination
+            page={page}
+            totalPages={query.data?.meta.totalPages ?? page}
+            total={query.data?.meta.total}
+            pageSize={25}
+            visibleCount={query.data?.data.length}
+            itemLabel="jobs"
+            disabled={query.isFetching}
+            onPageChange={setPage}
+          />
         </>
       )}
     </div>

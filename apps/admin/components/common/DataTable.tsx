@@ -18,7 +18,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppButton, AppPagination, AppPopover, AppCheckbox } from "@blynta/ui";
 import { Columns3, Inbox } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 export interface Column<T> {
   key: string;
@@ -145,113 +144,103 @@ export function DataTable<T extends { _id?: string; id?: string }>({
         </AppPopover>
       </div>
 
-      <div className="min-w-0 overflow-x-auto rounded-xl border border-border/70 bg-card shadow-xs transition-colors">
-        <Table className="w-full min-w-[760px] text-xs">
-          <TableHeader className="bg-muted/40 border-b border-border/70">
-            <TableRow className="hover:bg-transparent border-b border-border/70">
-              {visibleColumns.map((column) => (
-                <TableHead
-                  key={column.key}
-                  className={cn(
-                    "h-11 px-5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground align-middle whitespace-nowrap",
-                    column.className,
-                  )}
-                  aria-sort={
-                    sorting?.sortBy === column.key
-                      ? sorting.sortOrder === "asc"
-                        ? "ascending"
-                        : "descending"
-                      : undefined
-                  }
-                >
-                  {column.sortable && sorting ? (
-                    <AppButton
-                      variant="ghost"
-                      size="sm"
-                      className="-ml-2 h-7 px-2 text-[11px] font-semibold tracking-wider uppercase text-muted-foreground hover:text-foreground"
-                      onClick={() =>
-                        sorting.onSortChange(
-                          column.key,
-                          sorting.sortBy === column.key &&
-                            sorting.sortOrder === "asc"
-                            ? "desc"
-                            : "asc",
-                        )
-                      }
-                    >
-                      {column.header}
-                      <span aria-hidden="true" className="ml-1 text-xs">
-                        {sorting.sortBy === column.key
-                          ? sorting.sortOrder === "asc"
-                            ? "↑"
-                            : "↓"
-                          : "↕"}
-                      </span>
-                    </AppButton>
-                  ) : (
-                    column.header
-                  )}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              Array.from({ length: 5 }, (_, index) => (
-                <TableRow key={index} className="border-b border-border/50">
-                  {visibleColumns.map((column) => (
-                    <TableCell key={column.key} className="px-5 py-4">
-                      <Skeleton className="h-4 w-full rounded" />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : data.length > 0 ? (
-              data.map((row, index) => (
-                <TableRow
-                  key={row._id || row.id || index}
-                  tabIndex={onRowClick ? 0 : undefined}
-                  onClick={(event) => openRow(row, event)}
-                  onKeyDown={(event) => openRowWithKeyboard(row, event)}
-                  className={cn(
-                    "border-b border-border/50 transition-colors hover:bg-muted/40",
-                    onRowClick &&
-                      "cursor-pointer focus-visible:bg-muted/50 focus-visible:outline-none",
-                  )}
-                >
-                  {visibleColumns.map((column) => (
-                    <TableCell
-                      key={column.key}
-                      className={cn(
-                        "px-5 py-3.5 text-xs text-foreground align-middle whitespace-normal",
-                        column.className,
-                      )}
-                    >
-                      {renderCellContent(
-                        column.render
-                          ? column.render(row)
-                          : row[column.key as keyof T],
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={visibleColumns.length}
-                  className="py-16 text-center"
-                >
-                  <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                    <Inbox className="size-8 stroke-[1.5] text-muted-foreground/60" />
-                    <p className="text-sm font-medium">{emptyMessage}</p>
-                  </div>
-                </TableCell>
+      <Table className="min-w-[760px]" scrollLabel="Results columns">
+        <TableHeader>
+          <TableRow>
+            {visibleColumns.map((column) => (
+              <TableHead
+                key={column.key}
+                scope="col"
+                className={column.className}
+                aria-sort={
+                  sorting?.sortBy === column.key
+                    ? sorting.sortOrder === "asc"
+                      ? "ascending"
+                      : "descending"
+                    : undefined
+                }
+              >
+                {column.sortable && sorting ? (
+                  <AppButton
+                    variant="ghost"
+                    size="sm"
+                    className="-ml-2 h-7 px-2 text-xs font-medium"
+                    onClick={() =>
+                      sorting.onSortChange(
+                        column.key,
+                        sorting.sortBy === column.key &&
+                          sorting.sortOrder === "asc"
+                          ? "desc"
+                          : "asc",
+                      )
+                    }
+                  >
+                    {column.header}
+                    <span aria-hidden="true" className="ml-1 text-xs">
+                      {sorting.sortBy === column.key
+                        ? sorting.sortOrder === "asc"
+                          ? "↑"
+                          : "↓"
+                        : "↕"}
+                    </span>
+                  </AppButton>
+                ) : (
+                  column.header
+                )}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading ? (
+            Array.from({ length: 5 }, (_, index) => (
+              <TableRow key={index}>
+                {visibleColumns.map((column) => (
+                  <TableCell key={column.key}>
+                    <Skeleton className="h-4 w-full rounded" />
+                  </TableCell>
+                ))}
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+            ))
+          ) : data.length > 0 ? (
+            data.map((row, index) => (
+              <TableRow
+                key={row._id || row.id || index}
+                tabIndex={onRowClick ? 0 : undefined}
+                onClick={(event) => openRow(row, event)}
+                onKeyDown={(event) => openRowWithKeyboard(row, event)}
+                className={
+                  onRowClick
+                    ? "cursor-pointer focus-visible:bg-muted/50 focus-visible:outline-none"
+                    : undefined
+                }
+              >
+                {visibleColumns.map((column) => (
+                  <TableCell key={column.key} className={column.className}>
+                    {renderCellContent(
+                      column.render
+                        ? column.render(row)
+                        : row[column.key as keyof T],
+                    )}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))
+          ) : (
+            <TableRow>
+              <TableCell
+                colSpan={visibleColumns.length}
+                className="py-16 text-center"
+              >
+                <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                  <Inbox className="size-8 stroke-[1.5] text-muted-foreground/60" />
+                  <p className="text-sm font-medium">{emptyMessage}</p>
+                </div>
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
 
       {pagination && (pagination.total > 0 || pagination.page > 1) && (
         <div className="pt-2">

@@ -82,6 +82,10 @@ export function TranscriptSourcePicker({
         <AppPagination
           page={page}
           totalPages={query.data?.totalPages}
+          total={query.data?.total}
+          pageSize={20}
+          itemLabel="videos"
+          disabled={query.isFetching}
           onPageChange={changePage}
         />
       )}

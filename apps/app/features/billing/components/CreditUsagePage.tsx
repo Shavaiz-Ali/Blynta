@@ -1,6 +1,7 @@
 "use client";
 
-import { Coins, Lock, Plus, Minus, CircleAlert } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Coins, Layers, Lock } from "lucide-react";
 import { useCreditBalance } from "../queries";
 import { CreditHistory } from "./CreditHistory";
 import { PricingError, PricingHeading, SummaryMetric } from "./PricingSummary";
@@ -23,46 +24,39 @@ export function CreditUsagePage() {
         )}
         <section
           aria-label="Credit summary"
-          className={`workspace-glass-panel ${styles.summary}`}
+          className={`workspace-glass-panel ${styles.summary} ${styles.usageSummary}`}
           aria-busy={credits.isPending || undefined}
         >
           <dl className={styles.metrics}>
             <SummaryMetric
               icon={<Coins aria-hidden="true" />}
-              label="Credits available"
+              label="Available Credits"
               accent
               loading={credits.isPending}
               value={balance?.available.toLocaleString()}
             />
             <SummaryMetric
               icon={<Lock aria-hidden="true" />}
-              label="Reserved credits"
+              label="Reserved Credits"
               loading={credits.isPending}
               value={balance?.reserved.toLocaleString()}
             />
-            {typeof balance?.totalGranted === "number" && (
-              <SummaryMetric
-                icon={<Plus aria-hidden="true" />}
-                label="Total granted"
-                value={balance.totalGranted.toLocaleString()}
-              />
-            )}
-            {typeof balance?.totalConsumed === "number" && (
-              <SummaryMetric
-                icon={<Minus aria-hidden="true" />}
-                label="Total consumed"
-                value={balance.totalConsumed.toLocaleString()}
-              />
-            )}
-            {!!balance?.paymentCreditsOwed && (
-              <SummaryMetric
-                icon={<CircleAlert aria-hidden="true" />}
-                label="Payment credits owed"
-                value={balance.paymentCreditsOwed.toLocaleString()}
-              />
-            )}
+            <SummaryMetric
+              icon={<Layers aria-hidden="true" />}
+              label="Total Used Credits"
+              loading={credits.isPending}
+              value={balance?.totalConsumed?.toLocaleString()}
+            />
           </dl>
+          <Link href="/billing?tab=plans" className={styles.viewPricing}>
+            View pricing <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
         </section>
+        {!!balance?.paymentCreditsOwed && (
+          <p className="text-sm text-warning">
+            Payment credits owed {balance.paymentCreditsOwed.toLocaleString()}
+          </p>
+        )}
         <CreditHistory />
       </div>
     </div>

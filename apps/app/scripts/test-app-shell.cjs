@@ -66,10 +66,7 @@ for (const [route, title] of Object.entries({
       const trail = html.match(/<nav aria-label="Breadcrumb".*?<\/nav>/)?.[0];
       assert.ok(trail);
       assert.ok(html.indexOf(trail) > html.indexOf("</header>"));
-      assert.equal(
-        trail.includes('href="/dashboard"'),
-        breadcrumb.includeHome !== false,
-      );
+      assert.ok(trail.includes('href="/dashboard"'));
       for (const { href } of breadcrumb.parents)
         assert.ok(trail.includes(`href="${href}"`));
       assert.ok(trail.includes(breadcrumb.current));

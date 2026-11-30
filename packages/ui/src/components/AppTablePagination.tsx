@@ -8,7 +8,6 @@ export type AppTablePaginationProps = Omit<
   "variant" | "onPageSizeChange"
 >;
 
-/** One implementation of Activity's pagination, with no feature-owned state. */
 export function AppTablePagination(props: AppTablePaginationProps) {
-  return <AppPagination {...props} variant="activity" />;
+  return <AppPagination {...props} />;
 }

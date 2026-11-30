@@ -5,7 +5,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSession } from "@blynta/auth/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AppButton, AppCard, AppSkeleton, AppSelect } from "@blynta/ui";
+import {
+  AppButton,
+  AppCard,
+  AppPagination,
+  AppSkeleton,
+  AppSelect,
+} from "@blynta/ui";
 import { Film, ImageIcon, Music } from "lucide-react";
 import { toast } from "sonner";
 import { studioRequest } from "../../api";
@@ -26,40 +32,6 @@ function DataError({ message, retry }: { message: string; retry: () => void }) {
       <p>{message}</p>
       <AppButton variant="outline" size="sm" className="mt-3" onClick={retry}>
         Try again
-      </AppButton>
-    </div>
-  );
-}
-function Pagination({
-  page,
-  total,
-  onChange,
-}: {
-  page: number;
-  total: number;
-  onChange: (page: number) => void;
-}) {
-  if (total < 2) return null;
-  return (
-    <div className="flex items-center justify-end gap-3 text-xs">
-      <AppButton
-        size="sm"
-        variant="outline"
-        disabled={page <= 1}
-        onClick={() => onChange(page - 1)}
-      >
-        Previous
-      </AppButton>
-      <span>
-        Page {page} of {total}
-      </span>
-      <AppButton
-        size="sm"
-        variant="outline"
-        disabled={page >= total}
-        onClick={() => onChange(page + 1)}
-      >
-        Next
       </AppButton>
     </div>
   );
@@ -214,11 +186,15 @@ export function MediaLibrary({
           );
         })}
       </div>
-      {query.data && (
-        <Pagination
+      {query.data && query.data.totalPages > 1 && (
+        <AppPagination
           page={page}
-          total={query.data.totalPages}
-          onChange={setPage}
+          totalPages={query.data.totalPages}
+          total={query.data.total}
+          pageSize={24}
+          visibleCount={query.data.items.length}
+          itemLabel="media items"
+          onPageChange={setPage}
         />
       )}
     </section>
@@ -366,11 +342,15 @@ export function UsagePage() {
             </time>
           </div>
         ))}
-        {activity.data && (
-          <Pagination
+        {activity.data && activity.data.totalPages > 1 && (
+          <AppPagination
             page={page}
-            total={activity.data.totalPages}
-            onChange={setPage}
+            totalPages={activity.data.totalPages}
+            total={activity.data.total}
+            pageSize={20}
+            visibleCount={activity.data.rows.length}
+            itemLabel="transactions"
+            onPageChange={setPage}
           />
         )}
       </section>
@@ -492,11 +472,15 @@ export function NotificationsPage() {
           </div>
         </AppCard>
       ))}
-      {query.data && (
-        <Pagination
+      {query.data && query.data.totalPages > 1 && (
+        <AppPagination
           page={page}
-          total={query.data.totalPages}
-          onChange={setPage}
+          totalPages={query.data.totalPages}
+          total={query.data.total}
+          pageSize={20}
+          visibleCount={query.data.notifications.length}
+          itemLabel="notifications"
+          onPageChange={setPage}
         />
       )}
     </section>

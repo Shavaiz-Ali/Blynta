@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import {
-  AppButton,
+  AppPagination,
   AppCard,
   AppInput,
   AppSelect,
@@ -10,11 +10,7 @@ import {
   type ViewMode,
   type AppTabItem,
 } from "@blynta/ui";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  SearchIcon,
-} from "@/features/dashboard/icons";
+import { SearchIcon } from "@/features/dashboard/icons";
 
 // The existing My Clips layout, shared with AI Studio rather than restyled per page.
 export function LibraryCount({
@@ -166,34 +162,11 @@ export function LibraryPagination({
 }) {
   if (totalPages <= 1) return null;
   return (
-    <div className="flex items-center justify-between p-4 rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm">
-      <p className="text-xs text-muted-foreground">
-        Page <span className="font-semibold text-foreground">{page}</span> of{" "}
-        <span className="font-semibold text-foreground">{totalPages}</span>
-      </p>
-      <div className="flex items-center gap-2">
-        <AppButton
-          variant="outline"
-          size="sm"
-          disabled={disabled || page <= 1}
-          onClick={() => onPageChange(page - 1)}
-          icon={<ChevronLeftIcon className="h-4 w-4" />}
-          className="h-8 px-3"
-        >
-          Prev
-        </AppButton>
-        <AppButton
-          variant="outline"
-          size="sm"
-          disabled={disabled || page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
-          icon={<ChevronRightIcon className="h-4 w-4" />}
-          iconPosition="right"
-          className="h-8 px-3"
-        >
-          Next
-        </AppButton>
-      </div>
-    </div>
+    <AppPagination
+      page={page}
+      totalPages={totalPages}
+      disabled={disabled}
+      onPageChange={onPageChange}
+    />
   );
 }

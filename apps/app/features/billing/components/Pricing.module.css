@@ -453,73 +453,90 @@
   font-size: 0.875rem;
 }
 
-.ledger {
-  background-color: var(--glass-panel-fill);
-  overflow: clip;
+.usageSummary {
+  gap: 1rem var(--pricing-gap);
+  padding: clamp(1rem, 2cqi, 1.5rem);
 }
 
-.ledger :global([data-slot="table-container"]) {
-  border: 0;
-  border-radius: 0;
-  background-color: transparent;
+.usageSummary .metrics {
+  flex-basis: 36rem;
 }
 
-.ledger :global([data-slot="table-header"]) {
+.usageSummary .metric {
+  --summary-icon-offset: clamp(0.4rem, 1.4cqi, 1.25rem);
+  --summary-icon-width: clamp(2.125rem, 3.8cqi, 3.25rem);
+  display: grid;
+  align-content: center;
+  min-block-size: 3.5rem;
+  padding-inline: calc(
+      var(--summary-icon-offset) + var(--summary-icon-width) + 0.7rem
+    )
+    0.75rem;
+}
+
+.usageSummary .metricIcon {
+  inset-inline-start: var(--summary-icon-offset);
+  width: var(--summary-icon-width);
   background-color: var(--glass-control-fill);
 }
 
-.ledger :global([data-slot="table-row"]) {
-  border-color: var(--glass-edge);
+.usageSummary .metricIcon[data-accent] {
+  background-color: var(--selected);
 }
 
-.ledger :global([data-slot="table-cell"]) {
-  vertical-align: top;
-  overflow-wrap: anywhere;
+.usageSummary .metricIcon svg {
+  width: 52%;
+  height: 52%;
 }
 
-.ledger :global([data-slot="table-cell"]),
-.ledger :global([data-slot="table-head"]) {
-  padding-inline: clamp(0.625rem, 1.4cqi, 1rem);
+.usageSummary .metric dt {
+  font-size: 0.875rem;
 }
 
-.ledger nav {
-  padding: 0.75rem 1rem;
-}
-
-.transactionMeta {
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
-}
-
-.transactionDetails {
-  width: 39%;
-}
-
-.transactionType {
-  width: 21%;
-}
-
-.transactionDate {
-  width: 23%;
-}
-
-.transactionAmount {
-  width: 17%;
+.usageSummary .metric dd {
+  font-size: clamp(1.2rem, 2.5cqi, 1.75rem);
   font-variant-numeric: tabular-nums;
 }
 
-.transactionMobile {
-  display: none;
+.usageSummary .metric:first-child dd {
+  font-size: clamp(1.55rem, 3.4cqi, 2.25rem);
 }
 
-.positive {
-  color: var(--success);
+.viewPricing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  gap: 0.625rem;
+  padding-inline: 1rem;
+  border-radius: var(--workspace-control-radius);
+  background: var(--workspace-action);
+  color: var(--workspace-action-ink);
+  font-weight: 650;
 }
 
-.held {
-  color: var(--warning);
+.viewPricing:hover {
+  background: var(--workspace-action-hover);
 }
 
+.historyFilters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.historyFilters > * {
+  min-width: 0;
+}
+
+@container (width >= 56rem) {
+  .historyFilters {
+    grid-template-columns:
+      minmax(14rem, 2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.35fr)
+      minmax(0, 0.95fr);
+  }
+}
 .error,
 .empty {
   padding: 0.85rem 1rem;
@@ -554,22 +571,8 @@
 }
 
 @container (width < 37rem) {
-  .transactionDetails {
-    width: 68%;
-  }
-
-  .transactionAmount {
-    width: 32%;
-  }
-
-  .transactionDate,
-  .transactionType {
-    display: none;
-  }
-
-  .transactionMobile {
-    display: block;
-    margin-block-start: 0.25rem;
+  .historyFilters > :first-child {
+    grid-column: 1 / -1;
   }
 
   .subscriptionPrompt {

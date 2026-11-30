@@ -81,6 +81,7 @@ export interface CreditTransaction {
   availableDelta: number;
   reservedDelta: number;
   description: string;
+  grantSource?: "purchase" | "subscription";
   relatedId?: string;
   operationId: string;
   pricingVersion?: string;
@@ -91,4 +92,10 @@ export interface CreditHistoryPage {
   page: number;
   total: number;
   totalPages: number;
+}
+export interface CreditHistoryFilters {
+  search?: string;
+  status?: "recorded" | "refunded";
+  from?: string;
+  before?: string;
 }

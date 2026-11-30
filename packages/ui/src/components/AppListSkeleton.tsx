@@ -1,21 +1,28 @@
 "use client";
 
 import { Skeleton } from "../primitives/skeleton";
+import {
+  appTableSurfaceClassName,
+  recordListClasses,
+} from "./list-presentation";
+import { cn } from "../lib/utils";
 
 export function AppListSkeleton({
   label = "Loading activity",
 }: { label?: string } = {}) {
   return (
     <div className="space-y-4" role="status" aria-label={label}>
-      {/* Activity rows list skeleton */}
       <div
         aria-hidden="true"
-        className="rounded-lg border border-border/70 bg-card/70 backdrop-blur-sm overflow-hidden divide-y divide-border/30"
+        className={cn(appTableSurfaceClassName, "divide-y divide-border/40")}
       >
         {Array.from({ length: 7 }).map((_, i) => (
           <div
             key={i}
-            className="px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
+            className={cn(
+              recordListClasses.rowPadding,
+              "flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4",
+            )}
           >
             <div className="flex items-start gap-3.5 flex-1 min-w-0">
               <Skeleton className="h-10 w-10 rounded-xl shrink-0" />

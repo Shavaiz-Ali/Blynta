@@ -4,6 +4,7 @@ export type {
   CreditEstimate,
   CreditTransaction,
   CreditHistoryPage,
+  CreditHistoryFilters,
   BillingPlan,
   CreditProduct,
   CreditTransactionType,

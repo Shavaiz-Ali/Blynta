@@ -11,7 +11,13 @@ import {
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
-import { ClientSession, Connection, Model, Types } from 'mongoose';
+import {
+  ClientSession,
+  Connection,
+  Model,
+  Types,
+  type QueryFilter,
+} from 'mongoose';
 import { User, UserDocument, UserPlan } from '../users/schemas/user.schema';
 import {
   CreditEntry,
@@ -883,12 +889,65 @@ export class CreditsService implements OnModuleInit {
     page: number,
     limit: number,
     product?: CreditEntry['product'],
-    type?: CreditEntry['type'],
+    type?: CreditEntry['type'] | 'purchase' | 'subscription',
+    filters: {
+      status?: 'recorded' | 'refunded';
+      search?: string;
+      from?: string;
+      before?: string;
+    } = {},
   ) {
-    const filter = {
+    const grantSource =
+      type === 'purchase' || type === 'subscription' ? type : undefined;
+    const ledgerType =
+      type === 'purchase' || type === 'subscription' ? 'grant' : type;
+    const search = filters.search?.trim();
+    const literal =
+      search && new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const filter: QueryFilter<CreditEntry> = {
       userId,
       ...(product ? { product } : {}),
-      ...(type ? { type } : {}),
+      ...(ledgerType ? { type: ledgerType } : {}),
+      ...(grantSource === 'purchase'
+        ? { 'metadata.source': 'credit-pack' }
+        : {}),
+      ...(grantSource === 'subscription'
+        ? {
+            'metadata.cycleKey': { $type: 'string' },
+            'metadata.source': { $ne: 'legacy-payment' },
+          }
+        : {}),
+      ...(filters.status
+        ? {
+            $and: [
+              {
+                type:
+                  filters.status === 'refunded' ? 'refund' : { $ne: 'refund' },
+              },
+            ],
+          }
+        : {}),
+      ...(filters.from || filters.before
+        ? {
+            createdAt: {
+              ...(filters.from ? { $gte: new Date(filters.from) } : {}),
+              ...(filters.before ? { $lt: new Date(filters.before) } : {}),
+            },
+          }
+        : {}),
+      ...(literal
+        ? {
+            $or: [
+              { description: literal },
+              { relatedId: literal },
+              { operationId: literal },
+              { 'metadata.paymentId': literal },
+              ...(search && /^[a-f0-9]{24}$/i.test(search)
+                ? [{ _id: search }]
+                : []),
+            ],
+          }
+        : {}),
     };
     const [rows, total] = await Promise.all([
       this.entries
@@ -903,6 +962,13 @@ export class CreditsService implements OnModuleInit {
     return {
       rows: rows.map(({ metadata, ...entry }) => ({
         ...entry,
+        ...(entry.type === 'grant' && metadata?.source === 'credit-pack'
+          ? { grantSource: 'purchase' }
+          : entry.type === 'grant' &&
+              typeof metadata?.cycleKey === 'string' &&
+              metadata.source !== 'legacy-payment'
+            ? { grantSource: 'subscription' }
+            : {}),
         relatedId:
           entry.relatedId ||
           (typeof metadata?.paymentId === 'string'

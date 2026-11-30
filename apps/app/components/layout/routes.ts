@@ -8,7 +8,7 @@ type AppRoute = {
   breadcrumb?: {
     parents: { title: string; href: string }[];
     current: string;
-    includeHome?: boolean;
+    alignToContent?: boolean;
   };
 };
 
@@ -61,7 +61,7 @@ export function getAppRoute(pathname: string): AppRoute {
             breadcrumb: {
               parents: [{ title: "Pricing", href: "/billing?tab=plans" }],
               current: "Credit Usage",
-              includeHome: false,
+              alignToContent: true,
             },
           }
         : { ...route, workspace: false };

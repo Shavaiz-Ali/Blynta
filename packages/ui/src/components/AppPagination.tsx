@@ -1,7 +1,19 @@
 "use client";
-import { AppButton } from "./AppButton";
+
 import { AppSelect } from "./AppSelect";
+import {
+  Pagination,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationList,
+  PaginationNext,
+  PaginationPrevious,
+} from "@ui-sdk/react/pagination";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+
+const control =
+  "inline-flex size-9 items-center justify-center rounded-lg border border-[var(--glass-edge,var(--border))] bg-[var(--glass-control-fill,var(--muted))] text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-default aria-disabled:opacity-45 aria-current:border-transparent aria-current:bg-[var(--workspace-action,var(--primary))] aria-current:text-[var(--workspace-action-ink,var(--primary-foreground))]";
 
 export function AppPagination({
   page,
@@ -12,7 +24,6 @@ export function AppPagination({
   onPageChange,
   onPageSizeChange,
   disabled = false,
-  variant = "default",
   itemLabel = "records",
   visibleCount,
 }: {
@@ -24,70 +35,40 @@ export function AppPagination({
   onPageChange: (page: number) => void;
   onPageSizeChange?: (size: number) => void;
   disabled?: boolean;
-  /** Activity's compact range and page indicator presentation. */
   variant?: "default" | "activity";
   itemLabel?: string;
   visibleCount?: number;
 }) {
-  if (variant === "activity") {
-    const pages = Math.max(1, totalPages ?? 1);
-    const start = (page - 1) * (pageSize ?? 1) + 1;
-    return (
-      <nav
-        aria-label="Pagination"
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 pb-6 border-t border-border/40"
-      >
-        <p className="text-xs text-muted-foreground">
-          Showing{" "}
-          <span className="font-semibold text-foreground">
-            {start}–
-            {Math.min(start - 1 + (visibleCount ?? pageSize ?? 1), total ?? 0)}
-          </span>{" "}
-          of <span className="font-semibold text-foreground">{total}</span>{" "}
-          {itemLabel}
-        </p>
-        <div className="flex items-center gap-2 self-end sm:self-center">
-          <AppButton
-            variant="outline"
-            size="sm"
-            disabled={disabled || page <= 1}
-            onClick={() => onPageChange(page - 1)}
-            icon={<ChevronLeft className="h-3.5 w-3.5" />}
-            iconPosition="left"
-            className="h-8 text-xs font-medium px-3 whitespace-nowrap cursor-pointer shadow-2xs"
-          >
-            Previous
-          </AppButton>
-          <span
-            aria-label={`Page ${page} of ${pages}`}
-            className="text-xs font-mono font-medium text-foreground px-2.5 py-1 rounded-md bg-muted/60 border border-border/50 select-none"
-          >
-            {page} / {pages}
-          </span>
-          <AppButton
-            variant="outline"
-            size="sm"
-            disabled={disabled || page >= pages}
-            onClick={() => onPageChange(page + 1)}
-            icon={<ChevronRight className="h-3.5 w-3.5" />}
-            iconPosition="right"
-            className="h-8 text-xs font-medium px-3 whitespace-nowrap cursor-pointer shadow-2xs"
-          >
-            Next
-          </AppButton>
-        </div>
-      </nav>
-    );
-  }
+  const knownPages =
+    totalPages ??
+    (total !== undefined && pageSize ? Math.ceil(total / pageSize) : undefined);
+  const pages = Math.max(1, knownPages ?? (hasNext ? page + 1 : page));
+  const current = Math.min(Math.max(1, page), pages);
+  const offset = pageSize ? (current - 1) * pageSize : 0;
+  const end = Math.min(offset + (visibleCount ?? pageSize ?? 0), total ?? 0);
+  const range =
+    total !== undefined && pageSize
+      ? end > offset
+        ? `Showing ${(offset + 1).toLocaleString()}–${end.toLocaleString()} of ${total.toLocaleString()} ${itemLabel}`
+        : `Showing 0 of ${total.toLocaleString()} ${itemLabel}`
+      : total !== undefined
+        ? `${total.toLocaleString()} ${itemLabel}`
+        : undefined;
   return (
-    <nav
+    <Pagination
       aria-label="Pagination"
-      className="flex min-w-0 flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground"
+      page={current}
+      pageCount={pages}
+      disabled={disabled}
+      onPageChange={onPageChange}
+      className="flex w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm"
     >
-      <span>
-        {total !== undefined ? `${total.toLocaleString()} records` : ""}
-      </span>
-      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+      {range && (
+        <p className="text-muted-foreground" aria-live="polite">
+          {range}
+        </p>
+      )}
+      <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
         {onPageSizeChange && (
           <AppSelect
             aria-label="Rows per page"
@@ -95,39 +76,61 @@ export function AppPagination({
             wrapperClassName="w-20"
             value={String(pageSize)}
             disabled={disabled}
-            onValueChange={(v) => onPageSizeChange(Number(v))}
-            options={[10, 25, 50, 100].map((n) => ({
-              value: String(n),
-              label: String(n),
+            onValueChange={(value) => onPageSizeChange(Number(value))}
+            options={[10, 25, 50, 100].map((size) => ({
+              value: String(size),
+              label: String(size),
             }))}
           />
         )}
-        <AppButton
-          variant="outline"
-          size="sm"
-          disabled={disabled || page <= 1}
-          onClick={() => onPageChange(page - 1)}
-        >
-          Previous
-        </AppButton>
-        <span className="whitespace-nowrap">
-          Page {page}
-          {totalPages !== undefined ? ` of ${Math.max(1, totalPages)}` : ""}
-        </span>
-        <AppButton
-          variant="outline"
-          size="sm"
-          disabled={
-            disabled ||
-            (totalPages !== undefined
-              ? page >= Math.max(1, totalPages)
-              : !hasNext)
-          }
-          onClick={() => onPageChange(page + 1)}
-        >
-          Next
-        </AppButton>
+        <PaginationList className="flex flex-wrap items-center justify-end gap-1 sm:gap-1.5">
+          {({ items }) => (
+            <>
+              <PaginationItem>
+                <PaginationPrevious
+                  aria-label="Previous page"
+                  className={control}
+                >
+                  <ChevronLeft
+                    className="size-4 rtl:rotate-180"
+                    aria-hidden="true"
+                  />
+                </PaginationPrevious>
+              </PaginationItem>
+              {knownPages === undefined ? (
+                <PaginationItem
+                  className="px-1.5 tabular-nums"
+                  aria-current="page"
+                >
+                  Page {current}
+                </PaginationItem>
+              ) : (
+                items.map((item) => (
+                  <PaginationItem key={item}>
+                    {typeof item === "number" ? (
+                      <PaginationLink
+                        page={item}
+                        aria-label={`Page ${item}`}
+                        className={control}
+                      />
+                    ) : (
+                      <PaginationEllipsis className="inline-flex h-9 w-5 items-center justify-center text-muted-foreground" />
+                    )}
+                  </PaginationItem>
+                ))
+              )}
+              <PaginationItem>
+                <PaginationNext aria-label="Next page" className={control}>
+                  <ChevronRight
+                    className="size-4 rtl:rotate-180"
+                    aria-hidden="true"
+                  />
+                </PaginationNext>
+              </PaginationItem>
+            </>
+          )}
+        </PaginationList>
       </div>
-    </nav>
+    </Pagination>
   );
 }

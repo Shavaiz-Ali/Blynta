@@ -22,6 +22,7 @@ export interface AccountNotification {
 }
 export interface NotificationPage {
   notifications: AccountNotification[];
+  total: number;
   totalPages: number;
 }
 export async function workspaceRequest<T>(

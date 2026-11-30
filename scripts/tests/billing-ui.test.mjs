@@ -171,7 +171,19 @@ function history(query) {
           void iconPosition;
           return React.createElement("button", props, children);
         },
-        AppDropdown: ({ trigger }) => trigger,
+        AppInput: ({ prefixIcon, ...props }) => {
+          void prefixIcon;
+          return React.createElement("input", props);
+        },
+        AppPopover: ({ trigger }) => trigger,
+        AppDropdown: ({ trigger, items }) =>
+          React.createElement(
+            "div",
+            {
+              "data-actions": items?.map(({ label }) => label).join(", "),
+            },
+            trigger,
+          ),
       },
     },
   );
@@ -584,7 +596,8 @@ test("history distinguishes charges, holds and released holds", () => {
     /Credits added, held, spent and returned|not new credit grants|Holds reserve existing/,
   );
   assert.match(html, /Filter by product/);
-  assert.match(html, /Page 1 of 2/);
+  assert.match(html, /Showing 1–4 of 21 transactions/);
+  assert.match(html, /aria-label="Page 2"/);
   assert.match(html, /<table.*<thead/);
   assert.match(html, /scope="col">Credits/);
   assert.match(html, /Recorded/);
@@ -623,7 +636,7 @@ test("credit rows retain related job actions and complete non-navigable referenc
       totalPages: 1,
     },
   });
-  assert.match(reference, /Reference txn_full_reference/);
+  assert.match(reference, /Copy reference/);
   assert.doesNotMatch(reference, /<a /);
 });
 
@@ -658,20 +671,15 @@ test("shared AppTable supports different keyed data, server pagination and disab
   assert.match(html, /aria-label="Projects"/);
   assert.match(html, /Second project.*First project/);
   assert.match(html, /21–22/);
-  assert.match(html, /Page 2 of 3/);
+  assert.match(html, /aria-current="page"/);
+  assert.match(html, /aria-label="Page 2"/);
   const tree = AppTable(props);
   assert.deepEqual(
     elements(tree, (e) => e.type === React.Fragment).map((e) => e.key),
     ["project-b", "project-a"],
   );
   assert.match(render({ ...props, disabled: true }), /inert=""/);
-  assert.equal(
-    (
-      render({ ...props, disabled: true }).match(/<button[^>]*disabled=""/g) ||
-      []
-    ).length,
-    2,
-  );
+  assert.match(render({ ...props, disabled: true }), /aria-disabled="true"/);
   assert.match(
     render({ ...props, isLoading: true, loadingLabel: "Loading projects" }),
     /role="status" aria-label="Loading projects"/,
@@ -744,7 +752,7 @@ test("Activity retains its badges, metadata, View action and internal URL valida
   assert.match(html, /3 clips/);
   assert.match(html, /Plan: PRO/);
   assert.match(html, /Platform: youtube/);
-  assert.match(html, /hover:bg-muted\/30/);
+  assert.match(html, /hover:bg-muted\/35/);
   assert.match(html, /pl-12 sm:pl-0/);
   assert.doesNotMatch(
     render({ ...activity, activityUrl: "//outside.test" }),
@@ -1155,7 +1163,7 @@ test("Activity keeps controlled category, status, debounced search, refresh and 
     cleanup?.();
   }
 });
-test("history dropdown selections reset pagination and preserve both query filters", () => {
+test("history dropdown selections reset pagination and preserve active query filters", () => {
   const hooks = hookHarness();
   let latest;
   const ui = {
@@ -1166,11 +1174,11 @@ test("history dropdown selections reset pagination and preserve both query filte
   const { CreditHistory } = load(
     "apps/app/features/billing/components/CreditHistory.tsx",
     {
-      react: hooks.react,
+      react: { ...hooks.react, useEffect() {} },
       "@blynta/ui": ui,
       "../queries": {
-        useCreditHistory: (page, product, type) => {
-          latest = { page, product, type };
+        useCreditHistory: (page, product, type, filters) => {
+          latest = { page, product, type, status: filters.status };
           return { data: { rows: [], totalPages: 3, total: 40 } };
         },
       },
@@ -1183,27 +1191,37 @@ test("history dropdown selections reset pagination and preserve both query filte
   )[0].props.pagination.onPageChange(2);
   tree = hooks.render(CreditHistory);
   assert.equal(latest.page, 2);
-  elements(tree, (e) => e.type === ui.AppSelect)[0].props.onValueChange("all");
+  const filter = (label) =>
+    elements(
+      tree,
+      (e) => e.type === ui.AppSelect && e.props["aria-label"] === label,
+    )[0].props;
+  filter("Filter by product").onValueChange("all");
   tree = hooks.render(CreditHistory);
   assert.equal(
     latest.page,
     2,
     "reselecting an unchanged filter preserves the selected page",
   );
-  elements(tree, (e) => e.type === ui.AppSelect)[0].props.onValueChange(
-    "studio",
-  );
+  filter("Filter by product").onValueChange("studio");
   tree = hooks.render(CreditHistory);
-  assert.deepEqual(latest, { page: 1, product: "studio", type: "" });
-  elements(tree, (e) => e.type === ui.AppSelect)[1].props.onValueChange(
-    "refund",
-  );
+  assert.deepEqual(latest, {
+    page: 1,
+    product: "studio",
+    type: "",
+    status: undefined,
+  });
+  filter("Filter by transaction type").onValueChange("refund");
   tree = hooks.render(CreditHistory);
-  assert.deepEqual(latest, { page: 1, product: "studio", type: "refund" });
-  assert.equal(
-    elements(tree, (e) => e.type === ui.AppSelect)[1].props.value,
-    "refund",
-  );
+  filter("Filter by transaction status").onValueChange("refunded");
+  tree = hooks.render(CreditHistory);
+  assert.deepEqual(latest, {
+    page: 1,
+    product: "studio",
+    type: "refund",
+    status: "refunded",
+  });
+  assert.equal(filter("Filter by transaction type").value, "refund");
 });
 test("automatic budget is reviewed before approval and an insufficient balance blocks submission", async () => {
   const hooks = hookHarness();

@@ -46,22 +46,34 @@ export class CreditsController {
     @Query() query: unknown,
   ) {
     const q = parse(
-      z.object({
-        page: z.coerce.number().int().min(1).max(100000).default(1),
-        limit: z.coerce.number().int().min(1).max(50).default(20),
-        product: z.enum(['ai-clips', 'studio', 'account']).optional(),
-        type: z
-          .enum([
-            'opening',
-            'grant',
-            'reserve',
-            'charge',
-            'release',
-            'refund',
-            'adjustment',
-          ])
-          .optional(),
-      }),
+      z
+        .object({
+          page: z.coerce.number().int().min(1).max(100000).default(1),
+          limit: z.coerce.number().int().min(1).max(50).default(20),
+          product: z.enum(['ai-clips', 'studio', 'account']).optional(),
+          type: z
+            .enum([
+              'opening',
+              'grant',
+              'reserve',
+              'charge',
+              'release',
+              'refund',
+              'adjustment',
+              'purchase',
+              'subscription',
+            ])
+            .optional(),
+          status: z.enum(['recorded', 'refunded']).optional(),
+          search: z.string().trim().min(1).max(120).optional(),
+          from: z.iso.datetime().optional(),
+          before: z.iso.datetime().optional(),
+        })
+        .refine(
+          ({ from, before }) =>
+            !from || !before || Date.parse(from) < Date.parse(before),
+          { path: ['before'], message: 'End must follow start' },
+        ),
       query,
     );
     return this.credits.history(
@@ -70,6 +82,7 @@ export class CreditsController {
       q.limit,
       q.product,
       q.type,
+      { status: q.status, search: q.search, from: q.from, before: q.before },
     );
   }
   @Get('transactions/:id') async detail(
