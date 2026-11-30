@@ -40,6 +40,8 @@ function load(relative, mocks = {}) {
           AppCard: wrapper,
           AppCardRoot: wrapper,
           AppTabs: wrapper,
+          AppTabsList: wrapper,
+          AppTabsTrigger: wrapper,
           AppPanelTabs: wrapper,
           AppMediaComposer: wrapper,
           AppDisclosure: wrapper,
@@ -336,7 +338,10 @@ test("Free billing overview retains the server balance and hides even an erroneo
       "@/features/auth/queries": {
         useCurrentUser: () => ({ data: { plan: "free" } }),
       },
-      "next/navigation": { useRouter: () => ({ push() {} }) },
+      "next/navigation": {
+        useRouter: () => ({ replace() {} }),
+        useSearchParams: () => new URLSearchParams(),
+      },
       "@/lib/utils": { cn: (...values) => values.filter(Boolean).join(" ") },
       "@/features/dashboard/icons": new Proxy({}, { get: () => () => null }),
       "../queries": {
@@ -351,6 +356,7 @@ test("Free billing overview retains the server balance and hides even an erroneo
           },
         }),
         useCreateCheckoutSession: () => ({ isPending: false }),
+        useCreditPackCheckout: () => ({}),
         useCustomerPortal: () => ({ isPending: false }),
         useBillingPlans: () => ({
           data: [
@@ -383,14 +389,15 @@ test("Free billing overview retains the server balance and hides even an erroneo
   );
   const html = renderToStaticMarkup(React.createElement(BillingPage));
   assert.match(html, /30 one-time credits/);
-  assert.match(html, />2<\/p>/);
-  assert.match(html, /One balance across Blynta/);
-  assert.match(html, /Most popular/);
-  assert.match(html, /Credit Management/);
+  assert.match(html, />2<\/dd>/);
+  assert.match(html, /Credits available/);
+  assert.match(html, /Recommended/);
+  assert.match(html, /Current plan/);
+  assert.match(html, /View credit usage/);
   assert.doesNotMatch(html, /Retry checkout/);
   assert.doesNotMatch(
     html,
-    /Next allocation|2026-11-01|5 credits|Billing overview|Credit purchases|Credit usage history/,
+    /Next renewal|2026-11-01|5 credits|Billing overview|Credit purchases|Credit usage history/,
   );
   assert.match(html, /\$12/);
   assert.match(html, /\$39/);
@@ -420,7 +427,10 @@ test("plan metadata failure hides stale prices, disables upgrades and offers con
       "@/features/auth/queries": {
         useCurrentUser: () => ({ data: { plan: "free" } }),
       },
-      "next/navigation": { useRouter: () => ({ push() {} }) },
+      "next/navigation": {
+        useRouter: () => ({ replace() {} }),
+        useSearchParams: () => new URLSearchParams(),
+      },
       "@/lib/utils": { cn: (...values) => values.filter(Boolean).join(" ") },
       "@/features/dashboard/icons": new Proxy({}, { get: () => () => null }),
       "../queries": {
@@ -428,6 +438,7 @@ test("plan metadata failure hides stale prices, disables upgrades and offers con
           data: { plan: "free", available: 30, reserved: 0 },
         }),
         useCreateCheckoutSession: () => ({ mutate: () => checkouts++ }),
+        useCreditPackCheckout: () => ({}),
         useCustomerPortal: () => ({}),
         useBillingPlans: () => ({
           isError: true,
@@ -450,10 +461,10 @@ test("plan metadata failure hides stale prices, disables upgrades and offers con
   );
   const html = renderToStaticMarkup(React.createElement(BillingPage));
   assert.match(html, /role="alert"/);
-  assert.match(html, /Subscription pricing unavailable/);
+  assert.match(html, /Could not load subscription prices/);
   assert.doesNotMatch(html, /\$12|\$39/);
-  const upgrades = buttons.filter((button) =>
-    String(button.children).startsWith("Upgrade to"),
+  const upgrades = buttons.filter(
+    (button) => button.children === "Unavailable",
   );
   assert.equal(upgrades.length, 2);
   for (const button of upgrades) {
@@ -461,7 +472,7 @@ test("plan metadata failure hides stale prices, disables upgrades and offers con
     button.onClick();
   }
   assert.equal(checkouts, 0);
-  buttons.find((button) => button.children === "Retry loading plans").onClick();
+  buttons.find((button) => button.children === "Try again").onClick();
   assert.equal(retries, 1);
 });
 
@@ -500,15 +511,17 @@ test("credit packs explain missing configuration and configured buttons initiate
               },
             ],
           }),
-          useCreditPackCheckout: () => ({
-            isPending: false,
-            mutate: (id) => calls.push(id),
-          }),
         },
       },
     );
-    const tree = CreditPacks();
-    const buttons = elements(tree, (e) => e.type === AppButton);
+    const renderPacks = () =>
+      CreditPacks({ busy: false, onPurchase: (id) => calls.push(id) });
+    const purchaseButtons = (tree) =>
+      elements(tree, (e) => e.type?.name === "CreditPackCard").flatMap((card) =>
+        elements(card.type(card.props), (e) => e.type === AppButton),
+      );
+    const tree = renderPacks();
+    const buttons = purchaseButtons(tree);
     assert.equal(buttons.length, 2);
     assert.equal(buttons[0].props.disabled, false);
     assert.equal(buttons[1].props.disabled, true);
@@ -517,19 +530,14 @@ test("credit packs explain missing configuration and configured buttons initiate
     const html = renderToStaticMarkup(tree);
     assert.match(html, /Unavailable/);
     assert.match(html, /One-time purchase/);
-    assert.doesNotMatch(
-      html,
-      /Credit purchases|One-time credit pack|Currently unavailable|temporarily unavailable|<h2/,
-    );
+    assert.match(html, /Choose a credit pack/);
     assert.doesNotMatch(html, /PADDLE_PRICE_ID/);
     assert.match(html, /5\.00/);
+    assert.match(html, /0\.20 per credit/);
     assert.match(html, /id="buy-credits"/);
     catalogFailed = true;
-    const failedTree = CreditPacks();
-    const failedButtons = elements(
-      failedTree,
-      (e) => e.type === AppButton && e.props["aria-label"],
-    );
+    const failedTree = renderPacks();
+    const failedButtons = purchaseButtons(failedTree);
     assert.ok(failedButtons.every((button) => button.props.disabled));
     assert.doesNotMatch(renderToStaticMarkup(failedTree), /5\.00/);
   } finally {
@@ -567,9 +575,9 @@ test("history distinguishes charges, holds and released holds", () => {
     createdAt: "2026-10-08T00:00:00Z",
   }));
   const html = history({ data: { rows, page: 1, total: 21, totalPages: 2 } });
-  assert.match(html, /5 held/);
+  assert.match(html, /−5<\/span><p[^>]*>Held/);
   assert.match(html, /−5/);
-  assert.match(html, /5 unlocked/);
+  assert.match(html, /\+5<\/span><p[^>]*>Unlocked/);
   assert.match(html, /\+5/);
   assert.doesNotMatch(
     html,
@@ -577,8 +585,8 @@ test("history distinguishes charges, holds and released holds", () => {
   );
   assert.match(html, /Filter by product/);
   assert.match(html, /Page 1 of 2/);
-  assert.doesNotMatch(html, /<table|<thead|RELATED JOB/);
-  assert.match(html, /group px-4 py-3.5 sm:px-5 sm:py-4/);
+  assert.match(html, /<table.*<thead/);
+  assert.match(html, /scope="col">Credits/);
   assert.match(html, /Recorded/);
 });
 test("history loading, failure, and empty states are accessible", () => {
@@ -589,7 +597,7 @@ test("history loading, failure, and empty states are accessible", () => {
   );
   assert.match(
     history({ data: { rows: [], totalPages: 0 } }),
-    /No transactions match/,
+    /No transactions yet/,
   );
 });
 
@@ -607,7 +615,7 @@ test("credit rows retain related job actions and complete non-navigable referenc
   const html = history({ data: { rows: [entry], total: 1, totalPages: 1 } });
   assert.match(html, /href="\/my-clips\/video-one"/);
   assert.match(html, /View video/);
-  assert.match(html, /\+30 credits/);
+  assert.match(html, /\+30<\/span>/);
   const reference = history({
     data: {
       rows: [{ ...entry, product: "account", relatedId: "txn_full_reference" }],
@@ -615,7 +623,7 @@ test("credit rows retain related job actions and complete non-navigable referenc
       totalPages: 1,
     },
   });
-  assert.match(reference, /Reference: txn_full_reference/);
+  assert.match(reference, /Reference txn_full_reference/);
   assert.doesNotMatch(reference, /<a /);
 });
 
@@ -916,9 +924,10 @@ test("checkout resume does not reopen an explicit overlay and completion waits f
   }
 });
 
-test("billing keeps original Upgrade actions and switches distinct in-page tabs without dialogs", () => {
+test("pricing preserves payment parameters, switches in-page, and deduplicates checkout requests", async () => {
   const hooks = hookHarness();
   const upgrades = [];
+  let finishCheckout;
   const ui = {
     AppButton: function Button() {},
     AppDialog: function Dialog() {},
@@ -926,7 +935,6 @@ test("billing keeps original Upgrade actions and switches distinct in-page tabs 
     AppTabsContent: function Panel() {},
   };
   const CreditPacks = () => null;
-  const CreditHistory = () => null;
   const { BillingPage } = load(
     "apps/app/features/billing/components/BillingPage.tsx",
     {
@@ -938,7 +946,10 @@ test("billing keeps original Upgrade actions and switches distinct in-page tabs 
       },
       "@/lib/utils": { cn: (...values) => values.filter(Boolean).join(" ") },
       "@/features/dashboard/icons": new Proxy({}, { get: () => () => null }),
-      "next/navigation": { useRouter: () => ({ push() {} }) },
+      "next/navigation": {
+        useRouter: () => ({ replace() {} }),
+        useSearchParams: () => new URLSearchParams(),
+      },
       "@/features/auth/queries": {
         useCurrentUser: () => ({
           data: { plan: "free", creditsBalance: 99 },
@@ -950,10 +961,16 @@ test("billing keeps original Upgrade actions and switches distinct in-page tabs 
           data: { available: 2, reserved: 1, plan: "free" },
         }),
         useCreateCheckoutSession: () => ({
-          mutate: (input) => upgrades.push(input),
+          mutateAsync: (input) => {
+            upgrades.push(input);
+            return new Promise((resolve) => {
+              finishCheckout = resolve;
+            });
+          },
           isPending: false,
         }),
         useCustomerPortal: () => ({ isPending: false }),
+        useCreditPackCheckout: () => ({}),
         useBillingPlans: () => ({
           data: [
             {
@@ -981,25 +998,27 @@ test("billing keeps original Upgrade actions and switches distinct in-page tabs 
         usePaddle: () => ({ status: "error", error: "Missing client token" }),
       },
       "./CreditPacks": { CreditPacks },
-      "./CreditHistory": { CreditHistory },
       "./HowCreditsWork": { HowCreditsWork: () => null },
     },
   );
   let tree = hooks.render(BillingPage);
   const tabs = () => elements(tree, (e) => e.type === ui.AppTabs)[0];
   assert.equal(elements(tree, (e) => e.type === ui.AppDialog).length, 0);
-  assert.equal(tabs().props.value, "purchases");
+  assert.equal(tabs().props.value, "plans");
   assert.equal(
     elements(tree, (e) => e.props?.children === "Retry checkout").length,
     0,
   );
   const plan = elements(
     tree,
-    (e) => e.type?.name === "PlanCard" && e.props.plan.id === "pro",
+    (e) => e.type?.name === "PricingPlanCard" && e.props.plan.id === "pro",
   )[0];
   const card = plan.type(plan.props);
   elements(card, (e) => e.type === ui.AppButton)[0].props.onClick();
+  elements(card, (e) => e.type === ui.AppButton)[0].props.onClick();
   assert.deepEqual(upgrades, [{ plan: "pro" }]);
+  finishCheckout();
+  await Promise.resolve();
   const previousWindow = globalThis.window;
   globalThis.window = {
     location: { href: "http://localhost/billing?_ptxn=txn_existing" },
@@ -1010,21 +1029,21 @@ test("billing keeps original Upgrade actions and switches distinct in-page tabs 
     },
   };
   try {
-    tabs().props.onValueChange("history");
-    tree = hooks.render(BillingPage);
-    assert.equal(tabs().props.value, "history");
-    assert.match(window.location.href, /_ptxn=txn_existing#credit-history/);
-    assert.equal(elements(tree, (e) => e.type === CreditPacks).length, 1);
-    assert.equal(elements(tree, (e) => e.type === CreditHistory).length, 1);
-    assert.ok(
-      elements(tree, (e) => e.type === ui.AppTabsContent).every(
-        (e) => e.props.keepMounted,
-      ),
-    );
     tabs().props.onValueChange("purchases");
     tree = hooks.render(BillingPage);
     assert.equal(tabs().props.value, "purchases");
-    assert.match(window.location.href, /#buy-credits/);
+    assert.match(window.location.href, /_ptxn=txn_existing#buy-credits/);
+    assert.equal(elements(tree, (e) => e.type === CreditPacks).length, 1);
+    assert.deepEqual(
+      elements(tree, (e) => e.type === ui.AppTabsContent).map(
+        (e) => e.props.value,
+      ),
+      ["plans", "purchases"],
+    );
+    tabs().props.onValueChange("plans");
+    tree = hooks.render(BillingPage);
+    assert.equal(tabs().props.value, "plans");
+    assert.match(window.location.href, /_ptxn=txn_existing$/);
   } finally {
     if (previousWindow === undefined) delete globalThis.window;
     else globalThis.window = previousWindow;

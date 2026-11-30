@@ -38,6 +38,10 @@ const write = (name, text) => {
   fs.writeFileSync(filename, text);
   return filename;
 };
+const creditUsagePage = path.join(
+  app,
+  "features/billing/components/CreditUsagePage",
+);
 let billingPage = path.join(app, "features/billing/components/BillingPage");
 if (baseline) {
   const original = require("node:child_process").execFileSync(
@@ -66,7 +70,7 @@ const axios = write(
 );
 const navigation = write(
   "navigation.ts",
-  `import {useMemo} from 'react';export const useSearchParams=()=>useMemo(()=>new URLSearchParams(window.location.search),[]);export const useRouter=()=>({push:(url)=>window.location.assign(url)});`,
+  `import {useMemo} from 'react';export const useSearchParams=()=>useMemo(()=>new URLSearchParams(window.location.search),[]);const router={push:(url)=>window.location.assign(url),replace:(url)=>window.location.replace(url)};export const useRouter=()=>router;`,
 );
 const link = write(
   "link.tsx",
@@ -78,7 +82,7 @@ const invite = write(
 );
 const entry = write(
   "entry.tsx",
-  `import React from 'react';import{createRoot}from'react-dom/client';import{QueryClient,QueryClientProvider}from'@tanstack/react-query';import{ThemeProvider,useTheme}from'next-themes';import{Toaster}from'sonner';import{ActivityPage}from'${path.join(app, "features/activity/components/ActivityPage").replaceAll("\\", "/")}';import{BillingPage}from'${billingPage.replaceAll("\\", "/")}';import{PaddleProvider}from'${path.join(app, "features/billing/components/PaddleProvider").replaceAll("\\", "/")}';import{AppButton}from'@blynta/ui';const client=new QueryClient({defaultOptions:{queries:{retry:false}}});function Preview(){const{resolvedTheme,setTheme}=useTheme();return <><div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted px-4 py-2 text-xs"><span>Local UI fixture · real sandbox checkout${smoke ? " enabled" : " disabled"} · no database or wallet changes</span><AppButton size="sm" variant="outline" onClick={()=>setTheme(resolvedTheme==='dark'?'light':'dark')}>Switch theme</AppButton></div><PaddleProvider>{window.location.pathname==='/activity'?<ActivityPage/>:<BillingPage/>}</PaddleProvider><Toaster/></>}createRoot(document.getElementById('root')).render(<QueryClientProvider client={client}><ThemeProvider attribute="class" defaultTheme="light"><Preview/></ThemeProvider></QueryClientProvider>);`,
+  `import React from 'react';import{createRoot}from'react-dom/client';import{QueryClient,QueryClientProvider}from'@tanstack/react-query';import{ThemeProvider,useTheme}from'next-themes';import{Toaster}from'sonner';import{ActivityPage}from'${path.join(app, "features/activity/components/ActivityPage").replaceAll("\\", "/")}';import{BillingPage}from'${billingPage.replaceAll("\\", "/")}';import{CreditUsagePage}from'${creditUsagePage.replaceAll("\\", "/")}';import{PaddleProvider}from'${path.join(app, "features/billing/components/PaddleProvider").replaceAll("\\", "/")}';import{AppButton}from'@blynta/ui';const client=new QueryClient({defaultOptions:{queries:{retry:false}}});function Preview(){const{resolvedTheme,setTheme}=useTheme();return <><div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted px-4 py-2 text-xs"><span>Local UI fixture · real sandbox checkout${smoke ? " enabled" : " disabled"} · no database or wallet changes</span><AppButton size="sm" variant="outline" onClick={()=>setTheme(resolvedTheme==='dark'?'light':'dark')}>Switch theme</AppButton></div><PaddleProvider>{window.location.pathname==='/activity'?<ActivityPage/>:window.location.pathname==="/billing/usage"?<CreditUsagePage/>:<BillingPage/>}</PaddleProvider><Toaster/></>}createRoot(document.getElementById('root')).render(<QueryClientProvider client={client}><ThemeProvider attribute="class" defaultTheme="light"><Preview/></ThemeProvider></QueryClientProvider>);`,
 );
 
 async function main() {
@@ -90,6 +94,7 @@ async function main() {
         devtool: false,
         entry,
         output: { path: output, filename: "bundle.js" },
+        experiments: { css: true },
         resolve: {
           extensions: [".tsx", ".ts", ".js"],
           modules: [
@@ -112,7 +117,14 @@ async function main() {
           },
         },
         module: {
-          rules: [{ test: /\.tsx?$/, exclude: /node_modules/, use: loader }],
+          rules: [
+            { test: /\.tsx?$/, exclude: /node_modules/, use: loader },
+            {
+              test: /\.module\.css$/,
+              type: "css/module",
+              parser: { namedExports: false },
+            },
+          ],
         },
         plugins: [
           new webpack.webpack.DefinePlugin({
@@ -242,10 +254,17 @@ async function main() {
         res.setHeader("Content-Type", "text/css");
         return res.end(css.css);
       }
+      if (url.pathname === "/bundle.css") {
+        res.setHeader("Content-Type", "text/css");
+        const bundleCss = path.join(output, "bundle.css");
+        return res.end(
+          fs.existsSync(bundleCss) ? fs.readFileSync(bundleCss) : "",
+        );
+      }
       if (!url.pathname.startsWith("/api/")) {
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         return res.end(
-          '<!doctype html><html><head><meta charset="utf-8"><title>Blynta billing verification</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body class="bg-background text-foreground"><div id="root"></div><script src="/bundle.js"></script></body></html>',
+          '<!doctype html><html><head><meta charset="utf-8"><title>Blynta billing verification</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/bundle.css"></head><body class="bg-background text-foreground"><div id="root" class="production-shell overflow-y-auto"></div><script src="/bundle.js"></script></body></html>',
         );
       }
       res.setHeader("Content-Type", "application/json");

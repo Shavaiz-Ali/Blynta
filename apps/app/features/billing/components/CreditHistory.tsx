@@ -1,12 +1,6 @@
 "use client";
 import { useState } from "react";
-import {
-  AppButton,
-  AppSelect,
-  AppTable,
-  AppListEmptyState,
-  recordListClasses,
-} from "@blynta/ui";
+import { AppButton, AppSelect, AppTable, AppListEmptyState } from "@blynta/ui";
 import { Wallet } from "lucide-react";
 import { useCreditHistory } from "../queries";
 import {
@@ -14,7 +8,8 @@ import {
   CREDIT_TYPE_OPTIONS,
   CREDIT_HISTORY_PAGE_SIZE,
 } from "../constants";
-import { CreditHistoryItem } from "./CreditHistoryItem";
+import { creditHistoryColumns } from "./CreditHistoryItem";
+import styles from "./Pricing.module.css";
 
 export function CreditHistory() {
   const [page, setPage] = useState(1);
@@ -29,11 +24,9 @@ export function CreditHistory() {
     setPage(1);
   };
   return (
-    <section aria-labelledby="credit-history" className="min-w-0 space-y-4">
-      <h3 id="credit-history" className="sr-only">
-        Credit usage history
-      </h3>
-      <div className={recordListClasses.toolbar}>
+    <section aria-labelledby="credit-history" className={styles.section}>
+      <h2 id="credit-history">Transaction history</h2>
+      <div className="workspace-glass-panel p-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {[
             {
@@ -54,7 +47,7 @@ export function CreditHistory() {
               aria-label={filter.label}
               value={filter.value || "all"}
               size="default"
-              className="bg-background/80"
+              className="workspace-glass-control"
               wrapperClassName="w-full sm:w-44"
               options={filter.options}
               onValueChange={(value) => {
@@ -77,60 +70,67 @@ export function CreditHistory() {
           )}
         </div>
       </div>
-      <AppTable
-        label="Credit transactions and recorded balance movements"
-        data={rows}
-        getRowKey={(entry) => entry._id}
-        renderRow={(entry) => <CreditHistoryItem entry={entry} />}
-        isLoading={history.isPending}
-        loadingLabel="Loading credit history"
-        isFetching={history.isFetching}
-        errorState={
-          history.error && (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/5 p-8 text-center text-sm text-destructive font-medium shadow-xs"
-            >
-              <p>Could not load credit history.</p>
-              <AppButton
-                variant="outline"
-                size="sm"
-                className="mt-3"
-                onClick={() => history.refetch()}
+      <div className={`workspace-glass-panel ${styles.ledger}`}>
+        <AppTable
+          appearance="surface"
+          label="Credit transactions and recorded balance movements"
+          data={rows}
+          getRowKey={(entry) => entry._id}
+          columns={creditHistoryColumns}
+          isLoading={history.isPending}
+          loadingLabel="Loading credit history"
+          isFetching={history.isFetching}
+          errorState={
+            history.error && (
+              <div
+                role="alert"
+                className="rounded-lg border border-destructive/30 bg-destructive/5 p-8 text-center text-sm text-destructive font-medium shadow-xs"
               >
-                Try again
-              </AppButton>
-            </div>
-          )
-        }
-        emptyState={
-          <AppListEmptyState
-            icon={<Wallet className="h-6 w-6 text-muted-foreground" />}
-            title="No transactions match these filters."
-            description="Credit grants, reservations and usage will appear here as they are recorded."
-          >
-            {(product || type) && (
-              <AppButton size="sm" variant="outline" onClick={reset}>
-                Clear filters
-              </AppButton>
-            )}
-          </AppListEmptyState>
-        }
-        pagination={
-          history.data?.total
-            ? {
-                page,
-                totalPages: history.data.totalPages,
-                total: history.data.total,
-                pageSize: CREDIT_HISTORY_PAGE_SIZE,
-                visibleCount: rows.length,
-                itemLabel: "transactions",
-                disabled: busy || !!history.error,
-                onPageChange: setPage,
+                <p>Could not load credit history.</p>
+                <AppButton
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => history.refetch()}
+                >
+                  Try again
+                </AppButton>
+              </div>
+            )
+          }
+          emptyState={
+            <AppListEmptyState
+              icon={<Wallet className="h-6 w-6 text-muted-foreground" />}
+              title={
+                product || type
+                  ? "No transactions match these filters."
+                  : "No transactions yet."
               }
-            : undefined
-        }
-      />
+              description="Credit grants, reservations and usage will appear here as they are recorded."
+            >
+              {(product || type) && (
+                <AppButton size="sm" variant="outline" onClick={reset}>
+                  Clear filters
+                </AppButton>
+              )}
+            </AppListEmptyState>
+          }
+          pagination={
+            history.data?.total
+              ? {
+                  page,
+                  totalPages: history.data.totalPages,
+                  total: history.data.total,
+                  pageSize: CREDIT_HISTORY_PAGE_SIZE,
+                  visibleCount: rows.length,
+                  itemLabel: "transactions",
+                  disabled: busy || !!history.error,
+                  onPageChange: setPage,
+                }
+              : undefined
+          }
+        />
+      </div>
     </section>
   );
 }

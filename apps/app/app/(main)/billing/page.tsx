@@ -7,7 +7,7 @@ export default function BillingRoute() {
     <Suspense
       fallback={
         <div className="p-8 text-center text-sm text-muted-foreground">
-          Loading billing...
+          Loading pricing…
         </div>
       }
     >

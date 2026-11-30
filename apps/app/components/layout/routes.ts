@@ -5,7 +5,11 @@ type AppRoute = {
   showHeaderTitle?: boolean;
   projectDetails?: boolean;
   clipDetails?: boolean;
-  breadcrumb?: { parents: { title: string; href: string }[]; current: string };
+  breadcrumb?: {
+    parents: { title: string; href: string }[];
+    current: string;
+    includeHome?: boolean;
+  };
 };
 
 export const newProjectHref = "/short-clips";
@@ -33,7 +37,7 @@ const sections = {
   publications: { title: "Publications", pageHeading: true },
   calendar: { title: "Calendar", pageHeading: true },
   "social-accounts": { title: "Social Accounts", pageHeading: true },
-  billing: { title: "Billing", pageHeading: true },
+  billing: { title: "Pricing", pageHeading: true, showHeaderTitle: false },
   profile: { title: "Profile", pageHeading: true },
   activity: { title: "Activity" },
   notifications: { title: "Notifications", pageHeading: true },
@@ -48,6 +52,19 @@ export function getAppRoute(pathname: string): AppRoute {
   if (!resource) return { ...route, workspace: false };
 
   switch (section) {
+    case "billing":
+      return resource === "usage"
+        ? {
+            ...route,
+            title: "Credit Usage",
+            workspace: false,
+            breadcrumb: {
+              parents: [{ title: "Pricing", href: "/billing?tab=plans" }],
+              current: "Credit Usage",
+              includeHome: false,
+            },
+          }
+        : { ...route, workspace: false };
     case "short-clips":
       return {
         title: "Short clip job",

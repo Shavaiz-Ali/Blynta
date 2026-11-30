@@ -4,18 +4,15 @@ import {
   getPlanChangeType,
   type SubscriptionPlan,
 } from "@blynta/types";
-import {
-  FilmIcon,
-  SparklesIcon,
-  BuildingIcon,
-} from "@/features/dashboard/icons";
+import { FilmIcon, SparklesIcon } from "@/features/dashboard/icons";
+import { Layers } from "lucide-react";
 
 // Presentation only. Prices and allocations are supplied by the billing API.
 export const PLAN_PRESENTATION = [
   {
     id: PLAN.FREE,
     Icon: FilmIcon,
-    accent: "border-border/60 bg-card",
+    description: "Get started with Blynta",
     features: [
       "AI Clips and Studio access",
       "Local timeline editing included",
@@ -26,9 +23,8 @@ export const PLAN_PRESENTATION = [
   {
     id: PLAN.PRO,
     Icon: SparklesIcon,
-    badge: "Most popular",
-    accent:
-      "border-primary/60 bg-primary/[0.08] shadow-[0_0_0_1px_rgba(13,148,136,0.25)]",
+    badge: "Recommended",
+    description: "For creators who publish regularly",
     features: [
       "AI Clips and Studio access",
       "Local timeline editing included",
@@ -39,8 +35,8 @@ export const PLAN_PRESENTATION = [
   },
   {
     id: PLAN.BUSINESS,
-    Icon: BuildingIcon,
-    accent: "border-border/60 bg-card",
+    Icon: Layers,
+    description: "For high-volume creators",
     features: [
       "Everything in Pro",
       "Shared credits for both products",
@@ -68,6 +64,6 @@ export function planActionLabel(
   return change === "current"
     ? "Current plan"
     : change === "downgrade"
-      ? "Downgrade"
+      ? "Downgrade unavailable"
       : `Upgrade to ${PLAN_LABELS[target]}`;
 }

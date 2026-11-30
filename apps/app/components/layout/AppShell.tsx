@@ -97,7 +97,7 @@ export const navGroups: NavGroup[] = [
     title: "Account",
     items: [
       { label: "Settings", href: "/profile", icon: Settings },
-      { label: "Billing", href: "/billing", icon: CreditCard },
+      { label: "Pricing", href: "/billing", icon: CreditCard },
       { label: "Activity", href: "/activity", icon: Activity },
     ],
   },

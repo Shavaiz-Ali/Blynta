@@ -1,14 +1,17 @@
 import { CREDIT_PRODUCT, CREDIT_TRANSACTION_TYPE } from "@blynta/types";
 
 export const CREDIT_TAB = {
+  PLANS: "plans",
   PURCHASES: "purchases",
   HISTORY: "history",
 } as const;
 export type CreditTab = (typeof CREDIT_TAB)[keyof typeof CREDIT_TAB];
 export const CREDIT_TAB_HASH = {
+  [CREDIT_TAB.PLANS]: "",
   [CREDIT_TAB.PURCHASES]: "#buy-credits",
   [CREDIT_TAB.HISTORY]: "#credit-history",
 } as const;
+export const CREDIT_USAGE_HREF = "/billing/usage";
 export function creditTabFromHash(hash: string): CreditTab | undefined {
   if (hash === CREDIT_TAB_HASH.purchases) return CREDIT_TAB.PURCHASES;
   if (hash === CREDIT_TAB_HASH.history) return CREDIT_TAB.HISTORY;

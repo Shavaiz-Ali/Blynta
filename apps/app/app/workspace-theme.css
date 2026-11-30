@@ -128,7 +128,8 @@
         [data-workspace-dashboard],
         [data-workspace-library],
         [data-workspace-project],
-        [data-workspace-clip]
+        [data-workspace-clip],
+        [data-workspace-pricing]
       )
   )
   :is(
@@ -152,7 +153,8 @@
         [data-workspace-dashboard],
         [data-workspace-library],
         [data-workspace-project],
-        [data-workspace-clip]
+        [data-workspace-clip],
+        [data-workspace-pricing]
       )
   )
   [data-slot="dialog-content"] {
@@ -172,7 +174,8 @@
           [data-workspace-dashboard],
           [data-workspace-library],
           [data-workspace-project],
-          [data-workspace-clip]
+          [data-workspace-clip],
+          [data-workspace-pricing]
         )
     )
     :is(
@@ -337,7 +340,11 @@ body:has(.production-shell) {
   letter-spacing: -0.035em;
 }
 
-.workspace-breadcrumb:is([data-project-details], [data-clip-details]) {
+.workspace-breadcrumb:is(
+  [data-project-details],
+  [data-clip-details],
+  [data-page-breadcrumb]
+) {
   border-block-end: 0;
 }
 
@@ -349,7 +356,8 @@ body:has(.production-shell) {
 @media (width >= 48rem) {
   :is(.workspace-header, .workspace-breadcrumb):is(
     [data-project-details],
-    [data-clip-details]
+    [data-clip-details],
+    [data-page-breadcrumb]
   ) {
     padding-inline-start: max(
       calc(var(--workspace-edge) / 2),
@@ -359,6 +367,10 @@ body:has(.production-shell) {
 }
 
 @media (width < 48rem) {
+  .workspace-breadcrumb[data-page-breadcrumb] {
+    padding-inline-start: calc(var(--workspace-edge) / 2);
+  }
+
   .workspace-header[data-clip-details] {
     gap: 0.3rem;
   }

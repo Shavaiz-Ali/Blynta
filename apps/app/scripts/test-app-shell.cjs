@@ -31,7 +31,8 @@ for (const [route, title] of Object.entries({
   "/calendar": "Calendar",
   "/social-accounts": "Social Accounts",
   "/profile": "Profile",
-  "/billing": "Billing",
+  "/billing": "Pricing",
+  "/billing/usage": "Credit Usage",
   "/activity": "Activity",
 })) {
   test(`${route} inherits one global header and all right controls`, () => {
@@ -49,7 +50,7 @@ for (const [route, title] of Object.entries({
     assert.equal((html.match(/<main\b/g) || []).length, 1);
     const header = html.match(/<header\b.*?<\/header>/)?.[0];
     assert.match(header, /aria-label="Blynta home"/);
-    if (route === "/my-clips")
+    if (getAppRoute(route).showHeaderTitle === false)
       assert.doesNotMatch(header, /workspace-header-title/);
     else assert.ok(header.includes(`class="workspace-header-title">${title}<`));
     if (getAppRoute(route).pageHeading) assert.doesNotMatch(header, /<h1\b/);
@@ -65,7 +66,10 @@ for (const [route, title] of Object.entries({
       const trail = html.match(/<nav aria-label="Breadcrumb".*?<\/nav>/)?.[0];
       assert.ok(trail);
       assert.ok(html.indexOf(trail) > html.indexOf("</header>"));
-      assert.ok(trail.includes('href="/dashboard"'));
+      assert.equal(
+        trail.includes('href="/dashboard"'),
+        breadcrumb.includeHome !== false,
+      );
       for (const { href } of breadcrumb.parents)
         assert.ok(trail.includes(`href="${href}"`));
       assert.ok(trail.includes(breadcrumb.current));

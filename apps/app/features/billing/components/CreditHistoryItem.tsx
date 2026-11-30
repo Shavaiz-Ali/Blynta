@@ -1,113 +1,149 @@
-"use client";
-
 import Link from "next/link";
-import {
-  Coins,
-  Lock,
-  Unlock,
-  Minus,
-  Undo2,
-  SlidersHorizontal,
-  ArrowRight,
-} from "lucide-react";
-import {
-  AppBadge,
-  AppButton,
-  AppTableRow,
-  appTableRowActionClassName,
-} from "@blynta/ui";
+import { ArrowUpRight } from "lucide-react";
+import type { AppTableColumn } from "@blynta/ui";
 import {
   CREDIT_PRODUCT,
   CREDIT_TRANSACTION_TYPE,
   type CreditTransaction,
 } from "@blynta/types";
 import { APP_ROUTES } from "@blynta/types/contracts";
+import { CREDIT_PRODUCT_OPTIONS } from "../constants";
+import styles from "./Pricing.module.css";
 
-const presentation = {
-  [CREDIT_TRANSACTION_TYPE.RESERVE]: { label: "Reserved", Icon: Lock },
-  [CREDIT_TRANSACTION_TYPE.RELEASE]: { label: "Released", Icon: Unlock },
-  [CREDIT_TRANSACTION_TYPE.CHARGE]: { label: "Charged", Icon: Minus },
-  [CREDIT_TRANSACTION_TYPE.GRANT]: { label: "Credit grant", Icon: Coins },
-  [CREDIT_TRANSACTION_TYPE.REFUND]: { label: "Refund", Icon: Undo2 },
-  [CREDIT_TRANSACTION_TYPE.ADJUSTMENT]: {
-    label: "Adjustment",
-    Icon: SlidersHorizontal,
-  },
-  [CREDIT_TRANSACTION_TYPE.OPENING]: { label: "Opening balance", Icon: Coins },
+const typeLabels = {
+  [CREDIT_TRANSACTION_TYPE.RESERVE]: "Reserved",
+  [CREDIT_TRANSACTION_TYPE.RELEASE]: "Released",
+  [CREDIT_TRANSACTION_TYPE.CHARGE]: "Charged",
+  [CREDIT_TRANSACTION_TYPE.GRANT]: "Credit grant",
+  [CREDIT_TRANSACTION_TYPE.REFUND]: "Refund",
+  [CREDIT_TRANSACTION_TYPE.ADJUSTMENT]: "Adjustment",
+  [CREDIT_TRANSACTION_TYPE.OPENING]: "Opening balance",
 };
 
-function creditAmount(entry: CreditTransaction) {
-  if (entry.type === CREDIT_TRANSACTION_TYPE.RESERVE)
-    return `${entry.amount.toLocaleString()} held`;
-  if (entry.type === CREDIT_TRANSACTION_TYPE.RELEASE)
-    return `${entry.amount.toLocaleString()} unlocked`;
-  if (entry.type === CREDIT_TRANSACTION_TYPE.CHARGE)
-    return `−${entry.amount.toLocaleString()}`;
-  return `${entry.availableDelta >= 0 ? "+" : "−"}${Math.abs(entry.availableDelta).toLocaleString()}`;
-}
+const dateTime = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
 
-export function CreditHistoryItem({ entry }: { entry: CreditTransaction }) {
-  const { label, Icon } = presentation[entry.type];
-  const jobUrl =
-    entry.relatedId && entry.product === CREDIT_PRODUCT.AI_CLIPS
-      ? APP_ROUTES.job(entry.relatedId)
-      : undefined;
+function TransactionTime({ createdAt }: { createdAt: string }) {
   return (
-    <AppTableRow
-      icon={<Icon className="h-4 w-4 text-primary" />}
-      iconClassName="bg-primary/10 text-primary border-primary/20"
-      title={label}
-      description={entry.description}
-      badges={
-        <>
-          <AppBadge
-            variant="secondary"
-            className="bg-primary/10 text-primary border-primary/20 text-[11px] font-semibold px-2 py-0.5 tabular-nums"
-          >
-            {creditAmount(entry)}
-            {entry.type !== CREDIT_TRANSACTION_TYPE.RESERVE &&
-            entry.type !== CREDIT_TRANSACTION_TYPE.RELEASE
-              ? " credits"
-              : ""}
-          </AppBadge>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground inline-block" />
-            <span>Recorded</span>
-          </span>
-        </>
-      }
-      metadata={
-        entry.relatedId && !jobUrl ? (
-          <span className="text-[11px] text-muted-foreground break-all">
-            Reference: {entry.relatedId}
-          </span>
-        ) : undefined
-      }
-      timestamp={
-        <time dateTime={entry.createdAt}>
-          {new Date(entry.createdAt).toLocaleDateString(undefined, {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
-        </time>
-      }
-      timestampTitle={new Date(entry.createdAt).toLocaleString()}
-      action={
-        jobUrl && (
-          <Link href={jobUrl} className="shrink-0">
-            <AppButton
-              variant="outline"
-              size="sm"
-              icon={<ArrowRight className="h-3 w-3 opacity-70" />}
-              iconPosition="right"
-              className={appTableRowActionClassName}
-            >
-              View video
-            </AppButton>
-          </Link>
-        )
-      }
-    />
+    <time dateTime={createdAt}>{dateTime.format(new Date(createdAt))}</time>
   );
 }
+
+function TransactionType({ entry }: { entry: CreditTransaction }) {
+  const positive =
+    entry.type === CREDIT_TRANSACTION_TYPE.GRANT ||
+    entry.type === CREDIT_TRANSACTION_TYPE.REFUND;
+  return (
+    <span
+      className={
+        positive
+          ? styles.positive
+          : entry.type === CREDIT_TRANSACTION_TYPE.RESERVE
+            ? styles.held
+            : undefined
+      }
+    >
+      {typeLabels[entry.type]}
+    </span>
+  );
+}
+
+function TransactionDescription({ entry }: { entry: CreditTransaction }) {
+  const product = CREDIT_PRODUCT_OPTIONS.find(
+    ({ value }) => value === entry.product,
+  )?.label;
+  const reference = entry.relatedId || entry.operationId;
+  return (
+    <div className="space-y-1">
+      <p className="font-medium">
+        {entry.description || typeLabels[entry.type]}
+      </p>
+      <div
+        className={`flex flex-wrap items-baseline gap-x-2 ${styles.transactionMeta}`}
+      >
+        <span>{product}</span>
+        {entry.relatedId && entry.product === CREDIT_PRODUCT.AI_CLIPS ? (
+          <Link
+            href={APP_ROUTES.job(entry.relatedId)}
+            className="text-foreground underline-offset-3 hover:underline"
+          >
+            View video{" "}
+            <ArrowUpRight className="inline size-3" aria-hidden="true" />
+          </Link>
+        ) : (
+          reference && (
+            <span>
+              {entry.relatedId ? "Reference" : "Operation"} {reference}
+            </span>
+          )
+        )}
+      </div>
+      <div className={`${styles.transactionMeta} ${styles.transactionMobile}`}>
+        <TransactionType entry={entry} /> · Recorded
+        <br />
+        <TransactionTime createdAt={entry.createdAt} />
+      </div>
+    </div>
+  );
+}
+
+function TransactionAmount({ entry }: { entry: CreditTransaction }) {
+  const reserve = entry.type === CREDIT_TRANSACTION_TYPE.RESERVE;
+  const release = entry.type === CREDIT_TRANSACTION_TYPE.RELEASE;
+  const amount =
+    reserve || entry.type === CREDIT_TRANSACTION_TYPE.CHARGE
+      ? -entry.amount
+      : release
+        ? entry.amount
+        : entry.availableDelta;
+  const text = `${amount < 0 ? "−" : amount > 0 ? "+" : ""}${Math.abs(amount).toLocaleString()}`;
+  const positive =
+    entry.type === CREDIT_TRANSACTION_TYPE.GRANT ||
+    entry.type === CREDIT_TRANSACTION_TYPE.REFUND;
+  return (
+    <>
+      <span
+        className={`font-semibold ${reserve ? styles.held : positive ? styles.positive : ""}`}
+      >
+        {text}
+      </span>
+      {reserve && <p className={styles.transactionMeta}>Held</p>}
+      {release && <p className={styles.transactionMeta}>Unlocked</p>}
+    </>
+  );
+}
+
+export const creditHistoryColumns: AppTableColumn<CreditTransaction>[] = [
+  {
+    id: "transaction",
+    label: "Transaction",
+    className: styles.transactionDetails,
+    cell: (entry) => <TransactionDescription entry={entry} />,
+  },
+  {
+    id: "type",
+    label: "Type",
+    className: styles.transactionType,
+    cell: (entry) => (
+      <>
+        <TransactionType entry={entry} />
+        <p className={styles.transactionMeta}>Recorded</p>
+      </>
+    ),
+  },
+  {
+    id: "date",
+    label: "Date and time",
+    className: styles.transactionDate,
+    cell: (entry) => <TransactionTime createdAt={entry.createdAt} />,
+  },
+  {
+    id: "credits",
+    label: "Credits",
+    align: "right",
+    className: styles.transactionAmount,
+    cell: (entry) => <TransactionAmount entry={entry} />,
+  },
+];

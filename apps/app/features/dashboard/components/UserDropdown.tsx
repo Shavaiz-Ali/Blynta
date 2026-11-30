@@ -16,7 +16,7 @@ export function UserDropdown({
       links={[
         { label: "Profile", render: <Link href="/profile" /> },
         { label: "Activity", render: <Link href="/activity" /> },
-        { label: "Billing & Plan", render: <Link href="/billing" /> },
+        { label: "Pricing", render: <Link href="/billing" /> },
         { label: "Invite members", onClick: onInvite },
       ]}
       onSignOut={(onSuccess) => logoutProduct({ onSuccess })}

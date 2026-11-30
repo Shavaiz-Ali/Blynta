@@ -35,6 +35,10 @@ export function AppHeader({
     clipDetails,
     breadcrumb,
   } = getAppRoute(usePathname());
+  const parents =
+    breadcrumb?.includeHome === false
+      ? breadcrumb.parents
+      : [{ title: "Home", href: "/dashboard" }, ...(breadcrumb?.parents ?? [])];
   return (
     <>
       <header
@@ -75,25 +79,24 @@ export function AppHeader({
           aria-label="Breadcrumb"
           data-project-details={projectDetails || undefined}
           data-clip-details={clipDetails || undefined}
+          data-page-breadcrumb={breadcrumb.includeHome === false || undefined}
           className="workspace-breadcrumb"
         >
           <ol className="flex min-h-8 min-w-0 items-center gap-2 text-xs text-muted-foreground">
-            {[{ title: "Home", href: "/dashboard" }, ...breadcrumb.parents].map(
-              ({ title, href }) => (
-                <li key={href} className="flex shrink-0 items-center gap-2">
-                  <Link
-                    href={href}
-                    className="inline-flex items-center gap-1.5 rounded-sm py-1.5 hover:text-foreground"
-                  >
-                    {clipDetails && href === "/dashboard" && (
-                      <House aria-hidden="true" className="size-3.5" />
-                    )}
-                    {title}
-                  </Link>
-                  <ChevronRight className="size-3" aria-hidden="true" />
-                </li>
-              ),
-            )}
+            {parents.map(({ title, href }) => (
+              <li key={href} className="flex shrink-0 items-center gap-2">
+                <Link
+                  href={href}
+                  className="inline-flex items-center gap-1.5 rounded-sm py-1.5 hover:text-foreground"
+                >
+                  {clipDetails && href === "/dashboard" && (
+                    <House aria-hidden="true" className="size-3.5" />
+                  )}
+                  {title}
+                </Link>
+                <ChevronRight className="size-3" aria-hidden="true" />
+              </li>
+            ))}
             <li
               aria-current="page"
               className="min-w-0 truncate text-foreground"
