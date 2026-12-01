@@ -4,7 +4,7 @@ import * as React from "react";
 import { formatTimestamp } from "./formatTimestamp";
 
 interface PlayerScrubberProps {
-  appearance?: "overlay" | "surface";
+  appearance?: "overlay" | "surface" | "editor";
   duration: number;
   currentTime: number;
   bufferedEnd: number;
@@ -66,6 +66,8 @@ export function PlayerScrubber({
 
   const playedPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
   const bufferedPercent = duration > 0 ? (bufferedEnd / duration) * 100 : 0;
+  const editor = appearance === "editor";
+  const surface = appearance !== "overlay";
 
   return (
     <div
@@ -116,23 +118,31 @@ export function PlayerScrubber({
 
       {/* Rail Background */}
       <div
-        className={`relative h-1.5 w-full overflow-hidden rounded-full transition-all group-hover/progress:h-2 ${appearance === "surface" ? "bg-muted" : "bg-white/15"}`}
+        className={`relative w-full overflow-hidden rounded-full ${editor ? "h-1 bg-foreground/12" : `h-1.5 transition-all group-hover/progress:h-2 ${surface ? "bg-muted" : "bg-white/15"}`}`}
       >
         {/* Buffered progress */}
         <div
-          className={`absolute h-full transition-all ${appearance === "surface" ? "bg-foreground/15" : "bg-white/20"}`}
+          className={`absolute h-full ${editor ? "" : "transition-all"} ${surface ? "bg-foreground/15" : "bg-white/20"}`}
           style={{ width: `${bufferedPercent}%` }}
         />
         {/* Played progress */}
         <div
-          className="absolute h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all"
+          className={
+            editor
+              ? "absolute h-full bg-[var(--workspace-action,var(--primary))]"
+              : "absolute h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all"
+          }
           style={{ width: `${playedPercent}%` }}
         />
       </div>
 
       {/* Scrubbing Handle Knob */}
       <div
-        className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 scale-0 rounded-full border-2 border-white bg-primary shadow-lg transition-transform group-hover/progress:scale-100"
+        className={
+          editor
+            ? "pointer-events-none absolute size-2.5 -translate-x-1/2 rounded-full bg-[var(--workspace-action,var(--primary))]"
+            : "pointer-events-none absolute size-3.5 -translate-x-1/2 scale-0 rounded-full border-2 border-white bg-primary shadow-lg transition-transform group-hover/progress:scale-100"
+        }
         style={{ left: `${playedPercent}%` }}
       />
     </div>

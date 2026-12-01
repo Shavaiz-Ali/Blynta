@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { AppButton as Button } from "@blynta/ui";
 import {
   Captions,
@@ -28,6 +34,8 @@ const tracks = [
   { id: "captions", title: "Captions", Icon: Captions },
   { id: "video", title: "Video", Icon: Film },
 ] as const;
+
+const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120];
 
 export function StudioTimeline({
   items,
@@ -60,10 +68,51 @@ export function StudioTimeline({
     {},
   );
   const [zoom, setZoom] = useState(1);
+  const [rulerWidth, setRulerWidth] = useState(0);
+  const scroller = useRef<HTMLDivElement>(null);
+  const zoomAnchor = useRef(0);
   const total = Math.max(1 / 30, duration);
-  const ticks = 6 * zoom;
+  const tickCount = Math.max(
+    2,
+    Math.min(8, Math.floor((rulerWidth || 480) / 68)),
+  );
+  const step =
+    steps.find((value) => value >= total / (tickCount * zoom)) ?? 120;
+  const endSpacing = Math.max(
+    step * 0.45,
+    (42 * total) / ((rulerWidth || 480) * zoom),
+  );
+  const ticks = Array.from(
+    { length: Math.ceil(total / step) },
+    (_, index) => index * step,
+  )
+    .filter((time) => time === 0 || total - time >= endSpacing)
+    .concat(total);
+  const minorStep = step / 4;
   const position = (value: number) =>
     `${Math.max(0, Math.min(100, (100 * value) / total))}%`;
+
+  useEffect(() => {
+    const view = scroller.current;
+    if (!view) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setRulerWidth(entry.contentRect.width);
+    });
+    observer.observe(view);
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    const view = scroller.current;
+    if (view)
+      view.scrollLeft =
+        zoomAnchor.current * view.scrollWidth - view.clientWidth / 2;
+  }, [zoom]);
+
+  function changeZoom(next: number) {
+    zoomAnchor.current = playhead / total;
+    setZoom(next);
+  }
   const lanes = tracks.map((track) => {
     const ends: number[] = [];
     const visibleItems =
@@ -119,7 +168,7 @@ export function StudioTimeline({
         >
           <Trash2 />
         </Button>
-        <span className="ml-1 rounded-md border px-2 py-1 text-xs tabular-nums">
+        <span className="ml-1 rounded-md border bg-muted/45 px-1.5 py-0.5 font-mono text-[11px] tabular-nums">
           {editTime(playhead)}
         </span>
         <div className="ml-auto flex items-center">
@@ -129,17 +178,20 @@ export function StudioTimeline({
             aria-label="Zoom timeline out"
             title="Zoom timeline out"
             disabled={zoom === 1}
-            onClick={() => setZoom(zoom - 1)}
+            onClick={() => changeZoom(zoom - 1)}
           >
             <Minus />
           </Button>
+          <span className="hidden min-w-9 text-center text-[11px] tabular-nums text-muted-foreground sm:block">
+            {zoom * 100}%
+          </span>
           <Button
             size="icon-sm"
             variant="ghost"
             aria-label="Zoom timeline in"
             title="Zoom timeline in"
             disabled={zoom === 4}
-            onClick={() => setZoom(zoom + 1)}
+            onClick={() => changeZoom(zoom + 1)}
           >
             <Plus />
           </Button>
@@ -148,7 +200,8 @@ export function StudioTimeline({
             variant="ghost"
             aria-label="Fit timeline"
             title="Fit timeline"
-            onClick={() => setZoom(1)}
+            disabled={zoom === 1}
+            onClick={() => changeZoom(1)}
           >
             <Focus />
           </Button>
@@ -162,6 +215,7 @@ export function StudioTimeline({
               className={styles.trackLabel}
               key={id}
               data-track={id}
+              data-selected={selected?.track === id || undefined}
               style={style}
             >
               <Button
@@ -183,16 +237,26 @@ export function StudioTimeline({
             </div>
           ))}
         </div>
-        <div className={styles.trackScroll}>
+        <div className={styles.trackScroll} ref={scroller}>
           <div
             className={styles.trackContent}
             style={{ width: `${zoom * 100}%` }}
           >
             <div className={styles.ruler}>
               <div className={styles.ticks} aria-hidden="true">
-                {Array.from({ length: ticks + 1 }, (_, index) => (
-                  <span key={index}>
-                    {editTime((total * index) / ticks).split(".")[0]}
+                {Array.from(
+                  { length: Math.floor(total / minorStep) },
+                  (_, index) =>
+                    index % 4 === 0 ? null : (
+                      <i
+                        key={index}
+                        style={{ left: position(minorStep * index) }}
+                      />
+                    ),
+                )}
+                {ticks.map((time) => (
+                  <span key={time} style={{ left: position(time) }}>
+                    {step < 1 ? editTime(time) : editTime(time).split(".")[0]}
                   </span>
                 ))}
               </div>
@@ -212,6 +276,7 @@ export function StudioTimeline({
                 key={id}
                 className={styles.track}
                 data-track={id}
+                data-selected={selected?.track === id || undefined}
                 style={style}
               >
                 {bars.map(({ item, row }) => {
@@ -251,7 +316,7 @@ export function StudioTimeline({
                       {id === "video" && segment?.type !== "freeze_frame" && (
                         <StudioFilmstrip url={source} start={start} end={end} />
                       )}
-                      <span>{item.title}</span>
+                      <span className={styles.barTitle}>{item.title}</span>
                     </Button>
                   );
                 })}

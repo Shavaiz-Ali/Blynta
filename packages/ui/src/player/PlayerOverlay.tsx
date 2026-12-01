@@ -7,6 +7,7 @@ interface PlayerOverlayProps {
   centerAnimation: "play" | "pause" | null;
   isPlaying: boolean;
   onTogglePlay: () => void;
+  showPlayOverlay?: boolean;
 }
 
 export function PlayerOverlay({
@@ -14,6 +15,7 @@ export function PlayerOverlay({
   centerAnimation,
   isPlaying,
   onTogglePlay,
+  showPlayOverlay = true,
 }: PlayerOverlayProps) {
   return (
     <>
@@ -29,7 +31,7 @@ export function PlayerOverlay({
       )}
 
       {/* Animated Center Ripple Action Icon */}
-      {centerAnimation && (
+      {showPlayOverlay && centerAnimation && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
           <div className="h-16 w-16 rounded-full bg-black/60 backdrop-blur-sm border border-white/20 text-white flex items-center justify-center animate-out fade-out zoom-out duration-500">
             {centerAnimation === "play" ? (
@@ -50,7 +52,7 @@ export function PlayerOverlay({
       )}
 
       {/* Center Play Button Overlay (when paused & not animating) */}
-      {!isPlaying && !centerAnimation && !isBuffering && (
+      {showPlayOverlay && !isPlaying && !centerAnimation && !isBuffering && (
         <button
           type="button"
           onClick={onTogglePlay}

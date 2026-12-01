@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Sparkles } from "lucide-react";
 import scrollbars from "./studio-scrollbars.module.css";
 import { AppButton, AppSpinner, AppSkeleton } from "@blynta/ui";
 import { AI_EDIT_STAGE_LABEL } from "@blynta/types/contracts";
@@ -24,6 +24,7 @@ export function StudioConversation({
   busy,
   onApprove,
   onSuggest,
+  examples = [],
   onCancelGeneration,
   renderApplied,
   children,
@@ -40,6 +41,7 @@ export function StudioConversation({
   busy: boolean;
   onApprove: (id: string, action: "apply" | "reject") => void;
   onSuggest: (text: string) => void;
+  examples?: readonly string[];
   onCancelGeneration?: (id: string) => void;
   children?: React.ReactNode;
   renderApplied?: (proposal: Proposal) => React.ReactNode;
@@ -77,7 +79,7 @@ export function StudioConversation({
         aria-label="Editing conversation"
         aria-live="polite"
         aria-busy={loading || generating}
-        className={`${scrollbars.slim} min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 ${empty ? "flex flex-col justify-center" : ""}`}
+        className={`${scrollbars.slim} min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3.5 py-3.5 ${empty ? "flex flex-col" : ""}`}
         onScroll={() => {
           const el = scroll.current;
           if (el)
@@ -124,9 +126,42 @@ export function StudioConversation({
             </div>
           </div>
         ) : empty ? (
-          <p className="text-sm leading-6 text-muted-foreground">
-            Describe an edit to get a proposal you can review and apply.
-          </p>
+          <div className="mx-auto my-auto w-full max-w-sm space-y-2.5 py-3">
+            <span className="inline-grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
+              <Sparkles aria-hidden="true" className="size-4" />
+            </span>
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold tracking-tight">
+                Make it your own.
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Describe how you want to edit your video.
+              </p>
+            </div>
+            {!!examples.length && (
+              <ul className="space-y-1">
+                {examples.map((example) => (
+                  <li key={example}>
+                    <AppButton
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      className="h-auto min-h-8 w-full justify-start px-2 py-1.5 text-start text-xs [&>span]:w-full"
+                      contentClassName="w-full justify-between whitespace-normal"
+                      onClick={() => onSuggest(example)}
+                    >
+                      <span>{example}</span>
+                      <ArrowUpRight
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                      />
+                    </AppButton>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         ) : (
           items.map((item) => (
             <div key={item.key} className="space-y-3">

@@ -13,7 +13,7 @@ import {
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const control =
-  "inline-flex size-9 items-center justify-center rounded-lg border border-[var(--glass-edge,var(--border))] bg-[var(--glass-control-fill,var(--muted))] text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-default aria-disabled:opacity-45 aria-current:border-transparent aria-current:bg-[var(--workspace-action,var(--primary))] aria-current:text-[var(--workspace-action-ink,var(--primary-foreground))]";
+  "inline-flex size-9 items-center justify-center rounded-lg border border-[var(--glass-edge,var(--border))] bg-[var(--glass-control-fill,var(--muted))] text-sm font-medium text-foreground hover:not-aria-[current=page]:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-default aria-disabled:opacity-45 aria-[current=page]:border-transparent aria-[current=page]:bg-[var(--workspace-action,var(--primary))] aria-[current=page]:font-bold aria-[current=page]:text-[var(--workspace-action-ink,var(--primary-foreground))]";
 
 export function AppPagination({
   page,

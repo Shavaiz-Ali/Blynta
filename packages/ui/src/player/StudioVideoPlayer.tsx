@@ -27,6 +27,7 @@ export function StudioVideoPlayer({
   badgeText = "9:16 Shorts",
   dockedControls = false,
   fillWorkspace = false,
+  editorControls = false,
   showTopBar = true,
   optionsInControls = false,
   seekRequest,
@@ -88,13 +89,27 @@ export function StudioVideoPlayer({
     return () => observer.disconnect();
   }, [dockedControls, fillWorkspace, ratio, player.isFullscreen]);
 
+  const scrubber = (
+    <PlayerScrubber
+      appearance={
+        editorControls ? "editor" : dockedControls ? "surface" : "overlay"
+      }
+      duration={player.duration}
+      currentTime={player.currentTime}
+      bufferedEnd={player.bufferedEnd}
+      onSeek={player.seekTo}
+      onScrubbingChange={player.setIsScrubbing}
+    />
+  );
   return (
     <div
       ref={containerRef}
       tabIndex={0}
       role="region"
       aria-label={ariaLabel}
-      data-controls-layout={dockedControls ? "docked" : "overlay"}
+      data-controls-layout={
+        editorControls ? "editor" : dockedControls ? "docked" : "overlay"
+      }
       style={
         dockedControls && !fillWorkspace && !player.isFullscreen
           ? { width: fittedWidth }
@@ -114,9 +129,11 @@ export function StudioVideoPlayer({
         dockedControls &&
           fillWorkspace &&
           "h-full w-full rounded-none border-0",
+        editorControls && "isolate",
       )}
     >
       <div
+        data-player-stage={editorControls || undefined}
         className={
           dockedControls ? "relative w-full min-h-0 bg-black" : "contents"
         }
@@ -220,6 +237,7 @@ export function StudioVideoPlayer({
             centerAnimation={player.centerAnimation}
             isPlaying={player.isPlaying}
             onTogglePlay={player.togglePlay}
+            showPlayOverlay={!editorControls}
           />
         )}
 
@@ -240,27 +258,28 @@ export function StudioVideoPlayer({
 
       {/* Bottom Floating Controls Bar */}
       <div
+        data-player-controls={editorControls || undefined}
         ref={controlsRef}
-        className={cn(
-          "absolute bottom-0 inset-x-0 pt-10 pb-3 px-3.5 bg-gradient-to-t from-black/95 via-black/70 to-transparent z-20 flex flex-col gap-2 transition-all duration-300 pointer-events-auto",
-          player.showControls || !player.isPlaying
-            ? "opacity-100 translate-y-0"
-            : "opacity-0 translate-y-2 pointer-events-none",
-          dockedControls &&
-            "static shrink-0 w-full min-h-20 border-t border-border bg-card bg-none p-3 text-foreground opacity-100 translate-y-0 pointer-events-auto",
-        )}
+        className={
+          editorControls
+            ? "relative z-20 w-full shrink-0 border-t border-border bg-card px-2 py-1 sm:px-2.5"
+            : cn(
+                "absolute bottom-0 inset-x-0 pt-10 pb-3 px-3.5 bg-gradient-to-t from-black/95 via-black/70 to-transparent z-20 flex flex-col gap-2 transition-all duration-300 pointer-events-auto",
+                player.showControls || !player.isPlaying
+                  ? "opacity-100 translate-y-0"
+                  : "opacity-0 translate-y-2 pointer-events-none",
+                dockedControls &&
+                  "static shrink-0 w-full min-h-20 border-t border-border bg-card bg-none p-3 text-foreground opacity-100 translate-y-0 pointer-events-auto",
+              )
+        }
       >
-        <PlayerScrubber
-          appearance={dockedControls ? "surface" : "overlay"}
-          duration={player.duration}
-          currentTime={player.currentTime}
-          bufferedEnd={player.bufferedEnd}
-          onSeek={player.seekTo}
-          onScrubbingChange={player.setIsScrubbing}
-        />
+        {!editorControls && scrubber}
 
         <PlayerControls
-          appearance={dockedControls ? "surface" : "overlay"}
+          appearance={
+            editorControls ? "editor" : dockedControls ? "surface" : "overlay"
+          }
+          scrubber={editorControls ? scrubber : undefined}
           actions={
             <>
               {captionsUrl && (

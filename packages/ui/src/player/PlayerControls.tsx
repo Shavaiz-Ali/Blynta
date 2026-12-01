@@ -8,7 +8,8 @@ import { cn } from "../lib/utils";
 
 export interface PlayerControlsProps {
   className?: string;
-  appearance?: "overlay" | "surface";
+  appearance?: "overlay" | "surface" | "editor";
+  scrubber?: React.ReactNode;
   disabled?: boolean;
   actions?: React.ReactNode;
   onPreviousFrame?: () => void;
@@ -32,6 +33,7 @@ export interface PlayerControlsProps {
 export function PlayerControls({
   className,
   appearance = "overlay",
+  scrubber,
   disabled = false,
   actions,
   onPreviousFrame,
@@ -51,20 +53,27 @@ export function PlayerControls({
   isFullscreen,
   onToggleFullscreen,
 }: PlayerControlsProps) {
-  const surface = appearance === "surface";
+  const editor = appearance === "editor";
+  const surface = appearance !== "overlay";
   const neutralControl = surface
     ? "text-foreground/80 hover:bg-accent hover:text-foreground"
     : "text-white/80 hover:bg-white/10 hover:text-white";
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-2",
+        "flex items-center justify-between",
+        editor ? "gap-1 sm:gap-2" : "flex-wrap gap-2",
         surface ? "text-foreground" : "text-white",
         className,
       )}
     >
       {/* Left: Play/Pause, Volume, Time */}
-      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+      <div
+        className={cn(
+          "flex items-center",
+          editor ? "shrink-0 gap-1" : "min-w-0 gap-1.5 sm:gap-2",
+        )}
+      >
         {onPreviousFrame && (
           <AppButton
             variant="ghost"
@@ -81,7 +90,12 @@ export function PlayerControls({
           type="button"
           disabled={disabled}
           onClick={onTogglePlay}
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md shadow-primary/20 transition-colors hover:bg-primary/80 disabled:opacity-50 disabled:cursor-not-allowed"
+          className={cn(
+            "flex cursor-pointer items-center justify-center rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
+            editor
+              ? "size-7 bg-[var(--workspace-action,var(--primary))] text-[var(--workspace-action-ink,var(--primary-foreground))] hover:bg-[var(--workspace-action-hover,var(--primary))]"
+              : "size-8 bg-primary text-primary-foreground shadow-md shadow-primary/20 hover:bg-primary/80",
+          )}
           aria-label={isPlaying ? "Pause video" : "Play video"}
           title={isPlaying ? "Pause (Space)" : "Play (Space)"}
         >
@@ -112,12 +126,15 @@ export function PlayerControls({
           </AppButton>
         )}
         {/* Volume / Mute with Slide Out */}
-        <div className="group/vol flex items-center">
+        <div
+          className={cn("group/vol flex items-center", editor && "relative")}
+        >
           <button
             type="button"
             onClick={onToggleMute}
             className={cn(
-              "flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors",
+              "flex cursor-pointer items-center justify-center rounded-lg transition-colors",
+              editor ? "size-7" : "size-8",
               neutralControl,
             )}
             aria-label={isMuted ? "Unmute video" : "Mute video"}
@@ -152,7 +169,10 @@ export function PlayerControls({
             value={isMuted ? 0 : volume}
             onChange={onVolumeChange}
             className={cn(
-              "hidden h-1 w-0 cursor-pointer rounded-full accent-primary opacity-0 transition-all duration-200 group-hover/vol:w-14 group-hover/vol:opacity-100 group-focus-within/vol:w-14 group-focus-within/vol:opacity-100 sm:block",
+              "hidden cursor-pointer rounded-full accent-primary opacity-0 group-hover/vol:opacity-100 group-focus-within/vol:opacity-100 sm:block",
+              editor
+                ? "pointer-events-none absolute bottom-full left-0 z-10 h-3 w-20 bg-card group-hover/vol:pointer-events-auto group-focus-within/vol:pointer-events-auto"
+                : "h-1 w-0 transition-all duration-200 group-hover/vol:w-14 group-focus-within/vol:w-14",
               surface ? "bg-muted" : "bg-white/20",
             )}
             title="Volume"
@@ -182,16 +202,21 @@ export function PlayerControls({
         </div>
       </div>
 
+      {scrubber && (
+        <div className="min-w-6 flex-1 px-1 sm:px-1.5">{scrubber}</div>
+      )}
+
       {/* Right: Playback Speed, Loop, Fullscreen */}
       <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-        {actions}
+        {!editor && actions}
         {/* Speed toggle */}
         {onCyclePlaybackRate && (
           <button
             type="button"
             onClick={onCyclePlaybackRate}
             className={cn(
-              "h-8 cursor-pointer rounded-lg px-2 font-mono text-[10px] font-bold transition-colors",
+              "cursor-pointer rounded-lg font-mono text-[10px] font-bold transition-colors",
+              editor ? "h-7 px-1.5" : "h-8 px-2",
               neutralControl,
             )}
             title="Change Speed"
@@ -207,7 +232,8 @@ export function PlayerControls({
             type="button"
             onClick={onToggleLoop}
             className={cn(
-              "flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors",
+              "flex cursor-pointer items-center justify-center rounded-lg transition-colors",
+              editor ? "size-7" : "size-8",
               surface ? "hover:bg-accent" : "hover:bg-white/10",
               isLooping
                 ? surface
@@ -234,12 +260,14 @@ export function PlayerControls({
           </button>
         )}
 
+        {editor && actions}
         {/* Fullscreen */}
         <button
           type="button"
           onClick={onToggleFullscreen}
           className={cn(
-            "flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors",
+            "flex cursor-pointer items-center justify-center rounded-lg transition-colors",
+            editor ? "size-7" : "size-8",
             neutralControl,
           )}
           aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}

@@ -633,7 +633,14 @@ test("pagination prevents moving beyond the first and final page", () => {
       onPageChange: () => {},
     }),
   );
-  assert.equal((html.match(/<button\b[^>]* disabled=""/g) || []).length, 2);
+  assert.match(
+    html,
+    /<button\b[^>]*aria-label="Previous page"[^>]*aria-disabled="true"/,
+  );
+  assert.match(
+    html,
+    /<button\b[^>]*aria-label="Next page"[^>]*aria-disabled="true"/,
+  );
   assert.match(html, /Pagination/);
 });
 
@@ -709,7 +716,10 @@ test("editing composer exposes attachment removal, counts, multiline input and v
   assert.match(html, /Validating/);
   assert.match(html, /maxlength="4000"/i);
   assert.match(html, /Wait for validation/);
-  assert.match(html, /disabled=""[^>]*>[\s\S]*?Send/);
+  assert.match(
+    html,
+    /<button\b[^>]*type="submit"[^>]*disabled=""[^>]*aria-label="Send"/,
+  );
 });
 test("shared player renders custom controls, accessible loading and keyboard seeking without native controls", () => {
   const { StudioVideoPlayer } = load(
@@ -980,7 +990,7 @@ test("latest valid conversation ignores archived and older sessions", () => {
   assert.equal(latestStudioSession([]), undefined);
 });
 
-test("Activity pagination shows a bounded visible range and compact page indicator", () => {
+test("pagination highlights only the current page and shows a bounded visible range", () => {
   const { AppPagination } = load(
     "../../packages/ui/src/components/AppPagination.tsx",
   );
@@ -998,14 +1008,27 @@ test("Activity pagination shows a bounded visible range and compact page indicat
       }),
     );
   const last = render(3, 4);
-  assert.match(last, /25–28/);
-  assert.match(last, /3 \/ 3/);
-  assert.match(last, /Next<\/span>/);
-  assert.equal((last.match(/<button\b[^>]* disabled=""/g) || []).length, 1);
+  assert.match(last, /Showing 25–28 of 28 clips/);
+  assert.match(
+    last,
+    /<button\b[^>]*aria-label="Next page"[^>]*aria-disabled="true"/,
+  );
   const first = render(1, 12);
-  assert.match(first, /1–12/);
-  assert.match(first, /border-t border-border\/40/);
-  assert.doesNotMatch(first, /rounded-xl/);
+  assert.match(first, /Showing 1–12 of 28 clips/);
+  for (const [markup, page] of [
+    [first, 1],
+    [last, 3],
+  ]) {
+    const active =
+      markup.match(/<button\b[^>]*aria-current="page"[^>]*>/g) ?? [];
+    assert.equal(active.length, 1);
+    assert.match(active[0], new RegExp(`aria-label="Page ${page}"`));
+    assert.ok(
+      active[0].includes(
+        "aria-[current=page]:bg-[var(--workspace-action,var(--primary))]",
+      ),
+    );
+  }
 });
 test("workspace player is opt-in and retains shared playback controls", () => {
   const { StudioVideoPlayer } = load(
@@ -1024,5 +1047,17 @@ test("workspace player is opt-in and retains shared playback controls", () => {
   assert.match(workspace, /object-contain/);
   assert.match(workspace, /aria-label="Video position"/);
   assert.match(workspace, /aria-label="Enter fullscreen"/);
+  assert.match(workspace, /data-controls-layout="docked"/);
+  const editor = render({
+    dockedControls: true,
+    fillWorkspace: true,
+    editorControls: true,
+    showTopBar: false,
+  });
+  assert.match(editor, /data-controls-layout="editor"/);
+  assert.match(editor, /aria-label="Video position"/);
+  assert.match(editor, /aria-label="Enter fullscreen"/);
+  assert.doesNotMatch(editor, /min-h-20/);
+  assert.doesNotMatch(workspace, /data-controls-layout="editor"/);
   assert.doesNotMatch(render({}), /h-full w-full rounded-none border-0/);
 });

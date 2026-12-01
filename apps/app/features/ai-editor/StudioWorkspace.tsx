@@ -262,6 +262,19 @@ export function StudioWorkspace({
     videoSpans(composition).at(-1)?.end ??
     plan.data?.outputDuration ??
     sourceDuration;
+  const hasMusic = assets.data?.items.some(
+    (asset) => asset.kind === "audio" && asset.duration,
+  );
+  const examplePrompts = [
+    "Lower the original audio to 70%.",
+    ...(hasMusic && duration > 3
+      ? ["Add background music from 00:03 to the end."]
+      : []),
+    "Add a 😎 emoji to the center of the video.",
+    ...(duration >= 3
+      ? ["Add a smooth zoom during the first three seconds."]
+      : []),
+  ];
   const items = timelineItems(composition, duration);
   const selected = items.find((item) => itemKey(item) === selection);
   const pending = allProposals.filter(
@@ -813,7 +826,6 @@ export function StudioWorkspace({
                 previewError={version.isError}
                 refreshSource={original.refetch}
                 refreshPreview={version.refetch}
-                clipDuration={clip.data.durationSeconds}
                 currentRevisionRendered={currentRevisionRendered}
                 renderPending={render.isPending}
                 renderRunning={recentVersions.data?.items.some(
@@ -946,6 +958,7 @@ export function StudioWorkspace({
                 className={layout.assistantPane}
               >
                 <StudioConversation
+                  examples={examplePrompts}
                   onApprove={(id, action) => void approve(id, action)}
                   proposals={allProposals}
                   assets={assets.data?.items}
@@ -1200,9 +1213,7 @@ export function StudioWorkspace({
                       <ZoomIn /> Add zoom
                     </Button>
                   )}
-                  {assets.data?.items.some(
-                    (asset) => asset.kind === "audio" && asset.duration,
-                  ) && (
+                  {hasMusic && (
                     <Button
                       size="xs"
                       variant="outline"

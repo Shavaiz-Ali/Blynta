@@ -2,7 +2,7 @@
 import { AppButton as Button, AppSpinner } from "@blynta/ui";
 import { StudioVideoPlayer } from "@blynta/ui/player";
 import { Video } from "lucide-react";
-import { editTime, renderPollInterval } from "./presentation";
+import { renderPollInterval } from "./presentation";
 import type { EditingPlan, EditingVersion } from "./contracts";
 import rendering from "./rendering.module.css";
 export function StudioPreviewPanel({
@@ -18,7 +18,6 @@ export function StudioPreviewPanel({
   previewError,
   refreshSource,
   refreshPreview,
-  clipDuration,
   currentRevisionRendered,
   renderPending,
   renderRunning,
@@ -41,7 +40,6 @@ export function StudioPreviewPanel({
   previewError: boolean;
   refreshSource: () => unknown;
   refreshPreview: () => unknown;
-  clipDuration: number;
   currentRevisionRendered?: boolean;
   renderPending: boolean;
   renderRunning?: boolean;
@@ -52,123 +50,94 @@ export function StudioPreviewPanel({
   onTimeChange: (time: number) => void;
   captionsUrl?: string;
 }) {
+  const canRequestRender =
+    !!plan &&
+    plan.revision > 1 &&
+    !currentRevisionRendered &&
+    !renderRunning &&
+    !(version?.status === "failed" && version.revision === plan.revision);
   return (
     <section
       className="flex h-full min-h-0 min-w-0 flex-col"
       aria-label="Video preview"
     >
-      <div className="min-h-0 flex-1">
-        <div
-          aria-busy={renderRunning}
-          className={`studio-canvas flex h-full min-h-0 items-center justify-center overflow-hidden ${renderRunning ? rendering.rendering : ""}`}
-        >
-          {url && !playbackFailed ? (
-            <StudioVideoPlayer
-              src={url}
-              seekRequest={seekRequest}
-              onCurrentTimeChange={onTimeChange}
-              captionsUrl={captionsUrl}
-              dockedControls
-              fillWorkspace
-              showTopBar={false}
-              onError={onPlaybackError}
-              ariaLabel={
-                mode === "original"
-                  ? "Original clip"
-                  : `Edited preview revision ${version?.revision}`
-              }
-              badgeText={
-                mode === "original"
-                  ? "Original"
-                  : `Preview · r${version?.revision}`
-              }
-              className="max-w-full"
-            />
-          ) : mode === "original" && sourcePending ? (
-            <div
-              role="status"
-              aria-label="Loading source video"
-              className="flex h-full w-full flex-col items-center justify-center gap-3"
-            >
-              <AppSpinner size="xs" />
-              <span className="text-sm text-muted-foreground">
-                Loading video…
-              </span>
-            </div>
-          ) : (
-            <div className="max-w-sm space-y-3 px-4 text-center text-sm leading-6 text-muted-foreground">
-              <Video className="mx-auto size-8 text-muted-foreground" />
-              <p>
-                {playbackFailed
-                  ? "Playback failed. Refresh the authorized media link and try again."
-                  : mode === "preview" && version
-                    ? version.status === "completed"
-                      ? "Loading preview media…"
-                      : version.status === "failed"
-                        ? "Rendering failed."
-                        : version.status === "cancelled"
-                          ? "Preview cancelled."
-                          : "Your preview is rendering."
-                    : mode === "original"
-                      ? "Source playback is unavailable."
-                      : "Review and apply an edit to create your first preview automatically."}
-              </p>
-              {(playbackFailed || sourceError || previewError) && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="underline focus-visible:ring-2"
-                  onClick={() => {
-                    setPlaybackFailed(false);
-                    void (mode === "original"
-                      ? refreshSource()
-                      : refreshPreview());
-                  }}
-                >
-                  Refresh playback link
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border/40 px-3 py-1.5">
-        {renderFeedback || (
-          <p className="text-xs text-muted-foreground">
-            <span role="status">
-              {mode === "original"
-                ? "Original clip"
-                : version?.status === "completed"
-                  ? version.revision === plan?.revision
-                    ? `Preview ready · revision ${version.revision}`
-                    : `Revision ${version.revision} · newer edits are saved`
-                  : version?.status === "failed"
-                    ? "Preview failed"
-                    : version?.status === "cancelled"
-                      ? "Preview cancelled"
-                      : version
-                        ? "Preview rendering"
-                        : "No edited preview yet"}
-            </span>{" "}
-            ·{" "}
-            {editTime(
+      <div
+        aria-busy={renderRunning}
+        className={`studio-canvas flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-black ${renderRunning ? rendering.rendering : ""}`}
+      >
+        {url && !playbackFailed ? (
+          <StudioVideoPlayer
+            src={url}
+            seekRequest={seekRequest}
+            onCurrentTimeChange={onTimeChange}
+            captionsUrl={captionsUrl}
+            dockedControls
+            fillWorkspace
+            editorControls
+            showTopBar={false}
+            onError={onPlaybackError}
+            ariaLabel={
               mode === "original"
-                ? clipDuration
-                : (plan?.outputDuration ?? clipDuration),
+                ? "Original clip"
+                : `Edited preview revision ${version?.revision}`
+            }
+            badgeText={
+              mode === "original"
+                ? "Original"
+                : `Preview · r${version?.revision}`
+            }
+            className="max-w-full"
+          />
+        ) : mode === "original" && sourcePending ? (
+          <div
+            role="status"
+            aria-label="Loading source video"
+            className="flex h-full w-full flex-col items-center justify-center gap-3 text-white/70"
+          >
+            <AppSpinner size="xs" />
+            <span className="text-sm">Loading video…</span>
+          </div>
+        ) : (
+          <div className="max-w-sm space-y-3 px-4 text-center text-sm leading-6 text-white/75">
+            <Video className="mx-auto size-7" />
+            <p>
+              {playbackFailed
+                ? "Playback failed. Refresh the authorized media link and try again."
+                : mode === "preview" && version
+                  ? version.status === "completed"
+                    ? "Loading preview media…"
+                    : version.status === "failed"
+                      ? "Rendering failed."
+                      : version.status === "cancelled"
+                        ? "Preview cancelled."
+                        : "Your preview is rendering."
+                  : mode === "original"
+                    ? "Source playback is unavailable."
+                    : "Review and apply an edit to create your first preview automatically."}
+            </p>
+            {(playbackFailed || sourceError || previewError) && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-white underline hover:bg-white/10 hover:text-white focus-visible:ring-2"
+                onClick={() => {
+                  setPlaybackFailed(false);
+                  void (mode === "original"
+                    ? refreshSource()
+                    : refreshPreview());
+                }}
+              >
+                Refresh playback link
+              </Button>
             )}
-            {plan && plan.revision > 1 && !currentRevisionRendered
-              ? " · Changes pending"
-              : ""}
-          </p>
+          </div>
         )}
-        {!!plan &&
-          plan.revision > 1 &&
-          !currentRevisionRendered &&
-          !renderRunning &&
-          !(
-            version?.status === "failed" && version.revision === plan.revision
-          ) && (
+      </div>
+      {(renderFeedback || canRequestRender) && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border/40 px-2.5 py-1">
+          {renderFeedback}
+          {canRequestRender && (
             <Button
               size="sm"
               variant="secondary"
@@ -182,14 +151,11 @@ export function StudioPreviewPanel({
               onClick={() => void onRender()}
             >
               <Video className="size-4" />
-              {renderPending
-                ? "Preparing preview…"
-                : renderRunning
-                  ? "Rendering…"
-                  : "Render preview"}
+              {renderPending ? "Preparing preview…" : "Render preview"}
             </Button>
           )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

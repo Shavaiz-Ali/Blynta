@@ -4,6 +4,7 @@ import { Paperclip, Upload, Library, Send, X, RotateCcw } from "lucide-react";
 import { AppButton, AppTextarea, AppPopover, AppFileInput } from "@blynta/ui";
 import type { StudioAsset } from "./contracts";
 import scrollbars from "./studio-scrollbars.module.css";
+import styles from "./workspace.module.css";
 import type { useStudioAttachments } from "./attachments";
 import { attachmentAccept } from "./attachments";
 type Attachments = ReturnType<typeof useStudioAttachments>;
@@ -38,17 +39,20 @@ export function StudioPromptComposer({
     const input = inputRef.current;
     if (input) {
       input.style.height = "auto";
-      input.style.height = `${Math.min(112, Math.max(40, input.scrollHeight))}px`;
+      input.style.height = `${Math.min(112, Math.max(36, input.scrollHeight))}px`;
     }
   }, [prompt]);
   const [picker, setPicker] = useState(false),
     [library, setLibrary] = useState(false),
     [dragging, setDragging] = useState(false);
   const dragDepth = useRef(0);
+  const failedAttachments = attachments.items.filter(
+    (attachment) => attachment.error,
+  );
   return (
     <form
       aria-label="Editing prompt composer"
-      className={`relative order-3 mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] mt-2 shrink-0 space-y-1.5 rounded-lg border border-input bg-background p-2.5 shadow-xs focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 ${dragging ? "ring-2 ring-inset ring-primary bg-primary/5" : ""}`}
+      className={`${styles.promptComposer} relative order-3 mx-2.5 mb-[max(0.5rem,env(safe-area-inset-bottom))] mt-1.5 shrink-0 space-y-1.5 rounded-xl border p-2 ${dragging ? "ring-1 ring-inset ring-primary" : ""}`}
       onDragEnter={(e) => {
         if (!disabled && e.dataTransfer.types.includes("Files")) {
           e.preventDefault();
@@ -131,13 +135,14 @@ export function StudioPromptComposer({
       <AppTextarea
         ref={inputRef}
         id="studio-prompt"
+        aria-describedby="studio-prompt-hint"
         value={prompt}
         onChange={(e) => onChange(e.target.value)}
         rows={1}
         maxLength={4000}
         disabled={disabled}
         placeholder="Describe the edit you want to make..."
-        className={`${scrollbars.slim} max-h-28 min-h-10 resize-none overflow-y-auto border-0 bg-transparent p-1 text-base leading-6 shadow-none focus-visible:ring-0 sm:text-sm`}
+        className={`${scrollbars.slim} block max-h-28 min-h-9 resize-none overflow-y-auto border-0 bg-transparent px-1.5 py-1 text-base leading-5 shadow-none focus-visible:ring-0 sm:text-sm`}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
@@ -160,10 +165,11 @@ export function StudioPromptComposer({
           )}
         </div>
       )}
-      <div className={`${scrollbars.slim} max-h-20 space-y-1 overflow-y-auto`}>
-        {attachments.items
-          .filter((a) => a.error)
-          .map((a) => (
+      {!!failedAttachments.length && (
+        <div
+          className={`${scrollbars.slim} max-h-20 space-y-1 overflow-y-auto`}
+        >
+          {failedAttachments.map((a) => (
             <p
               key={a.key}
               role="alert"
@@ -172,7 +178,8 @@ export function StudioPromptComposer({
               {a.name}: {a.error}
             </p>
           ))}
-      </div>
+        </div>
+      )}
       {error}
       {retry}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -190,7 +197,7 @@ export function StudioPromptComposer({
             trigger={
               <AppButton
                 type="button"
-                size="sm"
+                size="icon-sm"
                 variant="ghost"
                 disabled={disabled}
               >
@@ -274,15 +281,24 @@ export function StudioPromptComposer({
         <div className="flex items-center gap-2">
           <AppButton
             type="submit"
-            size="sm"
+            size="icon-sm"
+            aria-label={busy ? "Working" : "Send"}
+            title={busy ? "Working…" : "Send"}
             disabled={sendDisabled || attachments.blocked}
+            className="bg-[var(--workspace-action)] text-[var(--workspace-action-ink)] hover:bg-[var(--workspace-action-hover)]"
           >
-            <Send className="size-3.5" />
-            {busy ? "Working…" : "Send"}
+            <Send className="size-3.5" aria-hidden="true" />
           </AppButton>
         </div>
       </div>
-      <p className="flex items-start justify-between gap-2 text-xs leading-5 text-muted-foreground">
+      <p
+        id="studio-prompt-hint"
+        className={
+          attachments.blocked || prompt.length >= 3500
+            ? "flex items-start justify-between gap-2 text-xs leading-5 text-muted-foreground"
+            : "sr-only"
+        }
+      >
         <span>
           {attachments.blocked
             ? "Wait for validation, retry failed files, or remove them before sending."

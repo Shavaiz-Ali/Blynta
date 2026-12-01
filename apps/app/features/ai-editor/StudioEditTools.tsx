@@ -24,31 +24,31 @@ const tools = [
   {
     id: "elements",
     name: "Add elements",
-    detail: "Text and PNG overlays",
+    detail: "Text and images",
     Icon: ImagePlus,
   },
   {
     id: "audio",
     name: "Audio",
-    detail: "Music, volume, and fades",
+    detail: "Music, volume, fades",
     Icon: Music2,
   },
   {
     id: "captions",
     name: "Captions",
-    detail: "Add, edit, and style cues",
+    detail: "Timed text and styles",
     Icon: Captions,
   },
   {
     id: "transform",
     name: "Transform",
-    detail: "Trim, crop, and zoom",
+    detail: "Trim, crop, zoom",
     Icon: Crop,
   },
   {
     id: "transitions",
     name: "Transitions",
-    detail: "Fade in and fade out",
+    detail: "Fade in and out",
     Icon: PanelsTopLeft,
   },
 ] as const;
@@ -702,8 +702,12 @@ export function StudioEditTools({
 }) {
   const category = tools.find((entry) => entry.id === tool);
   return (
-    <aside className={styles.editTools} aria-label="Edit tools">
-      <div className="mb-2.5 flex items-center gap-1">
+    <aside
+      className={styles.editTools}
+      aria-label="Edit tools"
+      data-tool-open={!!category}
+    >
+      <div className="mb-2 flex items-center gap-1">
         {category && (
           <Button
             size="icon-sm"
@@ -732,7 +736,7 @@ export function StudioEditTools({
           onEdit={onEdit}
         />
       ) : (
-        <div className="grid gap-1.5">
+        <div className="grid gap-1">
           {tools.map(({ id, name, detail, Icon }) => (
             <Button
               key={id}
@@ -742,7 +746,7 @@ export function StudioEditTools({
               contentClassName="w-full justify-start"
               onClick={() => onTool(id)}
             >
-              <Icon aria-hidden="true" />
+              <Icon className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 <span className="block">{name}</span>
                 <small className="block font-normal text-muted-foreground">
