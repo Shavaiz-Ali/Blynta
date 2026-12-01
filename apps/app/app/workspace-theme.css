@@ -265,6 +265,10 @@ body:has(.production-shell) {
   margin-inline-start: auto;
 }
 
+.production-shell:has(.workspace-header[data-studio-editor]) {
+  --workspace-header-height: clamp(3.5rem, 8.35dvh, 4.25rem);
+}
+
 .workspace-header[data-studio-editor] + .workspace-breadcrumb {
   padding-inline-start: clamp(0.5rem, 1.15vw, 1.125rem);
   border-block-end: 0;
@@ -507,10 +511,9 @@ body:has(.production-shell) {
   }
 }
 
-@media (height < 51rem) {
+@media (height < 48rem) {
   .workspace-rail .workspace-rail-content {
-    --rail-item: clamp(2rem, 4.65dvh, 2.5rem);
-    --rail-gap: clamp(0.25rem, 0.65dvh, 0.3125rem);
+    --rail-gap: 0.3125rem;
     --rail-section-gap: 0.3125rem;
   }
 }
