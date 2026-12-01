@@ -274,30 +274,17 @@ export function GeneratedClipCard({
       <AppDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
+        finalFocus={menuTriggerRef}
         title="Delete Generated Clip"
         description={`Are you sure you want to delete "${clipTitle}"? This will permanently remove the generated video file from storage.`}
-        footer={
-          <>
-            <AppButton
-              variant="outline"
-              size="sm"
-              onClick={() => setDeleteOpen(false)}
-              disabled={isDeleting}
-            >
-              Cancel
-            </AppButton>
-            <AppButton
-              variant="destructive"
-              size="sm"
-              onClick={handleDeleteConfirm}
-              disabled={!canDelete || isDeleting}
-              isLoading={isDeleting}
-              icon={<TrashIcon className="h-3.5 w-3.5" />}
-            >
-              Delete Clip
-            </AppButton>
-          </>
-        }
+        pending={isDeleting}
+        confirmation={{
+          variant: "destructive",
+          label: "Delete clip",
+          onConfirm: handleDeleteConfirm,
+          closeOnSuccess: false,
+          disabled: !canDelete,
+        }}
       />
     </>
   );

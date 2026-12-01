@@ -14,12 +14,10 @@ const EXAMPLE_PROMPTS = [
 ];
 
 export function ComposerPromptField({
-  label,
   value,
   onChange,
   disabled,
 }: {
-  label: string;
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
@@ -49,7 +47,7 @@ export function ComposerPromptField({
     <div className={styles.instructionField}>
       <div className={styles.promptLabelRow}>
         <label htmlFor={id} className={styles.settingsLabel}>
-          {label}{" "}
+          Prompt{" "}
           <span className="font-normal text-muted-foreground">(optional)</span>
         </label>
         <AppButton
@@ -75,7 +73,7 @@ export function ComposerPromptField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
-        placeholder="Example: Find the funniest moments, interesting conversations or key takeaways."
+        placeholder="Example: Find the funniest moments and audience reactions."
         className={styles.promptTextarea}
       />
       <p className="text-right text-xs tabular-nums text-muted-foreground">

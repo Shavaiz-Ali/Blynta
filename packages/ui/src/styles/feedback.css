@@ -1,0 +1,373 @@
+.blynta-toaster,
+[data-feedback-dialog] {
+  --feedback-surface: var(--card);
+  --feedback-edge: var(--glass-edge, var(--border));
+  --feedback-primary: var(--brand-action);
+  --feedback-primary-ink: var(--brand-action-foreground);
+  --feedback-primary-hover: var(--brand-action-hover);
+  --feedback-editorial: var(
+    --workspace-editorial,
+    var(--font-serif, Georgia, serif)
+  );
+  --feedback-tone: var(--foreground);
+}
+
+.dark :is(.blynta-toaster, [data-feedback-dialog]) {
+  --feedback-surface: var(--brand-charcoal);
+}
+
+[data-feedback-dialog] {
+  background: var(--feedback-surface);
+  border: 1px solid var(--feedback-edge);
+  border-radius: 1rem;
+  box-shadow: none;
+  color: var(--foreground);
+}
+
+.blynta-action-backdrop {
+  background: rgb(0 0 0 / 0.58);
+  backdrop-filter: none;
+}
+
+.blynta-action-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  padding: 1.375rem 2.75rem 1.25rem 1.375rem;
+}
+
+.blynta-action-header [data-slot="dialog-title"] {
+  font-family: var(--feedback-editorial);
+  font-size: clamp(1.45rem, 3.5vw, 1.8rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.blynta-action-header [data-slot="dialog-description"] {
+  color: var(--muted-foreground);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.blynta-feedback-icon {
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  aspect-ratio: 1;
+  border-radius: 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--feedback-tone) 12%, transparent);
+  background-color: color-mix(in srgb, var(--feedback-tone) 11%, transparent);
+  color: var(--feedback-tone);
+}
+
+.blynta-feedback-icon svg {
+  width: 1.55rem;
+  height: 1.55rem;
+}
+
+:is([data-feedback-dialog="destructive"], [data-feedback-dialog="discard"]),
+.blynta-toaster [data-type="error"] {
+  --feedback-tone: var(--destructive);
+}
+
+.dark
+  :is([data-feedback-dialog="destructive"], [data-feedback-dialog="discard"]),
+.dark .blynta-toaster [data-type="error"] {
+  --feedback-tone: color-mix(
+    in oklch,
+    var(--destructive) 70%,
+    var(--color-red-300)
+  );
+}
+
+:is([data-feedback-dialog="logout"], [data-feedback-dialog="stop"]) {
+  --feedback-tone: var(--brand-action-icon);
+}
+
+[data-feedback-dialog="retry"] {
+  --feedback-tone: var(--color-violet-700, var(--info, var(--foreground)));
+}
+
+.dark [data-feedback-dialog="retry"] {
+  --feedback-tone: var(--color-violet-300, var(--info, var(--foreground)));
+}
+
+.blynta-action-footer {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  border-block-start: 1px solid var(--feedback-edge);
+  padding: 0.875rem 1.375rem 1rem;
+}
+
+.blynta-action-footer > button {
+  min-height: 2.625rem;
+  padding-inline: 0.875rem;
+  border-radius: 0.7rem;
+  font-weight: 600;
+}
+
+.blynta-action-footer > button:first-child {
+  border-color: var(--feedback-edge);
+  background-color: var(--glass-control-fill, var(--muted));
+}
+
+.blynta-feedback-primary,
+.blynta-toaster [data-button][data-action] {
+  border: 1px solid transparent;
+  background-color: var(--feedback-primary);
+  color: var(--feedback-primary-ink);
+}
+
+.blynta-feedback-primary:hover:enabled:not([aria-disabled="true"]),
+.blynta-toaster [data-button][data-action]:hover {
+  background-color: var(--feedback-primary-hover);
+}
+
+.blynta-toaster [data-sonner-toast]:not([data-custom="true"]) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  gap: 0.75rem;
+  border: 1px solid var(--feedback-edge);
+  border-radius: 0.85rem;
+  padding: 0.85rem 2.65rem 0.85rem 0.85rem;
+  background-color: var(--feedback-surface);
+  color: var(--foreground);
+  box-shadow: none;
+  text-align: start;
+}
+
+.blynta-toaster [data-sonner-toast]:has([data-button]) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.blynta-toaster [data-icon] {
+  grid-column: 1;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  aspect-ratio: 1;
+  border-radius: 0.65rem;
+  background-color: color-mix(in srgb, var(--feedback-tone) 13%, transparent);
+  color: var(--feedback-tone);
+}
+
+.blynta-toaster [data-icon] svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.blynta-toaster [data-type="success"] {
+  --feedback-tone: var(--success, var(--color-green-700));
+}
+
+.blynta-toaster [data-type="warning"] {
+  --feedback-tone: var(--brand-action-icon);
+}
+
+.dark .blynta-toaster [data-type="success"] {
+  --feedback-tone: var(--success, var(--color-green-300));
+}
+
+.blynta-toaster [data-content] {
+  grid-column: 2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.blynta-toaster [data-title] {
+  font-family: var(--feedback-editorial);
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.22;
+}
+
+.blynta-toaster[data-sonner-toaster] [data-sonner-toast] [data-description] {
+  margin-block-start: 0.2rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.blynta-toaster
+  [data-sonner-toast]:not([data-type="loading"]):not(
+    :has([data-description], [data-button])
+  ) {
+  padding-block: 0.55rem;
+}
+
+.blynta-toaster
+  [data-sonner-toast]:not([data-type="loading"]):not(
+    :has([data-description], [data-button])
+  )
+  [data-title] {
+  font: 500 0.875rem / 1.4 var(--font-sans, system-ui, sans-serif);
+}
+
+.blynta-toaster
+  [data-sonner-toast]:not([data-type="loading"]):not(
+    :has([data-description], [data-button])
+  )
+  [data-icon] {
+  width: 1.8rem;
+  border-radius: 0.45rem;
+}
+
+.blynta-toaster [data-button] {
+  grid-column: 3;
+  min-height: 2.125rem;
+  border-radius: 0.55rem;
+  padding: 0.3rem 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.blynta-toaster [data-button][data-cancel] {
+  border: 1px solid var(--feedback-edge);
+  background-color: var(--glass-control-fill, var(--muted));
+  color: var(--foreground);
+}
+
+.blynta-toaster[data-sonner-toaster] [data-sonner-toast] [data-close-button] {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0.5rem;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.45rem;
+  border: 0;
+  background-color: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.blynta-toaster[data-sonner-toaster]
+  [data-sonner-toast]
+  [data-close-button]:hover {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+.blynta-toaster [data-close-button] svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.blynta-toaster button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.blynta-toast-track {
+  position: relative;
+  height: 0.35rem;
+  margin-block-start: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.blynta-toast-progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  accent-color: var(--feedback-primary);
+}
+
+.blynta-toast-progress::-webkit-progress-bar {
+  background: var(--muted);
+}
+
+.blynta-toast-progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--feedback-primary);
+}
+
+.blynta-toast-progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--feedback-primary);
+}
+
+.blynta-toast-track[data-indeterminate] progress {
+  opacity: 0;
+}
+
+.blynta-toast-track[data-indeterminate]::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  border-radius: 999px;
+  background: var(--feedback-primary);
+  content: "";
+  animation: blynta-progress-slide 1.5s ease-in-out infinite alternate;
+}
+
+@media (width <= 600px) {
+  .blynta-toaster[data-sonner-toaster] {
+    inset-inline: var(--mobile-offset-left) var(--mobile-offset-right);
+    width: auto;
+  }
+}
+
+@keyframes blynta-progress-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(230%);
+  }
+}
+
+@media (width < 28rem) {
+  .blynta-action-header {
+    gap: 0.75rem;
+    padding-inline-start: 1rem;
+  }
+
+  .blynta-feedback-icon {
+    width: 2.45rem;
+    border-radius: 0.6rem;
+  }
+
+  .blynta-feedback-icon svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .blynta-action-footer {
+    padding-inline: 1rem;
+  }
+
+  .blynta-toaster [data-sonner-toast]:has([data-button]) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .blynta-toaster [data-button] {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blynta-toast-track[data-indeterminate]::after,
+  .blynta-toaster .animate-spin,
+  [data-feedback-dialog] .animate-spin {
+    animation: none;
+  }
+  [data-feedback-dialog],
+  .blynta-action-backdrop {
+    animation-duration: 0.01ms;
+  }
+}

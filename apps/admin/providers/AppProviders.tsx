@@ -31,7 +31,7 @@ export function AppProviders({ children }: AppProvidersProps) {
         >
           <TooltipProvider>
             {children}
-            <Toaster position="top-right" closeButton richColors />
+            <Toaster />
           </TooltipProvider>
         </ThemeProvider>
       </QueryClientProvider>

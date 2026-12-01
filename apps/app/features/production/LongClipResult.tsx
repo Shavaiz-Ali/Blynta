@@ -270,25 +270,15 @@ function Analysis({
         title="Cancel this analysis?"
         description="Processing will stop and the unused credit hold will be released."
         dismissible={!cancel.isPending}
-        footer={
-          <>
-            <AppButton
-              variant="outline"
-              disabled={cancel.isPending}
-              onClick={() => setCancelOpen(false)}
-            >
-              Keep processing
-            </AppButton>
-            <AppButton
-              variant="destructive"
-              isLoading={cancel.isPending}
-              disabled={cancel.isPending}
-              onClick={() => cancel.mutate()}
-            >
-              Cancel analysis
-            </AppButton>
-          </>
-        }
+        pending={cancel.isPending}
+        confirmation={{
+          variant: "stop",
+          label: "Cancel analysis",
+          onConfirm: () => cancel.mutateAsync(),
+          closeOnSuccess: false,
+          cancelLabel: "Keep processing",
+          errorMessage: "Could not cancel analysis.",
+        }}
       >
         {cancel.error && (
           <p role="alert" className="text-sm text-destructive">

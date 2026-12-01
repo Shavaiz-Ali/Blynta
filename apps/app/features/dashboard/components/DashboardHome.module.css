@@ -6,14 +6,14 @@
 }
 
 .creation {
-  --panel-inset: clamp(0.875rem, 2.05cqi, 1.75rem);
-  --composer-control-height: clamp(3rem, 4.4cqi, 3.75rem);
-  --source-control-height: clamp(3.5rem, 5.25cqi, 4.5rem);
+  --panel-inset: clamp(0.875rem, 1.95cqi, 1.5rem);
+  --composer-control-height: 3.125rem;
+  --source-control-height: 3.75rem;
   padding: var(--panel-inset);
 }
 
 .tabs {
-  gap: clamp(0.85rem, 1.65cqi, 1.4rem);
+  gap: clamp(0.75rem, 1.5cqi, 1.15rem);
 }
 
 .tools {
@@ -33,7 +33,7 @@
 .tools .tab {
   height: auto;
   min-width: 0;
-  min-height: clamp(3.25rem, 4.7cqi, 3.9rem);
+  min-height: clamp(3.125rem, 4.7cqi, 3.55rem);
   gap: clamp(0.35rem, 1.15cqi, 1rem);
   padding: 0.4rem;
   border-radius: var(--workspace-control-radius);
@@ -90,10 +90,16 @@
   min-height: var(--source-control-height);
 }
 
+.clipForm {
+  container: clip-form / inline-size;
+}
+
 .fields {
   --source-icon-inset: clamp(0.75rem, 1.3cqi, 1.25rem);
+  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(0.55rem, 1.3cqi, 1.2rem);
+  align-items: start;
+  gap: clamp(0.55rem, 1.3cqi, 0.95rem);
 }
 
 .source {
@@ -101,15 +107,15 @@
   --input-surface: var(--glass-control-fill);
 }
 
-.fields .sourceControl,
+.source .sourceControl,
 .settingControl,
 .submit {
-  min-height: var(--composer-control-height);
+  min-height: var(--composer-control-height, 3.125rem);
   border-radius: var(--workspace-control-radius);
 }
 
-.fields .sourceControl {
-  min-height: var(--source-control-height);
+.source .sourceControl {
+  min-height: var(--source-control-height, 3.75rem);
   min-width: 0;
   padding-inline: calc(var(--source-icon-inset) + 1.9rem)
     var(--source-icon-inset);
@@ -117,7 +123,7 @@
   letter-spacing: -0.012em;
 }
 
-.fields .sourceControl:not(:focus-visible) {
+.source .sourceControl:not(:focus-visible, [aria-invalid="true"]) {
   border-color: var(--glass-edge-hover);
 }
 
@@ -137,7 +143,7 @@
   outline-color: var(--destructive);
 }
 
-.fields .sourceControl::placeholder {
+.source .sourceControl::placeholder {
   color: var(--muted-foreground);
   opacity: 1;
 }
@@ -193,11 +199,10 @@
   min-width: 0;
 }
 
-.modelField > [role="status"],
-.modelField > div > p:first-child {
+.modelField > [role="status"] {
   display: flex;
   align-items: center;
-  min-height: var(--composer-control-height);
+  min-height: var(--composer-control-height, 3.125rem);
   padding-inline: 0.75rem;
   border: 1px solid var(--glass-edge);
   border-radius: var(--workspace-control-radius);
@@ -222,8 +227,9 @@
   background: var(--workspace-action-hover);
 }
 
-.settings {
-  margin-block-start: clamp(0.7rem, 1.4cqi, 1.125rem);
+.inlineSettings {
+  margin-block-start: clamp(0.6rem, 1.3cqi, 1rem);
+  border-block-start: 1px solid var(--glass-edge);
 }
 
 .inlineSettings [data-slot="disclosure-summary"] {
@@ -231,8 +237,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.5rem 1rem;
-  min-height: 3.5rem;
-  padding-block: 0.35rem;
+  min-height: 2.75rem;
+  padding-block-start: 0.3rem;
 }
 
 .settingsSummary {
@@ -243,7 +249,7 @@
 
 .moreSettings {
   min-height: 2.75rem;
-  padding-inline: 0.65rem;
+  padding-inline: 0.45rem;
   font-size: 0.875rem;
 }
 
@@ -270,28 +276,15 @@
 }
 
 .settingsPanel {
-  border-block-start: 1px solid var(--glass-edge);
-  padding: clamp(1rem, 1.65cqi, 1.5rem) 0.3rem 0.75rem;
-}
-
-.settingsColumns {
   display: grid;
-  gap: 1.35rem clamp(1.25rem, 2.35cqi, 2.5rem);
-}
-
-.settingsColumns > section {
-  min-width: 0;
-}
-
-.settingsHeading {
-  margin-block-end: 0.85rem;
-  font-size: 0.95rem;
-  font-weight: 650;
+  gap: 0.75rem 1.25rem;
+  border-block-start: 1px solid var(--glass-edge);
+  margin-block-start: 0.35rem;
+  padding-block-start: 0.85rem;
 }
 
 .highlightField {
   max-width: 26rem;
-  margin-block-end: 0.75rem;
 }
 
 .instructionField {
@@ -337,90 +330,8 @@
   border-radius: 0.7rem;
 }
 
-.aspectOption,
-.aspectIconWrap {
-  display: inline-flex;
-  align-items: center;
-}
-
-.aspectOption {
-  gap: 0.55rem;
-}
-
-.aspectIconWrap {
-  width: 1rem;
-  flex: none;
-  justify-content: center;
-  color: var(--muted-foreground);
-}
-
-.aspectIcon {
-  width: 0.875rem;
-  height: 0.58rem;
-  border: 1px solid currentColor;
-  border-radius: 0.125rem;
-}
-
-.aspectIcon[data-ratio="9:16"] {
-  width: 0.5rem;
-  height: 0.875rem;
-}
-
-.aspectIcon[data-ratio="1:1"] {
-  width: 0.74rem;
-  height: 0.74rem;
-}
-
-.aspectIcon[data-ratio="4:5"] {
-  width: 0.7rem;
-  height: 0.875rem;
-}
-
-.aspectIcon[data-ratio="original"] {
-  width: 1rem;
-  border-style: dashed;
-}
-
-.outputPreferences {
-  border-block-start: 1px solid var(--glass-edge);
-  padding-block-start: 1.1rem;
-}
-
-.outputList {
-  display: grid;
-  gap: 0.7rem;
-  font-size: 0.875rem;
-  margin-block-start: 0.95rem;
-}
-
-.outputList > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.2rem 1rem;
-}
-
-.outputList dt,
-.outputNote {
-  color: var(--muted-foreground);
-}
-
-.outputList dd {
-  font-weight: 550;
-}
-
-.outputNote {
-  margin-block-start: 0.65rem;
-  font-size: 0.75rem;
-}
-
-.settingsActions {
-  display: flex;
-  justify-content: flex-end;
-  margin-block-start: 0.9rem;
-}
-
-.settingsActions > button {
+.resetSettings {
+  justify-self: end;
   min-height: 2.75rem;
   color: var(--muted-foreground);
 }
@@ -433,13 +344,16 @@
   }
 }
 
-@container home (width >= 33rem) {
+@media (forced-colors: active) {
+  .tools .tab[aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@container clip-form (width >= 32rem) {
   .fields {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(9rem, 0.72fr);
-  }
-
-  .workflowActions {
-    grid-template-columns: minmax(0, 1fr) minmax(9rem, 22%);
   }
 
   .fields .submit {
@@ -447,16 +361,9 @@
   }
 }
 
-@container home (width >= 48rem) {
-  .settingsColumns {
-    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  }
-
-  .outputPreferences {
-    border-block-start: 0;
-    border-inline-start: 1px solid var(--glass-edge);
-    padding-block-start: 0;
-    padding-inline-start: clamp(1.25rem, 2.35cqi, 2.5rem);
+@container home (width >= 33rem) {
+  .workflowActions {
+    grid-template-columns: minmax(0, 1fr) minmax(9rem, 22%);
   }
 }
 

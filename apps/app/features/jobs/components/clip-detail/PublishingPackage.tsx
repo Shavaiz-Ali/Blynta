@@ -15,6 +15,7 @@ export interface PublishingPackageProps {
   title: string;
   description: string;
   keywords: string[];
+  tags?: string[];
   hashtags: string[];
 }
 
@@ -22,6 +23,7 @@ export function PublishingPackage({
   title,
   description,
   keywords,
+  tags = [],
   hashtags,
 }: PublishingPackageProps) {
   const [copied, setCopied] = useState<{ label: string }>();
@@ -86,11 +88,30 @@ export function PublishingPackage({
       ),
     },
   ];
+  if (tags.length) {
+    fields.push({
+      label: "Tags",
+      value: tags.join(", "),
+      content: (
+        <ul className="flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <li
+              key={tag}
+              className="rounded-full border border-border px-2 py-0.5 text-xs"
+            >
+              {tag}
+            </li>
+          ))}
+        </ul>
+      ),
+    });
+  }
 
   const all = [
     title,
     description,
     keywords.length ? "SEO keywords: " + keywords.join(", ") : "",
+    tags.length ? "Tags: " + tags.join(", ") : "",
     hashtags.join(" "),
   ]
     .filter(Boolean)
@@ -151,7 +172,10 @@ export function PublishingPackage({
           }
         />
       </header>
-      <div className={styles.fields}>
+      <div
+        className={styles.fields}
+        data-has-tags={tags.length > 0 || undefined}
+      >
         {fields.map(({ label, value, content }) => (
           <div key={label} className={styles.field}>
             <div className="flex items-center justify-between gap-2">

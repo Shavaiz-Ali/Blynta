@@ -3,7 +3,7 @@
 import { AppButton, AppDialog, InsufficientCredits } from "@blynta/ui";
 import { Film, Scissors } from "lucide-react";
 import type { CreditEstimate } from "@blynta/types";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 type ReviewEstimate = Pick<
   CreditEstimate,
@@ -52,6 +52,7 @@ export function GenerationConfirmation({
   onCancel: () => void;
   onApprove: () => void;
 }) {
+  const cancelButton = useRef<HTMLButtonElement>(null);
   const insufficient = !!estimate && estimate.totalCredits > available;
   const target = estimate?.clipTargetMax
     ? String(estimate.clipTargetMax)
@@ -168,7 +169,7 @@ export function GenerationConfirmation({
   const approve = (
     <AppButton
       type="button"
-      className="min-h-10"
+      className="min-h-10 blynta-feedback-primary"
       isLoading={busy}
       aria-label={
         busy
@@ -219,10 +220,13 @@ export function GenerationConfirmation({
       descriptionClassName="mt-0"
       bodyClassName="min-h-0 overflow-y-auto py-5"
       pending={busy}
+      actionVariant="general"
+      initialFocus={cancelButton}
       finalFocus={returnFocus}
       footer={
         <>
           <AppButton
+            ref={cancelButton}
             variant="outline"
             className="h-10"
             disabled={busy}

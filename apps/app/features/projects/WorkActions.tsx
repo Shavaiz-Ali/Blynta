@@ -21,7 +21,7 @@ export function WorkActions({
   item: string;
 }) {
   const cache = useQueryClient();
-  const [cancelOpen, setCancelOpen] = useState(false);
+  const [intent, setIntent] = useState<"retry" | "cancel">();
   const projectId = "projectId" in work ? work.projectId : work.id;
   const action = useMutation({
     mutationFn: async (
@@ -39,7 +39,7 @@ export function WorkActions({
     onSuccess: async (result, intent) => {
       if ("projectId" in result) await updateProjectClip(cache, result);
       else await updateProject(cache, result);
-      setCancelOpen(false);
+      setIntent(undefined);
       toast.success(
         intent === "retry" ? "Retry requested." : "Cancellation requested.",
       );
@@ -63,7 +63,10 @@ export function WorkActions({
               size="sm"
               disabled={action.isPending}
               isLoading={action.isPending && action.variables === "retry"}
-              onClick={() => action.mutate("retry")}
+              onClick={() => {
+                action.reset();
+                setIntent("retry");
+              }}
             >
               Retry {item}
             </AppButton>
@@ -75,7 +78,7 @@ export function WorkActions({
               disabled={action.isPending}
               onClick={() => {
                 action.reset();
-                setCancelOpen(true);
+                setIntent("cancel");
               }}
             >
               Cancel {item}
@@ -83,38 +86,33 @@ export function WorkActions({
           )}
         </div>
       )}
-      {!cancelOpen && action.error && (
+      {!intent && action.error && (
         <p role="alert" className="text-sm text-destructive">
           {action.error.message}
         </p>
       )}
       <AppDialog
-        open={cancelOpen}
+        open={!!intent}
         onOpenChange={(open) => {
-          if (!action.isPending) setCancelOpen(open);
+          if (!open && !action.isPending) setIntent(undefined);
         }}
-        title={`Cancel this ${item}?`}
-        description="Processing will stop and unused reserved credits will be released."
-        pending={action.isPending}
-        footer={
-          <>
-            <AppButton
-              variant="outline"
-              disabled={action.isPending}
-              onClick={() => setCancelOpen(false)}
-            >
-              Keep processing
-            </AppButton>
-            <AppButton
-              variant="destructive"
-              disabled={action.isPending || !work.actions.cancel}
-              isLoading={action.isPending}
-              onClick={() => action.mutate("cancel")}
-            >
-              Cancel {item}
-            </AppButton>
-          </>
+        title={
+          intent === "retry" ? `Retry this ${item}?` : `Cancel this ${item}?`
         }
+        description={
+          intent === "retry"
+            ? "This requests another processing attempt for the same source."
+            : "Processing will stop and unused reserved credits will be released."
+        }
+        pending={action.isPending}
+        confirmation={{
+          variant: intent === "retry" ? "retry" : "stop",
+          label: intent === "retry" ? "Retry" : "Cancel process",
+          cancelLabel: intent === "cancel" ? "Keep processing" : undefined,
+          disabled: !intent || !work.actions[intent],
+          onConfirm: () => intent && action.mutateAsync(intent),
+          closeOnSuccess: false,
+        }}
       >
         {action.error && (
           <p role="alert" className="text-sm text-destructive">

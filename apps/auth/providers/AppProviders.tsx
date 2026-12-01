@@ -14,7 +14,7 @@ export function AppProviders({ children }: AppProvidersProps) {
     <SessionProvider>
       <QueryProvider>
         {children}
-        <Toaster position="top-right" closeButton richColors />
+        <Toaster />
       </QueryProvider>
     </SessionProvider>
   );

@@ -1,7 +1,6 @@
 "use client";
 
-import { AlertTriangle, RefreshCw } from "lucide-react";
-import { AppButton, AppDialog } from "@blynta/ui";
+import { AppDialog } from "@blynta/ui";
 
 export function ClipFailureDetailsDialog({
   open,
@@ -26,35 +25,19 @@ export function ClipFailureDetailsDialog({
     <AppDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={
-        <span className="flex items-center gap-2.5">
-          <AlertTriangle
-            aria-hidden="true"
-            className="size-5 shrink-0 text-destructive/80"
-          />
-          Clip processing failed
-        </span>
-      }
+      title={available ? "Retry clip processing?" : "Clip processing failed"}
       description={`Clip ${String(index + 1).padStart(2, "0")} · ${title}`}
-      titleClassName="pr-6 text-lg leading-snug"
-      descriptionClassName="pr-6 break-words [overflow-wrap:anywhere]"
       contentClassName="max-h-[calc(100dvh-2rem)] overflow-y-auto"
-      footer={
-        <>
-          <AppButton variant="outline" onClick={() => onOpenChange(false)}>
-            Close
-          </AppButton>
-          {available && (
-            <AppButton
-              icon={<RefreshCw aria-hidden="true" className="size-4" />}
-              isLoading={pending}
-              disabled={pending}
-              onClick={onRetry}
-            >
-              {pending ? "Submitting…" : "Retry clip"}
-            </AppButton>
-          )}
-        </>
+      pending={pending}
+      confirmation={
+        available
+          ? {
+              variant: "retry",
+              label: "Retry clip",
+              onConfirm: onRetry,
+              closeOnSuccess: false,
+            }
+          : undefined
       }
     >
       <dl className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 text-sm">

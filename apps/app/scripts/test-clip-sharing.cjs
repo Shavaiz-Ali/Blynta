@@ -160,8 +160,10 @@ test("card menu closes before opening the shared dialog for the selected clip", 
   assert.equal(downloads[0].clipId, job.clips[0]._id);
   dropdown.props.items[2].onClick();
   tree = render(props);
-  assert.equal(find(tree, ui.AppDialog).props.open, true);
-  await button(tree, "Delete Clip").props.onClick();
+  const deletion = find(tree, ui.AppDialog);
+  assert.equal(deletion.props.open, true);
+  assert.equal(deletion.props.confirmation.variant, "destructive");
+  await deletion.props.confirmation.onConfirm();
   assert.deepEqual(deletions, [{ jobId: job._id, clipId: job.clips[0]._id }]);
 });
 

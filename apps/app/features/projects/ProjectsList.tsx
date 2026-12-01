@@ -3,24 +3,66 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, Film, Plus } from "lucide-react";
+import {
+  ArrowDownUp,
+  ArrowRight,
+  ArrowUpRight,
+  Clock3,
+  Film,
+  Layers,
+  Plus,
+  Search,
+} from "lucide-react";
 import {
   AppButton,
+  AppInput,
   AppMediaCard,
   AppQueryState,
+  AppSelect,
   AppTable,
+  AppViewModeToggle,
   type AppTableColumn,
 } from "@blynta/ui";
 import { Skeleton } from "@blynta/ui/primitives/skeleton";
 import type { Project } from "@blynta/api-client";
 import { homeCreationHref } from "@/components/layout/routes";
-import { PageContent } from "@/components/layout/PageContent";
-import { PageHeading } from "@/components/layout/PageHeading";
-import { getYouTubeThumbnail } from "@/features/dashboard/utils";
+import {
+  formatTimestamp,
+  getYouTubeThumbnail,
+} from "@/features/dashboard/utils";
+import { useViewMode } from "@/features/dashboard/use-view-mode";
+import { formatDistanceToNowStrict } from "date-fns";
+import libraryStyles from "@/features/jobs/components/ClipsLibrary.module.css";
 import styles from "@/features/production/RecentWork.module.css";
-import { durationLabels, projectHref, projectTitle } from "./presentation";
+import {
+  durationLabels,
+  durationOptions,
+  projectHref,
+  projectTitle,
+} from "./presentation";
 import { ProjectStatus } from "./ProjectStatus";
-import { projectKeys, restartOrRetryPages, useProjects } from "./queries";
+import {
+  activeProgress,
+  projectKeys,
+  restartOrRetryPages,
+  useProjects,
+} from "./queries";
+
+const statusOptions = [
+  { value: "all", label: "All statuses" },
+  { value: "completed", label: "Completed" },
+  { value: "processing", label: "Processing" },
+  { value: "failed", label: "Failed" },
+];
+const formatOptions = [
+  { value: "all", label: "All projects" },
+  ...durationOptions,
+];
+const sortOptions = [
+  { value: "newest", label: "Newest" },
+  { value: "oldest", label: "Oldest" },
+  { value: "title", label: "Title A–Z" },
+];
 
 function ProjectThumbnail({
   project,
@@ -52,6 +94,11 @@ function ProjectThumbnail({
       ) : (
         <Film className={large ? "size-8" : "size-4"} aria-hidden="true" />
       )}
+      {large && project.source.durationSeconds != null && (
+        <span className={libraryStyles.duration}>
+          {formatTimestamp(project.source.durationSeconds)}
+        </span>
+      )}
     </div>
   );
 }
@@ -82,9 +129,10 @@ function ProjectSource({ project }: { project: Project }) {
 
 function ProjectCard({ project }: { project: Project }) {
   const title = projectTitle(project);
+  const updated = new Date(project.updatedAt);
   return (
     <AppMediaCard
-      className={`workspace-glass-card ${styles.mediaCard}`}
+      className={`workspace-glass-card w-full ${styles.mediaCard}`}
       contentClassName={styles.cardContent}
     >
       <ProjectThumbnail project={project} className={styles.thumbnail} large />
@@ -98,9 +146,19 @@ function ProjectCard({ project }: { project: Project }) {
             {title}
           </Link>
         </h3>
+        <p className="mt-1 truncate text-xs capitalize text-muted-foreground">
+          {project.source.platform === "youtube"
+            ? "YouTube"
+            : project.source.platform}
+          {project.source.uploader && ` · ${project.source.uploader}`}
+        </p>
         <div className={styles.metadata}>
           <ProjectStatus status={project.progress.status} />
-          <span>{durationLabels[project.durationRange]}</span>
+          {Number.isFinite(updated.getTime()) && (
+            <time dateTime={project.updatedAt}>
+              {formatDistanceToNowStrict(updated, { addSuffix: true })}
+            </time>
+          )}
         </div>
       </div>
       <ArrowUpRight
@@ -145,7 +203,13 @@ const columns: AppTableColumn<Project>[] = [
   },
 ];
 
-function CreateLink({ onCreate }: { onCreate?: () => void }) {
+function CreateLink({
+  onCreate,
+  appearance = "default",
+}: {
+  onCreate?: () => void;
+  appearance?: "default" | "library";
+}) {
   return (
     <AppButton
       nativeButton={!onCreate ? false : undefined}
@@ -153,8 +217,9 @@ function CreateLink({ onCreate }: { onCreate?: () => void }) {
       render={!onCreate ? <Link href={homeCreationHref} /> : undefined}
       onClick={onCreate}
       icon={<Plus className="size-4" aria-hidden="true" />}
+      className={appearance === "library" ? libraryStyles.create : undefined}
     >
-      Create Clips
+      {appearance === "library" ? "Create project" : "Create Clips"}
     </AppButton>
   );
 }
@@ -169,9 +234,21 @@ export function ProjectsList({
   onCreate?: () => void;
 }) {
   const cache = useQueryClient();
+  const [savedView, setView] = useViewMode(
+    recent
+      ? "blynta-recent-projects-view"
+      : rendered
+        ? "blynta_clips_view_mode"
+        : "blynta:projects-view",
+  );
+  const view = savedView ?? "grid";
+  const [status, setStatus] = useState("all");
+  const [format, setFormat] = useState("all");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("newest");
   const limit = recent ? 4 : 12;
   const feed = useProjects(limit);
-  const projects = (
+  const loadedProjects = (
     feed.data?.pages.flatMap(({ items }) => items) ?? []
   ).filter(
     ({ progress }) =>
@@ -179,6 +256,35 @@ export function ProjectsList({
       progress.status === "completed" ||
       progress.stage === "rendering",
   );
+  const searchTerm = search.trim().toLowerCase();
+  const projects = loadedProjects.filter((project) => {
+    const matchesStatus =
+      status === "all" ||
+      (status === "processing"
+        ? activeProgress(project.progress)
+        : project.progress.status === status);
+    const matchesFormat = format === "all" || project.durationRange === format;
+    return (
+      matchesStatus &&
+      matchesFormat &&
+      (!searchTerm ||
+        [
+          projectTitle(project),
+          project.source.uploader,
+          project.source.platform,
+          project.source.url,
+        ].some((value) => value?.toLowerCase().includes(searchTerm)))
+    );
+  });
+  if (!recent) {
+    projects.sort((a, b) =>
+      sort === "title"
+        ? projectTitle(a).localeCompare(projectTitle(b))
+        : sort === "oldest"
+          ? Date.parse(a.updatedAt) - Date.parse(b.updatedAt)
+          : Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
+    );
+  }
   const title = recent ? "Recent Projects" : rendered ? "My Clips" : "Projects";
   const error = feed.error && (
     <AppQueryState
@@ -190,7 +296,19 @@ export function ProjectsList({
       retrying={feed.isFetching}
     />
   );
-  const empty = (
+  const filtered = status !== "all" || format !== "all" || !!searchTerm;
+  const empty = filtered ? (
+    <AppQueryState
+      appearance="centered"
+      icon={<Search aria-hidden="true" />}
+      title="No matching projects"
+      description={
+        !recent && feed.hasNextPage
+          ? "Load more projects to search earlier results."
+          : "Try a different search or filter."
+      }
+    />
+  ) : (
     <AppQueryState
       appearance="centered"
       icon={<Film aria-hidden="true" />}
@@ -218,11 +336,33 @@ export function ProjectsList({
           <h2 id="recent-projects-title" className={styles.heading}>
             {title}
           </h2>
+          <div
+            className={styles.filters}
+            role="group"
+            aria-label="Filter recent projects"
+          >
+            {statusOptions.map(({ value, label }) => (
+              <AppButton
+                key={value}
+                variant="ghost"
+                aria-pressed={status === value}
+                onClick={() => setStatus(value)}
+              >
+                {value === "all" ? "All Projects" : label}
+              </AppButton>
+            ))}
+          </div>
           <div className={styles.controls}>
             <Link href="/projects" className={styles.viewAll}>
               View all <span className="sr-only">projects</span>
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
+            <AppViewModeToggle
+              iconOnly
+              className={`workspace-glass-control ${styles.switcher}`}
+              mode={view}
+              onChange={setView}
+            />
           </div>
         </div>
         {error}
@@ -237,7 +377,10 @@ export function ProjectsList({
             ))}
           </div>
         ) : projects.length ? (
-          <ul className={styles.grid}>
+          <ul
+            className={view === "grid" ? styles.grid : styles.list}
+            aria-label="Recent project results"
+          >
             {projects.map((project) => (
               <li key={project.id}>
                 <ProjectCard project={project} />
@@ -266,9 +409,88 @@ export function ProjectsList({
     />
   );
   return (
-    <PageContent>
-      <PageHeading title={title} actions={<CreateLink />} />
-      {table}
+    <div className={libraryStyles.library} data-workspace-library="">
+      <header className={libraryStyles.heading}>
+        <div>
+          <h1>{title}</h1>
+          <p>
+            {rendered
+              ? "Manage and revisit your generated clips."
+              : "Manage and revisit your video projects."}
+          </p>
+        </div>
+        <CreateLink appearance="library" />
+      </header>
+      <div className={`workspace-glass-panel ${libraryStyles.toolbar}`}>
+        <AppInput
+          type="search"
+          aria-label="Search projects"
+          placeholder="Search by title, creator, or source…"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          prefixIcon={<Search aria-hidden="true" />}
+          wrapperClassName={libraryStyles.search}
+          className={`workspace-glass-control ${libraryStyles.control}`}
+        />
+        <AppSelect
+          aria-label="Project duration"
+          value={format}
+          onValueChange={setFormat}
+          options={formatOptions}
+          prefixIcon={<Layers aria-hidden="true" />}
+          triggerClassName={`workspace-glass-control ${libraryStyles.control}`}
+        />
+        <AppSelect
+          aria-label="Project status"
+          value={status}
+          onValueChange={setStatus}
+          options={statusOptions}
+          prefixIcon={<Clock3 aria-hidden="true" />}
+          triggerClassName={`workspace-glass-control ${libraryStyles.control}`}
+        />
+        <AppSelect
+          aria-label="Sort projects"
+          value={sort}
+          onValueChange={setSort}
+          options={sortOptions}
+          prefixIcon={<ArrowDownUp aria-hidden="true" />}
+          triggerClassName={`workspace-glass-control ${libraryStyles.control}`}
+        />
+        <AppViewModeToggle
+          iconOnly
+          className={`workspace-glass-control ${libraryStyles.switcher}`}
+          mode={view}
+          onChange={setView}
+        />
+      </div>
+      {view === "list" ? (
+        table
+      ) : (
+        <>
+          {error}
+          {feed.isPending ? (
+            <div
+              className={libraryStyles.grid}
+              role="status"
+              aria-label="Loading projects"
+            >
+              {[1, 2, 3].map((slot) => (
+                <Skeleton key={slot} className="aspect-[4/3] rounded-xl" />
+              ))}
+            </div>
+          ) : projects.length ? (
+            <ul className={libraryStyles.grid} aria-label="Video projects">
+              {projects.map((project) => (
+                <li key={project.id}>
+                  <ProjectCard project={project} />
+                </li>
+              ))}
+            </ul>
+          ) : !error ? (
+            empty
+          ) : null}
+        </>
+      )}
       {feed.hasNextPage && (
         <div className="mt-4 flex justify-center">
           <AppButton
@@ -281,6 +503,6 @@ export function ProjectsList({
           </AppButton>
         </div>
       )}
-    </PageContent>
+    </div>
   );
 }

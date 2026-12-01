@@ -224,26 +224,13 @@ export function JobDetailContent({ jobId }: { jobId: string }) {
         size="sm"
         title="Delete this clip?"
         description="This will permanently delete this clip from storage. This cannot be undone."
-        footer={
-          <div className="flex w-full gap-2 justify-end">
-            <AppButton
-              variant="outline"
-              size="sm"
-              onClick={() => setDeleteOpen(false)}
-              disabled={deleteClipMutation.isPending}
-            >
-              Cancel
-            </AppButton>
-            <AppButton
-              variant="destructive"
-              size="sm"
-              isLoading={deleteClipMutation.isPending}
-              onClick={handleDeleteActiveClip}
-            >
-              Delete Clip
-            </AppButton>
-          </div>
-        }
+        pending={deleteClipMutation.isPending}
+        confirmation={{
+          variant: "destructive",
+          label: "Delete clip",
+          onConfirm: handleDeleteActiveClip,
+          closeOnSuccess: false,
+        }}
       />
     </PageContent>
   );

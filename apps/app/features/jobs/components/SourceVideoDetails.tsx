@@ -27,7 +27,6 @@ import {
 import {
   ChevronLeftIcon,
   FilmIcon,
-  TrashIcon,
   ExternalLinkIcon,
   AlertTriangleIcon,
 } from "@/features/dashboard/icons";
@@ -289,27 +288,15 @@ export function SourceVideoDetails({
         }}
         title="Cancel video processing?"
         description="This will stop processing the remaining clips. Clips that have already finished will be kept."
-        footer={
-          <>
-            <AppButton
-              variant="outline"
-              size="sm"
-              disabled={cancelMutation.isPending}
-              onClick={() => setCancelOpen(false)}
-            >
-              Keep processing
-            </AppButton>
-            <AppButton
-              variant="destructive"
-              size="sm"
-              disabled={cancelMutation.isPending || isCancelling || isCancelled}
-              isLoading={cancelMutation.isPending}
-              onClick={handleCancelConfirm}
-            >
-              Cancel processing
-            </AppButton>
-          </>
-        }
+        pending={cancelMutation.isPending}
+        confirmation={{
+          variant: "stop",
+          label: "Cancel process",
+          onConfirm: handleCancelConfirm,
+          closeOnSuccess: false,
+          disabled: isCancelling || isCancelled,
+          cancelLabel: "Keep processing",
+        }}
       />
       {/* Delete Video & Clips Modal */}
       <AppDialog
@@ -317,28 +304,14 @@ export function SourceVideoDetails({
         onOpenChange={setDeleteOpen}
         title="Delete Source Video & Clips"
         description={`Are you sure you want to delete "${getJobDisplayTitle(job, 50)}"? This will permanently delete this video along with all ${clipsCount} generated shorts and stored media files.`}
-        footer={
-          <>
-            <AppButton
-              variant="outline"
-              size="sm"
-              onClick={() => setDeleteOpen(false)}
-              disabled={isDeleting}
-            >
-              Cancel
-            </AppButton>
-            <AppButton
-              variant="destructive"
-              size="sm"
-              onClick={handleDeleteConfirm}
-              disabled={!canDelete || isDeleting}
-              isLoading={isDeleting}
-              icon={<TrashIcon className="h-3.5 w-3.5" />}
-            >
-              Delete Everything
-            </AppButton>
-          </>
-        }
+        pending={isDeleting}
+        confirmation={{
+          variant: "destructive",
+          label: "Delete video and clips",
+          onConfirm: handleDeleteConfirm,
+          closeOnSuccess: false,
+          disabled: !canDelete,
+        }}
       />
     </>
   );

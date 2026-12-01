@@ -1,5 +1,5 @@
 "use client";
-import { AppSelect } from "@blynta/ui";
+import { AppDialog, AppSelect } from "@blynta/ui";
 import { SelectItem } from "@blynta/ui/primitives/select";
 import { useState } from "react";
 import { CreditDetails } from "./CreditDetails";
@@ -19,14 +19,6 @@ import { AppStatusBadge } from "@/components/common/AppStatusBadge";
 import { AppTabs } from "@blynta/ui";
 import { DataTable } from "@/components/common/DataTable";
 import { QueryErrorState } from "@/components/common/QueryErrorState";
-import {
-  AppDialog,
-  AppDialogContent,
-  AppDialogHeader,
-  AppDialogTitle,
-  AppDialogDescription,
-  AppDialogFooter,
-} from "@/components/common/primitives";
 import { AdjustCreditsDialog } from "@/features/admin-users/components/AdjustCreditsDialog";
 
 function getCustomerUserId(customer: AdminCustomerItem): string {
@@ -221,49 +213,34 @@ export function BillingView() {
       <AppDialog
         open={!!cancel}
         onOpenChange={(open) => !open && !mutation.isPending && setCancel(null)}
+        title="Cancel subscription?"
+        description={`Schedule cancellation for ${cancel ? getCustomerLabel(cancel) : "this customer"} at the end of the current billing period. Access remains until then.`}
+        pending={mutation.isPending}
+        confirmation={{
+          variant: "stop",
+          label: "Confirm cancellation",
+          cancelLabel: "Keep subscription",
+          disabled: !reason.trim(),
+          closeOnSuccess: false,
+          onConfirm: () => {
+            if (!cancel) return;
+            mutation.mutate(
+              {
+                userId: getCustomerUserId(cancel),
+                payload: { immediately: false, reason: reason.trim() },
+              },
+              { onSuccess: () => setCancel(null) },
+            );
+          },
+        }}
       >
-        <AppDialogContent>
-          <AppDialogHeader>
-            <AppDialogTitle>Cancel subscription?</AppDialogTitle>
-            <AppDialogDescription>
-              Schedule cancellation for{" "}
-              {cancel ? getCustomerLabel(cancel) : "this customer"} at the end
-              of the current billing period. Access remains until then.
-            </AppDialogDescription>
-          </AppDialogHeader>
-          <AppInput
-            label="Audit reason"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            required
-          />
-          <AppDialogFooter>
-            <AppButton
-              variant="outline"
-              disabled={mutation.isPending}
-              onClick={() => setCancel(null)}
-            >
-              Keep subscription
-            </AppButton>
-            <AppButton
-              variant="destructive"
-              isLoading={mutation.isPending}
-              disabled={!reason.trim()}
-              onClick={() =>
-                cancel &&
-                mutation.mutate(
-                  {
-                    userId: getCustomerUserId(cancel),
-                    payload: { immediately: false, reason: reason.trim() },
-                  },
-                  { onSuccess: () => setCancel(null) },
-                )
-              }
-            >
-              Confirm cancellation
-            </AppButton>
-          </AppDialogFooter>
-        </AppDialogContent>
+        <AppInput
+          label="Audit reason"
+          value={reason}
+          disabled={mutation.isPending}
+          onChange={(e) => setReason(e.target.value)}
+          required
+        />
       </AppDialog>
     </div>
   );

@@ -21,6 +21,7 @@ import {
   VideoWorkspaceDialog,
 } from "@/features/jobs/components/clip-detail";
 import { EditInStudioButton } from "@/features/jobs/components/clip-detail/EditInStudioButton";
+import { ClipOverview } from "@/features/jobs/components/clip-detail/ClipInformation";
 import styles from "@/features/jobs/components/clip-detail/ClipDetails.module.css";
 import { ScheduleDialog } from "@/features/jobs/components/ScheduleDialog";
 import {
@@ -30,7 +31,13 @@ import {
 } from "@/features/jobs/components/TranscriptDialog";
 import { ShareDialog } from "@/features/shares";
 import { PublishToYouTubeDialog } from "@/features/youtube";
-import { clipHref, clipTitle, projectHref, projectTitle } from "./presentation";
+import {
+  clipHref,
+  clipTitle,
+  progressLabels,
+  projectHref,
+  projectTitle,
+} from "./presentation";
 import { useMediaRefresh, useProjectDownload } from "./ProjectMedia";
 import { ProjectWorkProgress } from "./ProjectStatus";
 import { WorkActions } from "./WorkActions";
@@ -117,10 +124,25 @@ function ClipDetails({
   const description = metadata.summary ?? "";
   const keywords = [
     ...new Set(
-      [...(project.source.keywords?.split(",") ?? []), ...metadata.tags]
+      (project.source.keywords?.split(",") ?? [])
         .map((tag) => tag.trim().replace(/^#/, ""))
         .filter(Boolean),
     ),
+  ];
+  const tags = [
+    ...new Set(
+      metadata.tags
+        .map((tag) => tag.trim())
+        .filter((tag) => tag && !tag.startsWith("#")),
+    ),
+  ];
+  const publishTags = [
+    ...new Set([
+      ...keywords,
+      ...metadata.tags
+        .map((tag) => tag.trim().replace(/^#/, ""))
+        .filter(Boolean),
+    ]),
   ];
   const hashtags = [
     ...new Set(
@@ -133,10 +155,30 @@ function ClipDetails({
         .map((tag) => (tag.startsWith("#") ? tag : "#" + tag)),
     ),
   ];
-  const duration = formatTimestamp(
-    clip.media?.durationSeconds ?? clip.durationSeconds,
-  );
-  const position = `${duration} · ${clip.captions ? "With captions" : "Without captions"}`;
+  const duration = clip.media?.durationSeconds ?? clip.durationSeconds;
+  const captions =
+    clip.captions === null
+      ? undefined
+      : clip.captions
+        ? "With captions"
+        : "Without captions";
+  const position = [formatTimestamp(duration), captions]
+    .filter(Boolean)
+    .join(" · ");
+  const status = {
+    label: delivered
+      ? short
+        ? "Ready to publish"
+        : "Ready to download"
+      : progressLabels[progress.status],
+    dot: delivered
+      ? "bg-success"
+      : progress.status === "failed"
+        ? "bg-destructive"
+        : activeProgress(progress)
+          ? "bg-warning"
+          : "bg-muted-foreground",
+  };
   const preview = {
     title,
     videoSrc: delivered ? media.data?.url : undefined,
@@ -158,14 +200,10 @@ function ClipDetails({
   };
 
   async function remove() {
-    try {
-      await deleteClip.mutateAsync({ jobId: projectId, clipId: id });
-      refreshProject(cache, projectId);
-      toast.success("Clip deleted.");
-      router.push(sourceHref);
-    } catch {
-      // The confirmation displays the mutation error.
-    }
+    await deleteClip.mutateAsync({ jobId: projectId, clipId: id });
+    refreshProject(cache, projectId);
+    toast.success("Clip deleted.");
+    router.push(sourceHref);
   }
 
   return (
@@ -224,53 +262,46 @@ function ClipDetails({
         {delivered && (
           <ClipPreview {...preview} pausePlayback={dialog === "player"} />
         )}
-        <section
-          className={`workspace-glass-panel ${styles.panel} ${styles.overview} space-y-3`}
-          aria-label="Clip details"
+        <ClipOverview
+          clipTitle={title}
+          typeLabel={
+            short
+              ? "AI generated short"
+              : originClipId
+                ? "Clip export"
+                : "AI suggested clip"
+          }
+          description={description}
+          score={metadata.score}
+          duration={duration}
+          position={captions}
+          sourceHref={sourceHref}
+          sourceTitle={projectTitle(project)}
+          status={status}
+          watchLabel={short ? "Preview short" : "Preview clip"}
+          onWatch={delivered ? () => setDialog("player") : undefined}
         >
-          <h1 className={styles.clipTitle}>{title}</h1>
-          <ProjectWorkProgress progress={progress} />
+          {activeProgress(progress) && (
+            <ProjectWorkProgress progress={progress} />
+          )}
           {clip.failure && (
             <p role="alert" className="text-sm text-destructive">
               {clip.failure.message ?? "This clip couldn’t be rendered."}
             </p>
           )}
-          {description && (
-            <p className="text-sm text-muted-foreground">{description}</p>
-          )}
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-muted-foreground">Source</dt>
-            <dd>
-              <Link href={sourceHref} className="hover:underline">
-                {projectTitle(project)}
-              </Link>
-            </dd>
-            <dt className="text-muted-foreground">Range</dt>
-            <dd className="tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span className="tabular-nums">
               {formatTimestamp(startTime)}–{formatTimestamp(endTime)}
-            </dd>
-            <dt className="text-muted-foreground">Duration</dt>
-            <dd>{duration}</dd>
-            {clip.captions !== null && (
-              <>
-                <dt className="text-muted-foreground">Captions</dt>
-                <dd>{clip.captions ? "Burned in" : "Off"}</dd>
-              </>
-            )}
+            </span>
             {originClipId && (
-              <>
-                <dt className="text-muted-foreground">Suggestion</dt>
-                <dd>
-                  <Link
-                    className="hover:underline"
-                    href={clipHref(projectId, originClipId)}
-                  >
-                    {metadata.title ?? "Original suggestion"}
-                  </Link>
-                </dd>
-              </>
+              <Link
+                className="hover:underline"
+                href={clipHref(projectId, originClipId)}
+              >
+                View original suggestion
+              </Link>
             )}
-          </dl>
+          </div>
           <WorkActions work={clip} item={originClipId ? "export" : "clip"} />
           {clip.actions.export && (
             <AppButton
@@ -287,16 +318,7 @@ function ClipDetails({
               Review export range
             </AppButton>
           )}
-          {delivered && (
-            <AppButton
-              variant="outline"
-              size="sm"
-              onClick={() => setDialog("player")}
-            >
-              Open player
-            </AppButton>
-          )}
-        </section>
+        </ClipOverview>
       </div>
 
       {integrate && (
@@ -315,6 +337,7 @@ function ClipDetails({
             title={metadata.title ?? ""}
             description={description}
             keywords={keywords}
+            tags={tags}
             hashtags={hashtags}
           />
         </div>
@@ -347,7 +370,7 @@ function ClipDetails({
           clipId={id}
           clipTitle={title}
           defaultDescription={description}
-          defaultTags={keywords}
+          defaultTags={publishTags}
           defaultHashtags={hashtags}
         />
       )}
@@ -406,25 +429,13 @@ function ClipDetails({
           title="Delete this clip?"
           description="This will permanently remove the clip from your workspace."
           pending={deleteClip.isPending}
-          footer={
-            <>
-              <AppButton
-                variant="outline"
-                disabled={deleteClip.isPending}
-                onClick={close}
-              >
-                Cancel
-              </AppButton>
-              <AppButton
-                variant="destructive"
-                isLoading={deleteClip.isPending}
-                disabled={deleteClip.isPending}
-                onClick={() => void remove()}
-              >
-                Delete clip
-              </AppButton>
-            </>
-          }
+          confirmation={{
+            variant: "destructive",
+            label: "Delete clip",
+            onConfirm: remove,
+            closeOnSuccess: false,
+            errorMessage: "Could not delete clip.",
+          }}
         >
           {deleteClip.error && (
             <p role="alert" className="text-sm text-destructive">

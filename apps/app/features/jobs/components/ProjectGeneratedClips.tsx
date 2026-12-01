@@ -20,6 +20,7 @@ import {
 import { DropdownMenuItem } from "@blynta/ui/primitives/dropdown-menu";
 import { toast } from "sonner";
 import { useViewMode } from "@/features/dashboard/use-view-mode";
+import { useProjectMedia } from "@/features/projects/queries";
 import { clipTimeRange, formatClipTime } from "../clip-time";
 import { useClipSignedUrl, useDeleteClip } from "../queries";
 import { JobStatus, type Job } from "../types";
@@ -82,15 +83,24 @@ function compareClips(a: ReadyClip, b: ReadyClip, sort: ClipSort) {
   return a.range.start - b.range.start;
 }
 
-function ClipFrame({ jobId, clipId }: { jobId: string; clipId: string }) {
+export function ClipFrame({
+  jobId,
+  clipId,
+  projectMedia = false,
+}: {
+  jobId: string;
+  clipId: string;
+  projectMedia?: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [visible, setVisible] = useState(false);
   const [frame, setFrame] = useState<{ url: string; ready: boolean }>();
   const media = useClipSignedUrl(jobId, clipId, {
-    enabled: visible,
+    enabled: visible && !projectMedia,
     refetchOnWindowFocus: false,
   });
-  const mediaUrl = media.data;
+  const projectClip = useProjectMedia(jobId, clipId, visible && projectMedia);
+  const mediaUrl = projectMedia ? projectClip.data?.url : media.data;
 
   useEffect(() => {
     const element = canvas.current;
@@ -177,7 +187,8 @@ function ClipFrame({ jobId, clipId }: { jobId: string; clipId: string }) {
 
   const ready = frame?.url === mediaUrl && frame?.ready;
   const unavailable =
-    media.isError || (frame?.url === mediaUrl && frame?.ready === false);
+    (projectMedia ? projectClip.isError : media.isError) ||
+    (frame?.url === mediaUrl && frame?.ready === false);
   return (
     <>
       {!ready && (
@@ -366,25 +377,14 @@ export function ProjectGeneratedClips({
         }
         size="sm"
         dismissible={!deleteClip.isPending}
-        footer={
-          <>
-            <AppButton
-              variant="outline"
-              disabled={deleteClip.isPending}
-              onClick={() => setSelection(undefined)}
-            >
-              Cancel
-            </AppButton>
-            <AppButton
-              variant="destructive"
-              disabled={!canDelete}
-              isLoading={deleteClip.isPending}
-              onClick={() => void confirmDeletion()}
-            >
-              Delete clip
-            </AppButton>
-          </>
-        }
+        pending={deleteClip.isPending}
+        confirmation={{
+          variant: "destructive",
+          label: "Delete clip",
+          onConfirm: confirmDeletion,
+          closeOnSuccess: false,
+          disabled: !canDelete,
+        }}
       />
     </section>
   );

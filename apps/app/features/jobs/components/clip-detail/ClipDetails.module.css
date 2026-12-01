@@ -268,6 +268,9 @@
     padding-inline-end: 1rem;
     border-inline-end: 1px solid var(--glass-edge);
   }
+  .fields[data-has-tags] .field:nth-child(2) {
+    grid-row: span 3;
+  }
 
   .field:nth-child(n + 3) {
     padding-inline-start: 1rem;
@@ -281,7 +284,7 @@
 }
 
 @container clip-details (width >= 48rem) {
-  .mainGrid {
+  .mainGrid:has(> :nth-child(2)) {
     grid-template-columns: minmax(0, 0.46fr) minmax(0, 0.54fr);
     align-items: stretch;
   }

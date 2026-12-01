@@ -1,3 +1,5 @@
+@import "./feedback.css";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme {
@@ -14,6 +16,11 @@
 }
 
 :root {
+  --brand-action: #f5df4d;
+  --brand-action-foreground: #141414;
+  --brand-action-hover: #e9cc2c;
+  --brand-action-icon: #765d00;
+  --brand-charcoal: #202020;
   --background: oklch(1 0 0);
   --foreground: oklch(0.1371 0.036 258.5258);
   --card: oklch(1 0 0);
@@ -75,6 +82,8 @@
 }
 
 .dark {
+  --brand-action-hover: #ffea62;
+  --brand-action-icon: var(--brand-action);
   --background: oklch(0.1371 0.036 258.5258);
   --foreground: oklch(0.9838 0.0035 247.8583);
   --card: oklch(0.1371 0.036 258.5258);

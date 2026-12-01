@@ -1,7 +1,7 @@
 "use client";
 import { SessionProvider } from "@blynta/auth/react";
 import { ThemeProvider } from "@/components/theme-provider";
-import { Toaster } from "sonner";
+import { Toaster } from "@blynta/ui/primitives/sonner";
 import { QueryProvider } from "./QueryProvider";
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
@@ -14,7 +14,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       >
         <QueryProvider>
           {children}
-          <Toaster richColors closeButton />
+          <Toaster />
         </QueryProvider>
       </ThemeProvider>
     </SessionProvider>

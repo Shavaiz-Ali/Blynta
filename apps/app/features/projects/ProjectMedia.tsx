@@ -98,6 +98,7 @@ export function useProjectDownload(
 ) {
   const pending = useRef(false);
   const action = useRef<string>(undefined);
+  const feedback = useRef<string | number>(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   async function download() {
@@ -105,6 +106,11 @@ export function useProjectDownload(
     pending.current = true;
     setBusy(true);
     setError(undefined);
+    feedback.current = toast.loading("Preparing download…", {
+      id: feedback.current,
+      description: undefined,
+      action: undefined,
+    });
     try {
       action.current ??= crypto.randomUUID();
       const media = await projectsApi.download(
@@ -132,20 +138,35 @@ export function useProjectDownload(
       action.current = undefined;
       toast.success(
         fileUrl || !short ? "Download started." : "Download link opened.",
+        { id: feedback.current, duration: 5500 },
       );
+      feedback.current = undefined;
     } catch (error) {
-      if (
+      const rejected =
         error instanceof ApiError &&
         error.status &&
         error.status < 500 &&
-        error.status !== 408
-      )
-        action.current = undefined;
-      setError(
+        error.status !== 408;
+      if (rejected) action.current = undefined;
+      const message =
         error instanceof Error
           ? error.message
-          : "The download couldn’t start. Try again.",
-      );
+          : "The download couldn’t start. Try again.";
+      setError(message);
+      toast.error("Download failed", {
+        id: feedback.current,
+        description: message,
+        duration: 12000,
+        action: rejected
+          ? undefined
+          : {
+              label: "Retry",
+              onClick: (event) => {
+                event.preventDefault();
+                void download();
+              },
+            },
+      });
     } finally {
       pending.current = false;
       setBusy(false);

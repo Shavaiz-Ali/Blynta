@@ -3,13 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  AppButton,
-  AppDisclosure,
-  AppInput,
-  AppMediaComposer,
-  AppSelect,
-} from "@blynta/ui";
+import { AppButton, AppDisclosure, AppInput, AppSelect } from "@blynta/ui";
 import { toast } from "@blynta/ui/primitives/sonner";
 import { ArrowRight, Clock3, Cpu, Link2 } from "lucide-react";
 import type {
@@ -186,46 +180,67 @@ export function HeroInput({
         method="post"
         noValidate
         aria-label="Create Clips"
+        className={styles.clipForm}
       >
-        <AppMediaComposer
-          className="border-0 bg-transparent"
-          fieldsClassName={styles.fields}
-        >
-          <div className={styles.source}>
-            <AppInput
-              ref={sourceRef}
-              id={dashboard ? creationInputId : undefined}
-              name="sourceUrl"
-              label="Source video link"
-              type="url"
-              required
-              autoComplete="url"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={url}
-              onChange={(event) => {
-                change();
-                setUrl(event.target.value);
-              }}
-              disabled={busy}
-              placeholder={
-                short
-                  ? "Paste a YouTube video link"
-                  : "Paste a YouTube or Vimeo video link"
-              }
-              helperText={
-                short
-                  ? "YouTube · Vertical clips with captions where available"
-                  : "YouTube or Vimeo · Review suggestions and export in the source format"
-              }
-              error={sourceError}
-              className={`workspace-glass-control ${styles.sourceControl}`}
-              prefixIcon={
-                <Link2 className={styles.sourceIcon} aria-hidden="true" />
-              }
-            />
-          </div>
+        <div className={styles.fields}>
+          <AppInput
+            ref={sourceRef}
+            id={dashboard ? creationInputId : undefined}
+            name="sourceUrl"
+            label="Source video link"
+            labelClassName="sr-only"
+            type="url"
+            required
+            autoComplete="url"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={url}
+            onChange={(event) => {
+              change();
+              setUrl(event.target.value);
+            }}
+            disabled={busy}
+            placeholder={
+              short ? "Paste a YouTube link" : "Paste a YouTube or Vimeo link"
+            }
+            error={sourceError}
+            wrapperClassName={styles.source}
+            className={`workspace-glass-control ${styles.sourceControl}`}
+            prefixIcon={
+              <Link2 className={styles.sourceIcon} aria-hidden="true" />
+            }
+          />
+          {short ? (
+            <div className={styles.modelField}>
+              <ModelSelector
+                data={models.data}
+                loading={models.isPending}
+                error={models.isError && !models.data}
+                selected={model}
+                onChange={(value) => {
+                  change();
+                  setModel(value);
+                }}
+                disabled={busy}
+                compact
+                field
+                valueLabel="AI model"
+                triggerClassName={settingControl}
+                prefixIcon={<Cpu aria-hidden="true" />}
+              />
+            </div>
+          ) : (
+            <div className={`${settingControl} ${styles.modelStatus}`}>
+              <Cpu aria-hidden="true" />
+              <span>
+                <span className="block text-xs text-muted-foreground">
+                  AI model
+                </span>
+                <span className="block font-medium">Automatic</span>
+              </span>
+            </div>
+          )}
           <AppSelect
             name="durationRange"
             valueLabel="Clip duration"
@@ -241,7 +256,6 @@ export function HeroInput({
             }}
             disabled={busy || Boolean(project)}
             options={durationOptions}
-            wrapperClassName="col-span-2 @min-[33rem]/home:col-span-2"
             prefixIcon={<Clock3 aria-hidden="true" />}
             triggerClassName={settingControl}
           />
@@ -256,15 +270,24 @@ export function HeroInput({
           >
             Review estimate
           </AppButton>
-        </AppMediaComposer>
+        </div>
         <AppDisclosure
-          title="Clip settings"
-          className={`workspace-glass-panel ${styles.settings} ${styles.inlineSettings}`}
-          triggerClassName="min-h-10 w-full px-3"
+          title="More settings"
+          appearance="inline"
+          defaultOpen={false}
+          className={styles.inlineSettings}
+          triggerClassName={styles.moreSettings}
+          summary={
+            <p className={styles.settingsSummary}>
+              {short
+                ? `9:16 vertical · Auto captions · ${styleOptions.find((option) => option.value === style)?.label ?? "Simple"}`
+                : "Original aspect ratio · Captions at export"}
+            </p>
+          }
         >
-          <div className="grid gap-4 px-3 pb-3">
+          <div className={styles.settingsPanel}>
             {short && (
-              <div className="grid items-start gap-3 sm:grid-cols-2">
+              <div className={styles.highlightField}>
                 <AppSelect
                   name="stylePreset"
                   label="Highlight style"
@@ -279,27 +302,13 @@ export function HeroInput({
                     }
                   }}
                   disabled={busy}
+                  triggerClassName={`workspace-glass-control ${styles.panelSelect}`}
                   options={styleOptions}
-                />
-                <ModelSelector
-                  data={models.data}
-                  loading={models.isPending}
-                  error={models.isError && !models.data}
-                  selected={model}
-                  onChange={(value) => {
-                    change();
-                    setModel(value);
-                  }}
-                  disabled={busy}
-                  label="AI model"
-                  prefixIcon={<Cpu aria-hidden="true" />}
-                  field
                 />
               </div>
             )}
             {!short || isPaid ? (
               <ComposerPromptField
-                label={short ? "Focus instructions" : "Topic guidance"}
                 value={instruction}
                 onChange={(value) => {
                   change();
@@ -309,17 +318,39 @@ export function HeroInput({
               />
             ) : (
               <p className="text-xs text-muted-foreground">
-                Custom focus instructions are available on paid plans.
+                Custom prompts are available on paid plans.
               </p>
             )}
+            <AppButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={styles.resetSettings}
+              disabled={
+                busy ||
+                (!instruction &&
+                  (!short || (style === "default" && model === "auto")))
+              }
+              onClick={() => {
+                change();
+                setInstruction("");
+                if (short) {
+                  setStyle("default");
+                  setModel("auto");
+                }
+              }}
+            >
+              Reset defaults
+            </AppButton>
           </div>
         </AppDisclosure>
         {(settingError || approval.estimateError) && (
-          <p role="alert" className="mt-3 text-sm text-destructive">
+          <p role="alert" className="mt-2 text-sm text-destructive">
             {settingError || approval.estimateError}
           </p>
         )}
       </form>
+
       <GenerationConfirmation
         mode={short ? "short" : "analysis"}
         estimate={

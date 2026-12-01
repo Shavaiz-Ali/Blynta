@@ -14,13 +14,8 @@ import {
 import { axiosClient } from "@/config/axiosClient";
 import { useCurrentUser } from "@/features/auth/queries";
 
-import { Button } from "@/components/ui/button";
 import { AppButton, AppDialog, AppLinkButton } from "@blynta/ui";
-import {
-  AlertTriangleIcon,
-  SparklesIcon,
-  TrashIcon,
-} from "@/features/dashboard/icons";
+import { AlertTriangleIcon, SparklesIcon } from "@/features/dashboard/icons";
 import {
   TranscriptDialog,
   downloadTranscriptAsSrt,
@@ -463,29 +458,13 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
         onOpenChange={setDeleteOpen}
         title="Delete Generated Short"
         description={`Are you sure you want to delete "${clipTitle}"? This will permanently remove the short video from your workspace.`}
-        footer={
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDeleteOpen(false)}
-              disabled={isDeleting}
-              className="cursor-pointer"
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={handleDeleteConfirm}
-              disabled={isDeleting}
-              className="cursor-pointer"
-            >
-              <TrashIcon className="mr-1.5 h-3.5 w-3.5" />
-              <span>{isDeleting ? "Deleting..." : "Delete Short"}</span>
-            </Button>
-          </>
-        }
+        pending={isDeleting}
+        confirmation={{
+          variant: "destructive",
+          label: "Delete clip",
+          onConfirm: handleDeleteConfirm,
+          closeOnSuccess: false,
+        }}
       />
 
       {/* Share Dialog */}

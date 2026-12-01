@@ -14,7 +14,7 @@ export function AppProviders({ children }: AppProvidersProps) {
     <SessionProvider refetchInterval={60} refetchOnWindowFocus>
       <QueryProvider>
         {children}
-        <Toaster position="top-right" closeButton richColors />
+        <Toaster />
       </QueryProvider>
     </SessionProvider>
   );

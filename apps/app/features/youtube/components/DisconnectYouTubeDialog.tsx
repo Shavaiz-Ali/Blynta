@@ -1,16 +1,14 @@
 "use client";
 
-import * as React from "react";
 import { AppDialog } from "@blynta/ui";
-import { AppButton } from "@blynta/ui";
-import { AlertTriangle, Unlink } from "lucide-react";
+import { Unlink } from "lucide-react";
 
 export interface DisconnectYouTubeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   channelTitle?: string;
   isPending: boolean;
-  onConfirm: () => void;
+  onConfirm: () => Promise<unknown>;
 }
 
 export function DisconnectYouTubeDialog({
@@ -24,15 +22,8 @@ export function DisconnectYouTubeDialog({
     <AppDialog
       open={open}
       onOpenChange={onOpenChange}
-      size="md"
-      title={
-        <div className="flex items-center gap-2 text-foreground font-bold">
-          <div className="h-8 w-8 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
-            <AlertTriangle className="h-4 w-4" />
-          </div>
-          <span>Disconnect YouTube Channel?</span>
-        </div>
-      }
+      pending={isPending}
+      title="Disconnect YouTube channel?"
       description={
         <span>
           You will no longer be able to publish clips directly to{" "}
@@ -43,29 +34,14 @@ export function DisconnectYouTubeDialog({
           be deleted or modified.
         </span>
       }
-      footer={
-        <div className="flex items-center justify-end gap-2 w-full">
-          <AppButton
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            disabled={isPending}
-            className="rounded-lg h-8 text-xs font-semibold"
-          >
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="destructive"
-            size="sm"
-            isLoading={isPending}
-            icon={<Unlink className="h-3.5 w-3.5" />}
-            onClick={onConfirm}
-            className="rounded-lg h-8 text-xs font-semibold"
-          >
-            Disconnect Channel
-          </AppButton>
-        </div>
-      }
+      confirmation={{
+        variant: "destructive",
+        label: "Disconnect channel",
+        icon: <Unlink aria-hidden="true" />,
+        onConfirm,
+        closeOnSuccess: false,
+        errorMessage: "Could not disconnect YouTube.",
+      }}
     />
   );
 }

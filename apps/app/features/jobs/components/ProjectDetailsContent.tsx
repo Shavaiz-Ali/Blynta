@@ -160,6 +160,83 @@ function ProjectMetric({
   );
 }
 
+export function ProjectSourceSummary({
+  title,
+  thumbnail,
+  source,
+  duration,
+  platform,
+  platformMark,
+  uploader,
+  createdAt,
+  clipCount,
+  status,
+  actions,
+}: {
+  title: string;
+  thumbnail: string | null;
+  source?: string;
+  duration?: string;
+  platform?: string;
+  platformMark?: ReactNode;
+  uploader?: string | null;
+  createdAt?: string;
+  clipCount: ReactNode;
+  status: ReactNode;
+  actions?: ReactNode;
+}) {
+  const date =
+    createdAt && Number.isFinite(Date.parse(createdAt)) ? (
+      <time dateTime={createdAt}>{dateFormat.format(new Date(createdAt))}</time>
+    ) : undefined;
+  return (
+    <section
+      className={`workspace-glass-panel ${styles.summary}`}
+      aria-labelledby="project-source-title"
+    >
+      <SourcePoster
+        thumbnail={thumbnail}
+        source={getSourceLink(source ?? "")}
+        duration={duration}
+      />
+      <div className={styles.summaryInfo}>
+        <div className={styles.summaryHeading}>
+          <h1 id="project-source-title">{title}</h1>
+          {actions}
+        </div>
+        <div className={styles.sourceMeta}>
+          {platform && (
+            <span className={styles.platform}>
+              <span aria-hidden="true">{platformMark}</span>
+              {platform}
+            </span>
+          )}
+          {uploader?.trim() && <span>{uploader}</span>}
+          {date && <span>{date}</span>}
+          <span>{status}</span>
+        </div>
+        <dl className={`workspace-glass-control ${styles.metrics}`}>
+          <ProjectMetric
+            icon={<Clock3 aria-hidden="true" />}
+            label="Source duration"
+            value={duration}
+          />
+          <ProjectMetric
+            icon={<Layers aria-hidden="true" />}
+            label="Generated clips"
+            value={clipCount}
+          />
+          <ProjectMetric
+            icon={<CalendarDays aria-hidden="true" />}
+            label="Created"
+            value={date}
+          />
+        </dl>
+      </div>
+    </section>
+  );
+}
+
 export function ProjectDetailsPage({ children }: { children: ReactNode }) {
   return (
     <div data-workspace-project="" className={styles.page}>
@@ -223,11 +300,6 @@ export function ProjectDetailsContent({
     sourceDuration && Number.isFinite(sourceDuration) && sourceDuration > 0
       ? formatTimestamp(sourceDuration)
       : undefined;
-  const date = Number.isFinite(Date.parse(job.createdAt)) ? (
-    <time dateTime={job.createdAt}>
-      {dateFormat.format(new Date(job.createdAt))}
-    </time>
-  ) : undefined;
   const platform = platformNames[job.sourcePlatform];
   const processing = isProcessingStatus(job.status);
   const failed = job.status === JobStatus.FAILED;
@@ -244,61 +316,27 @@ export function ProjectDetailsContent({
 
   return (
     <ProjectDetailsPage>
-      <section
-        className={`workspace-glass-panel ${styles.summary}`}
-        aria-labelledby="project-source-title"
-      >
-        <SourcePoster
-          thumbnail={getJobThumbnail(job)}
-          source={source}
-          duration={duration}
-        />
-        <div className={styles.summaryInfo}>
-          <div className={styles.summaryHeading}>
-            <h2 id="project-source-title">
-              {getJobDisplayTitle(job) || "Source video"}
-            </h2>
-            <VideoActionsDropdown
-              {...actions}
-              projectAppearance
-              sourceUrl={source}
-              onViewCredits={billing ? () => setCreditsOpen(true) : undefined}
-            />
-          </div>
-          <div className={styles.sourceMeta}>
-            {platform && (
-              <span className={styles.platform}>
-                <span aria-hidden="true">
-                  {platformIcon(job.sourcePlatform)}
-                </span>
-                {platform}
-              </span>
-            )}
-            {job.videoUploader?.trim() && <span>{job.videoUploader}</span>}
-            {date && <span>{date}</span>}
-            <span>
-              <ProjectStatus job={job} />
-            </span>
-          </div>
-          <dl className={`workspace-glass-control ${styles.metrics}`}>
-            <ProjectMetric
-              icon={<Clock3 aria-hidden="true" />}
-              label="Source duration"
-              value={duration}
-            />
-            <ProjectMetric
-              icon={<Layers aria-hidden="true" />}
-              label="Generated clips"
-              value={ready.length}
-            />
-            <ProjectMetric
-              icon={<CalendarDays aria-hidden="true" />}
-              label="Created"
-              value={date}
-            />
-          </dl>
-        </div>
-      </section>
+      <ProjectSourceSummary
+        title={getJobDisplayTitle(job) || "Source video"}
+        thumbnail={getJobThumbnail(job)}
+        source={source}
+        duration={duration}
+        platform={platform}
+        platformMark={platformIcon(job.sourcePlatform)}
+        uploader={job.videoUploader}
+        createdAt={job.createdAt}
+        clipCount={ready.length}
+        status={<ProjectStatus job={job} />}
+        actions={
+          <VideoActionsDropdown
+            {...actions}
+            projectAppearance
+            sourceUrl={source}
+            onViewCredits={billing ? () => setCreditsOpen(true) : undefined}
+          />
+        }
+      />
+
       {updatesError}
       <ProjectGeneratedClips
         jobId={jobId}

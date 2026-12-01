@@ -1,8 +1,10 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AppButton } from "@blynta/ui";
+import { useRef, useState } from "react";
+import { AppButton, AppDialog } from "@blynta/ui";
 import { Download } from "lucide-react";
+import { toast } from "sonner";
 import type { LongClipExport, LongClipSuggestion } from "@blynta/types";
 import { formatTimestamp } from "@/features/dashboard/utils";
 import { invalidateCurrentUser } from "@/features/billing/queries";
@@ -84,6 +86,8 @@ export function LongClipExports({
 
 function ExportRow({ item, title }: { item: LongClipExport; title: string }) {
   const cache = useQueryClient();
+  const [confirmation, setConfirmation] = useState<"retry" | "cancel">();
+  const actionButton = useRef<HTMLButtonElement>(null);
   const action = useMutation({
     mutationFn: async (action: "download" | "retry" | "cancel") => {
       if (action === "download") {
@@ -132,29 +136,63 @@ function ExportRow({ item, title }: { item: LongClipExport; title: string }) {
       )}
       {item.status === "failed" && (
         <AppButton
+          ref={actionButton}
           variant="outline"
           size="sm"
           disabled={action.isPending}
-          onClick={() => action.mutate("retry")}
+          onClick={() => setConfirmation("retry")}
         >
           Retry export
         </AppButton>
       )}
       {processingPollInterval(item.status) && (
         <AppButton
+          ref={actionButton}
           variant="outline"
           size="sm"
           disabled={action.isPending}
-          onClick={() => action.mutate("cancel")}
+          onClick={() => setConfirmation("cancel")}
         >
           Cancel export
         </AppButton>
       )}
-      {action.error && (
+      {action.error && action.variables === "download" && (
         <p role="alert" className="text-sm text-destructive sm:col-span-full">
           {action.error.message}
         </p>
       )}
+      <AppDialog
+        open={Boolean(confirmation)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmation(undefined);
+        }}
+        finalFocus={actionButton}
+        title={
+          confirmation === "retry"
+            ? "Retry this export?"
+            : "Cancel this export?"
+        }
+        description={
+          confirmation === "retry"
+            ? "Blynta will try to export this clip again using the same settings."
+            : "This will request cancellation of the export. The original clip will remain available."
+        }
+        confirmation={{
+          variant: confirmation === "retry" ? "retry" : "stop",
+          label: confirmation === "retry" ? "Retry" : "Cancel export",
+          cancelLabel:
+            confirmation === "cancel" ? "Keep processing" : undefined,
+          onConfirm: async () => {
+            if (!confirmation) return;
+            await action.mutateAsync(confirmation);
+            toast.success(
+              confirmation === "retry"
+                ? "Export retry requested"
+                : "Export cancellation requested",
+            );
+          },
+        }}
+      />
     </li>
   );
 }

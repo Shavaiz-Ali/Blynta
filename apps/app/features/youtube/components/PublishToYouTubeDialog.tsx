@@ -121,6 +121,8 @@ function PublishToYouTubeWizardContent({
   /* ---- Wizard step & view state ---- */
   const [currentStep, setCurrentStep] = React.useState(0);
   const [showWizard, setShowWizard] = React.useState(false);
+  const [retryOpen, setRetryOpen] = React.useState(false);
+  const retryButton = React.useRef<HTMLButtonElement>(null);
 
   /* ---- Single form state across all steps (initialized on mount) ---- */
   const [form, setForm] = React.useState<WizardFormState>(() => ({
@@ -205,14 +207,7 @@ function PublishToYouTubeWizardContent({
     },
   });
 
-  const retryMutation = useRetryPublication(jobId, clipId, {
-    onSuccess: () => {
-      toast.success("Retrying YouTube upload...");
-    },
-    onError: (err) => {
-      toast.error(err.message || "Failed to retry upload");
-    },
-  });
+  const retryMutation = useRetryPublication(jobId, clipId);
 
   /* ---- Derived state ---- */
   const latestPub =
@@ -365,9 +360,10 @@ function PublishToYouTubeWizardContent({
                 </div>
               </div>
               <AppButton
+                ref={retryButton}
                 variant="outline"
                 size="sm"
-                onClick={() => retryMutation.mutate(latestPub._id)}
+                onClick={() => setRetryOpen(true)}
                 isLoading={retryMutation.isPending}
                 icon={<RotateCw className="h-3.5 w-3.5" />}
                 className="text-xs h-7"
@@ -484,6 +480,24 @@ function PublishToYouTubeWizardContent({
           </div>
         </div>
       )}
+      <AppDialog
+        open={retryOpen}
+        onOpenChange={setRetryOpen}
+        finalFocus={retryButton}
+        title="Retry YouTube upload?"
+        description="Blynta will try the previous upload again using its saved settings."
+        confirmation={{
+          variant: "retry",
+          label: "Retry",
+          disabled: !isFailed,
+          errorMessage: "Could not retry YouTube upload",
+          onConfirm: async () => {
+            if (!latestPub) return;
+            await retryMutation.mutateAsync(latestPub._id);
+            toast.success("YouTube upload queued for retry");
+          },
+        }}
+      />
     </div>
   );
 }

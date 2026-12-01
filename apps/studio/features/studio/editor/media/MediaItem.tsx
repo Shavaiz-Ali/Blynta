@@ -28,7 +28,9 @@ export function MediaItem({ asset }: { asset: Asset }) {
   const e = useEditor();
   const [rename, setRename] = useState(false);
   const [name, setName] = useState(asset.name);
+  const [replacementFile, setReplacementFile] = useState<File>();
   const file = useRef<HTMLInputElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [failedSource, setFailedSource] = useState<string>();
   const unavailable = mediaUnavailable(asset);
   const thumbnail =
@@ -40,6 +42,29 @@ export function MediaItem({ asset }: { asset: Asset }) {
       : asset.kind === "image"
         ? ImageIcon
         : Film;
+  async function replaceMedia() {
+    if (!replacementFile) return;
+    const replacement = await uploadMedia(e.projectId, replacementFile);
+    if (replacement.kind !== asset.kind)
+      throw new Error("Choose a replacement with the same media type.");
+    e.edit((d) => ({
+      ...d,
+      assets: d.assets.map((a) => (a.id === asset.id ? replacement : a)),
+      clips: d.clips.map((c) =>
+        c.assetId === asset.id
+          ? {
+              ...c,
+              assetId: replacement.id,
+              offset: 0,
+              duration: Math.min(c.duration, replacement.duration / c.speed),
+            }
+          : c,
+      ),
+    }));
+    toast.success("Media replaced.", {
+      description: `${replacement.name} is now attached to this media item.`,
+    });
+  }
   return (
     <AppMediaCard
       data-media-asset={asset.id}
@@ -124,6 +149,7 @@ export function MediaItem({ asset }: { asset: Asset }) {
       <AppDropdown
         trigger={
           <AppButton
+            ref={menuButton}
             variant="ghost"
             size="icon-xs"
             aria-label={`Options for ${asset.name}`}
@@ -176,38 +202,21 @@ export function MediaItem({ asset }: { asset: Asset }) {
         accept={supportedMedia}
         ref={file}
         label={`Reattach ${asset.name}`}
-        onFile={async (selected) => {
-          try {
-            if (!selected) return;
-            const replacement = await uploadMedia(e.projectId, selected);
-            if (replacement.kind !== asset.kind)
-              throw new Error("Choose a replacement with the same media type.");
-            e.edit((d) => ({
-              ...d,
-              assets: d.assets.map((a) =>
-                a.id === asset.id ? replacement : a,
-              ),
-              clips: d.clips.map((c) =>
-                c.assetId === asset.id
-                  ? {
-                      ...c,
-                      assetId: replacement.id,
-                      offset: 0,
-                      duration: Math.min(
-                        c.duration,
-                        replacement.duration / c.speed,
-                      ),
-                    }
-                  : c,
-              ),
-            }));
-          } catch (error) {
-            toast.error(
-              error instanceof Error
-                ? error.message
-                : "Could not replace this file.",
-            );
-          }
+        onFile={(selected) => setReplacementFile(selected ?? undefined)}
+      />
+      <AppDialog
+        open={Boolean(replacementFile)}
+        onOpenChange={(open) => {
+          if (!open) setReplacementFile(undefined);
+        }}
+        finalFocus={menuButton}
+        title="Replace media?"
+        description={`“${replacementFile?.name ?? ""}” will replace the source for clips linked to “${asset.name}”. Their source offsets will reset.`}
+        confirmation={{
+          variant: "replace",
+          label: "Replace media",
+          onConfirm: replaceMedia,
+          errorMessage: "Could not replace this file.",
         }}
       />
       <AppDialog

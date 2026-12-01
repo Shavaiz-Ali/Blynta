@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AppButton } from "@blynta/ui";
 import {
   JobStatus,
@@ -55,9 +56,50 @@ export function ClipInformation({
   sourceHref,
   onWatch,
 }: ClipInformationProps) {
-  const status = clipStatus(clip.status);
-  const sourceTitle = getJobDisplayTitle(job) || "Source video";
-  const score = highlight?.score;
+  return (
+    <ClipOverview
+      clipTitle={clipTitle}
+      typeLabel="AI generated short"
+      position={position}
+      description={highlight?.clipDescription?.trim()}
+      score={highlight?.score}
+      duration={duration}
+      sourceTitle={getJobDisplayTitle(job) || "Source video"}
+      sourceHref={sourceHref}
+      status={clipStatus(clip.status)}
+      onWatch={onWatch}
+      watchLabel="Preview short"
+    />
+  );
+}
+
+export function ClipOverview({
+  clipTitle,
+  typeLabel,
+  position,
+  description,
+  score,
+  duration,
+  sourceTitle,
+  sourceHref,
+  status,
+  onWatch,
+  watchLabel = "Preview clip",
+  children,
+}: {
+  clipTitle: string;
+  typeLabel: string;
+  position?: string;
+  description?: string;
+  score?: number | null;
+  duration?: number;
+  sourceTitle: string;
+  sourceHref: string;
+  status: ReturnType<typeof clipStatus>;
+  onWatch?: () => void;
+  watchLabel?: string;
+  children?: ReactNode;
+}) {
   const scorePercent =
     typeof score === "number" &&
     Number.isFinite(score) &&
@@ -65,7 +107,6 @@ export function ClipInformation({
     score <= 100
       ? Math.round(score <= 1 ? score * 100 : score)
       : undefined;
-  const description = highlight?.clipDescription?.trim();
 
   return (
     <section
@@ -74,12 +115,13 @@ export function ClipInformation({
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/9 px-2.5 py-1 text-[0.67rem] font-semibold uppercase text-primary">
-          <SparklesIcon className="size-3.5" aria-hidden="true" /> AI generated
-          short
+          <SparklesIcon className="size-3.5" aria-hidden="true" /> {typeLabel}
         </span>
-        <span className="rounded-full border border-border bg-muted/35 px-2.5 py-1 text-xs text-muted-foreground">
-          {position}
-        </span>
+        {position && (
+          <span className="rounded-full border border-border bg-muted/35 px-2.5 py-1 text-xs text-muted-foreground">
+            {position}
+          </span>
+        )}
         {scorePercent !== undefined && (
           <span className="rounded-full border border-primary/25 bg-primary/8 px-2.5 py-1 text-xs font-medium">
             <span className="me-1 font-bold text-primary">{scorePercent}</span>{" "}
@@ -88,9 +130,9 @@ export function ClipInformation({
         )}
       </div>
       <div className="space-y-2">
-        <h2 className={styles.clipTitle} id="clip-overview-title">
+        <h1 className={styles.clipTitle} id="clip-overview-title">
           {clipTitle}
-        </h2>
+        </h1>
         {description && (
           <p className="text-sm leading-relaxed text-muted-foreground">
             {description}
@@ -145,20 +187,18 @@ export function ClipInformation({
           <dd>{status.label}</dd>
         </div>
       </dl>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      {onWatch && (
         <AppButton
-          className={styles.primaryAction + " min-w-36"}
+          className={styles.primaryAction + " min-w-36 self-start"}
           variant="default"
           size="lg"
           onClick={onWatch}
           icon={<PlayIcon className="fill-current" aria-hidden="true" />}
         >
-          Preview short
+          {watchLabel}
         </AppButton>
-        <p className="text-xs text-muted-foreground">
-          Review playback, captions and framing
-        </p>
-      </div>
+      )}
+      {children}
     </section>
   );
 }

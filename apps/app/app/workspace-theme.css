@@ -11,10 +11,10 @@
   --primary: #765d00;
   --primary-foreground: #fffdfa;
   --primary-hover: #624d00;
-  --workspace-action: #f5df4d;
-  --workspace-action-ink: #141414;
-  --workspace-action-hover: #e9cc2c;
-  --brand-ink: #765d00;
+  --workspace-action: var(--brand-action);
+  --workspace-action-ink: var(--brand-action-foreground);
+  --workspace-action-hover: var(--brand-action-hover);
+  --brand-ink: var(--brand-action-icon);
   --brand-mark: #9a7800;
   --selected: #f3ebc9;
   --focus: #826400;
@@ -43,7 +43,7 @@
 
 :root.dark:has(.production-shell) {
   --background: #141414;
-  --card: #202020;
+  --card: var(--brand-charcoal);
   --surface-elevated: #2b2b2b;
   --muted: #262626;
   --border: #383838;
@@ -54,7 +54,6 @@
   --primary: var(--workspace-action);
   --primary-foreground: var(--workspace-action-ink);
   --primary-hover: var(--workspace-action-hover);
-  --workspace-action-hover: #ffea62;
   --brand-ink: var(--primary);
   --brand-mark: var(--primary);
   --selected: #393527;
@@ -137,7 +136,7 @@
     [data-slot="dropdown-menu-content"],
     [data-slot="dropdown-menu-sub-content"],
     [data-slot="popover-content"],
-    [data-slot="dialog-content"],
+    [data-slot="dialog-content"]:not([data-feedback-dialog]),
     [data-slot="sheet-content"]
   ) {
   border-color: var(--glass-edge);
@@ -157,7 +156,7 @@
         [data-workspace-pricing]
       )
   )
-  [data-slot="dialog-content"] {
+  [data-slot="dialog-content"]:not([data-feedback-dialog]) {
   border: 1px solid var(--glass-edge);
 }
 
@@ -183,7 +182,7 @@
       [data-slot="dropdown-menu-content"],
       [data-slot="dropdown-menu-sub-content"],
       [data-slot="popover-content"],
-      [data-slot="dialog-content"],
+      [data-slot="dialog-content"]:not([data-feedback-dialog]),
       [data-slot="sheet-content"]
     ) {
     backdrop-filter: blur(10px);

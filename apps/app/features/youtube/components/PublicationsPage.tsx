@@ -6,7 +6,7 @@ import { PageContent } from "@/components/layout/PageContent";
 
 import { useUserPublications, useRetryPublication } from "../queries";
 import { ClipPublication, PublicationStatus } from "../types";
-import { AppCard } from "@blynta/ui";
+import { AppCard, AppDialog } from "@blynta/ui";
 import { AppButton } from "@blynta/ui";
 import { AppTabs } from "@blynta/ui";
 import { Badge } from "@/components/ui/badge";
@@ -110,14 +110,9 @@ function PrivacyBadge({ privacy }: { privacy?: string }) {
 /* -------------------------------------------------------------------------- */
 
 function PublicationCard({ pub }: { pub: ClipPublication }) {
-  const retryMutation = useRetryPublication(pub.jobId, pub.clipId, {
-    onSuccess: () => {
-      toast.success("Publication re-queued for upload");
-    },
-    onError: (err) => {
-      toast.error(err.message || "Failed to retry publication");
-    },
-  });
+  const [retryOpen, setRetryOpen] = React.useState(false);
+  const retryButton = React.useRef<HTMLButtonElement>(null);
+  const retryMutation = useRetryPublication(pub.jobId, pub.clipId);
 
   const formattedDate = pub.publishedAt
     ? new Date(pub.publishedAt).toLocaleDateString(undefined, {
@@ -158,10 +153,11 @@ function PublicationCard({ pub }: { pub: ClipPublication }) {
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           {pub.status === "failed" && (
             <AppButton
+              ref={retryButton}
               variant="outline"
               size="sm"
               isLoading={retryMutation.isPending}
-              onClick={() => retryMutation.mutate(pub._id)}
+              onClick={() => setRetryOpen(true)}
               icon={<RotateCcw className="size-3.5" />}
             >
               Retry
@@ -189,6 +185,23 @@ function PublicationCard({ pub }: { pub: ClipPublication }) {
           {pub.error}
         </p>
       )}
+      <AppDialog
+        open={retryOpen}
+        onOpenChange={setRetryOpen}
+        finalFocus={retryButton}
+        title="Retry this publication?"
+        description={`Blynta will try to upload “${pub.title}” to YouTube again using its saved settings.`}
+        confirmation={{
+          variant: "retry",
+          label: "Retry",
+          disabled: pub.status !== "failed",
+          errorMessage: "Could not retry publication",
+          onConfirm: async () => {
+            await retryMutation.mutateAsync(pub._id);
+            toast.success("Publication queued for upload");
+          },
+        }}
+      />
     </article>
   );
 }

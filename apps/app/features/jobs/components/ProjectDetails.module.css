@@ -90,14 +90,14 @@
   flex: none;
 }
 
-.summaryHeading h2,
+.summaryHeading h1,
 .clipsHeading h2 {
   font-family: var(--workspace-editorial);
   font-weight: 600;
   letter-spacing: -0.04em;
 }
 
-.summaryHeading h2 {
+.summaryHeading h1 {
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: clamp(1.55rem, 1.15rem + 1.22cqi, 2.3rem);

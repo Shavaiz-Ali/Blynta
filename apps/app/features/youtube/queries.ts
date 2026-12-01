@@ -25,8 +25,10 @@ export const youtubeQueryKeys = {
   status: () => [...youtubeQueryKeys.all, "status"] as const,
   publications: (jobId: string, clipId: string) =>
     [...youtubeQueryKeys.all, "publications", jobId, clipId] as const,
+  publicationLists: () =>
+    [...youtubeQueryKeys.all, "userPublications"] as const,
   userPublications: (params?: ListPublicationsParams) =>
-    [...youtubeQueryKeys.all, "userPublications", params] as const,
+    [...youtubeQueryKeys.publicationLists(), params] as const,
   categories: () => [...youtubeQueryKeys.all, "categories"] as const,
   schedules: (params?: ScheduleRangeParams) =>
     [...youtubeQueryKeys.all, "schedules", params] as const,
@@ -344,11 +346,15 @@ export function useRetryPublication(
         publication: Partial<ClipPublication>;
       };
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: youtubeQueryKeys.publications(jobId, clipId),
-      });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: youtubeQueryKeys.publications(jobId, clipId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: youtubeQueryKeys.publicationLists(),
+        }),
+      ]),
     ...opts,
   });
 }

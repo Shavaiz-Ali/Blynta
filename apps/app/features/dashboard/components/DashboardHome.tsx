@@ -35,8 +35,8 @@ function CaptionCreation({ active }: { active: boolean }) {
       <CaptionSourcePreview active={active} />
       <div className={styles.workflowActions}>
         <p>
-          Full-video captioning is unavailable. Add captions when exporting a
-          longer segment in Create Clips.
+          Caption longer clips during export. Full-video captioning is
+          unavailable.
         </p>
         <AppLinkButton
           render={<Link href="/dashboard?duration=5-10#create-clips" />}
@@ -62,10 +62,7 @@ function TranscriptionCreation({ active }: { active: boolean }) {
         triggerClassName={`workspace-glass-control ${styles.settingControl} ${styles.transcriptSource}`}
       />
       <div className={styles.workflowActions}>
-        <p>
-          Open a transcript from a processed Short Clips video. Standalone
-          transcription is unavailable.
-        </p>
+        <p>Choose a processed video to open its saved transcript.</p>
         {source.id ? (
           <AppLinkButton
             render={

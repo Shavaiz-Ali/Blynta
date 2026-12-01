@@ -21,6 +21,7 @@ import { useTheme } from "next-themes";
 import { AppHeader } from "./AppWorkspace";
 import { AppButton } from "./AppButton";
 import { AppDialog } from "./AppDialog";
+import { toast } from "sonner";
 import { AppRedirectStatus } from "./AppRedirectStatus";
 import { AppPopover } from "./AppPopover";
 import { AppIdentityAvatar } from "./AppIdentityAvatar";
@@ -349,6 +350,7 @@ export function AppLogoutDialog({
     } catch {
       setLoggedOut(false);
       setLogoutError("Unable to log out. Please try again.");
+      toast.error("Unable to log out. Please try again.");
     } finally {
       logoutPending.current = false;
       setLoggingOut(false);
@@ -370,29 +372,18 @@ export function AppLogoutDialog({
       descriptionClassName={loggedOut ? "text-center" : undefined}
       finalFocus={finalFocus}
       dismissible={!loggingOut && !loggedOut}
-      showCloseButton={!loggingOut && !loggedOut}
+      showCloseButton={!loggedOut}
+      pending={loggingOut}
       bodyClassName="py-3"
-      footer={
-        !loggedOut && (
-          <>
-            <AppButton
-              type="button"
-              variant="outline"
-              disabled={loggingOut}
-              onClick={() => changeOpen(false)}
-            >
-              Cancel
-            </AppButton>
-            <AppButton
-              type="button"
-              variant="destructive"
-              isLoading={loggingOut}
-              onClick={confirmLogout}
-            >
-              Log out
-            </AppButton>
-          </>
-        )
+      confirmation={
+        !loggedOut
+          ? {
+              variant: "logout",
+              label: "Log out",
+              onConfirm: confirmLogout,
+              closeOnSuccess: false,
+            }
+          : undefined
       }
     >
       {loggedOut && <AppRedirectStatus message="Returning to your account…" />}

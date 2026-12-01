@@ -78,6 +78,8 @@ export function SchedulingCalendarPage() {
   const [overflowDate, setOverflowDate] = React.useState<Date | null>(null);
   const [selectedPublication, setSelectedPublication] =
     React.useState<ClipPublication | null>(null);
+  const [cancelPostOpen, setCancelPostOpen] = React.useState(false);
+  const cancelPostButton = React.useRef<HTMLButtonElement>(null);
   const [editDate, setEditDate] = React.useState<Date>(() => new Date());
   const [editTime, setEditTime] = React.useState("18:00");
   const [createOpen, setCreateOpen] = React.useState(false);
@@ -207,16 +209,12 @@ export function SchedulingCalendarPage() {
     );
   };
 
-  const handleCancel = () => {
+  const handleCancel = async () => {
     if (!selectedPublication) return;
-    cancel.mutate(selectedPublication._id, {
-      onSuccess: () => {
-        toast.success("Scheduled post cancelled.");
-        setSelectedPublication(null);
-      },
-      onError: (error) =>
-        toast.error(error.message || "Could not cancel schedule."),
-    });
+    await cancel.mutateAsync(selectedPublication._id);
+    toast.success("Scheduled post cancelled.");
+    setCancelPostOpen(false);
+    setSelectedPublication(null);
   };
 
   const openCreateSchedule = () => {
@@ -1074,13 +1072,15 @@ export function SchedulingCalendarPage() {
         onOpenChange={(open) => !open && setSelectedPublication(null)}
         title="Scheduled post"
         description={selectedPublication?.title}
+        pending={reschedule.isPending || cancel.isPending}
         footer={
           <>
             <AppButton
+              ref={cancelPostButton}
               variant="destructive"
               size="sm"
               className="h-9 min-w-32"
-              onClick={handleCancel}
+              onClick={() => setCancelPostOpen(true)}
               disabled={reschedule.isPending}
               isLoading={cancel.isPending}
               icon={<Trash2Icon className="h-3.5 w-3.5" />}
@@ -1115,6 +1115,22 @@ export function SchedulingCalendarPage() {
             </div>
           </div>
         )}
+        <AppDialog
+          open={cancelPostOpen && Boolean(selectedPublication)}
+          onOpenChange={setCancelPostOpen}
+          title="Cancel scheduled post?"
+          description={`“${selectedPublication?.title ?? "This post"}” will be removed from the publishing schedule. The original clip will still be available.`}
+          pending={cancel.isPending}
+          finalFocus={cancelPostButton}
+          confirmation={{
+            variant: "destructive",
+            label: "Cancel post",
+            cancelLabel: "Keep scheduled",
+            onConfirm: handleCancel,
+            errorMessage: "Could not cancel the scheduled post",
+            closeOnSuccess: false,
+          }}
+        />
       </AppDialog>
     </PageContent>
   );

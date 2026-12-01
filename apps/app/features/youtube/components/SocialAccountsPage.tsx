@@ -18,9 +18,6 @@ export function SocialAccountsPage() {
       setDisconnectModalOpen(false);
       toast.success("YouTube channel disconnected successfully");
     },
-    onError: (err) => {
-      toast.error(err.message || "Failed to disconnect YouTube");
-    },
   });
 
   return (
@@ -39,7 +36,10 @@ export function SocialAccountsPage() {
         {/* ── Section: Connected Accounts / Available Channel Hero ── */}
         <div className="space-y-2.5 w-full">
           <ConnectedYouTubeCard
-            onOpenDisconnect={() => setDisconnectModalOpen(true)}
+            onOpenDisconnect={() => {
+              disconnectMutation.reset();
+              setDisconnectModalOpen(true);
+            }}
           />
         </div>
       </div>
@@ -50,7 +50,7 @@ export function SocialAccountsPage() {
         onOpenChange={setDisconnectModalOpen}
         channelTitle={status?.channel?.title}
         isPending={disconnectMutation.isPending}
-        onConfirm={() => disconnectMutation.mutate()}
+        onConfirm={() => disconnectMutation.mutateAsync()}
       />
     </PageContent>
   );

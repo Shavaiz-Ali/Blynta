@@ -152,11 +152,13 @@ export function DashboardWorkspace({
       );
       setAction(null);
     } catch (error) {
-      setActionError(
+      const message =
         error instanceof Error
           ? error.message
-          : "Could not update project. Try again.",
-      );
+          : "Could not update project. Try again.";
+      setActionError(message);
+      if (action.type === "delete")
+        toast.error("Could not delete project.", { description: message });
     } finally {
       setBusy(false);
     }
@@ -467,29 +469,41 @@ export function DashboardWorkspace({
           if (!open && !busy) setAction(null);
         }}
         title={action?.type === "delete" ? "Delete project?" : "Rename project"}
+        pending={busy}
         description={
           action?.type === "delete"
             ? `“${action.project.name}” will be removed from your account. This cannot be undone.`
             : "Update the name shown in your project library."
         }
+        confirmation={
+          action?.type === "delete"
+            ? {
+                variant: "destructive",
+                label: "Delete project",
+                onConfirm: saveAction,
+                closeOnSuccess: false,
+              }
+            : undefined
+        }
         footer={
-          <>
-            <AppButton
-              variant="outline"
-              disabled={busy}
-              onClick={() => setAction(null)}
-            >
-              Cancel
-            </AppButton>
-            <AppButton
-              disabled={action?.type === "rename" && !name.trim()}
-              isLoading={busy}
-              variant={action?.type === "delete" ? "destructive" : "default"}
-              onClick={saveAction}
-            >
-              {action?.type === "delete" ? "Delete project" : "Save name"}
-            </AppButton>
-          </>
+          action?.type === "rename" && (
+            <>
+              <AppButton
+                variant="outline"
+                disabled={busy}
+                onClick={() => setAction(null)}
+              >
+                Cancel
+              </AppButton>
+              <AppButton
+                disabled={!name.trim()}
+                isLoading={busy}
+                onClick={saveAction}
+              >
+                Save name
+              </AppButton>
+            </>
+          )
         }
       >
         {action?.type === "rename" && (

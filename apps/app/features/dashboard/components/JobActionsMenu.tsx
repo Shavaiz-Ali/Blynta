@@ -36,6 +36,8 @@ export function JobActionsMenu({
 }: JobActionsMenuProps) {
   const router = useRouter();
   const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const [retryOpen, setRetryOpen] = React.useState(false);
+  const menuTrigger = React.useRef<HTMLButtonElement>(null);
 
   const deleteJob = useDeleteJob();
   const retryJob = useRetryJob();
@@ -63,6 +65,7 @@ export function JobActionsMenu({
     retryJob.mutate(jobId, {
       onSuccess: () => {
         toast.success("Job re-queued for processing");
+        setRetryOpen(false);
       },
       onError: (err) => {
         toast.error(err?.message || "Failed to retry job");
@@ -79,6 +82,7 @@ export function JobActionsMenu({
         <DropdownMenuTrigger
           render={
             <AppButton
+              ref={menuTrigger}
               variant="ghost"
               size="icon"
               className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 cursor-pointer"
@@ -111,7 +115,7 @@ export function JobActionsMenu({
             <DropdownMenuItem
               className="rounded-lg text-xs font-medium text-chart-2 focus:text-chart-2 cursor-pointer"
               disabled={retryJob.isPending}
-              onClick={handleRetry}
+              onClick={() => setRetryOpen(true)}
             >
               <RefreshCwIcon
                 className={cn(
@@ -138,29 +142,32 @@ export function JobActionsMenu({
       <AppDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
+        finalFocus={menuTrigger}
         size="sm"
         title="Delete this job?"
         description="This will permanently delete this job and all its clips. This cannot be undone."
-        footer={
-          <div className="flex w-full gap-2 justify-end">
-            <AppButton
-              variant="outline"
-              size="sm"
-              onClick={() => setDeleteOpen(false)}
-              disabled={deleteJob.isPending}
-            >
-              Cancel
-            </AppButton>
-            <AppButton
-              variant="destructive"
-              size="sm"
-              isLoading={deleteJob.isPending}
-              onClick={handleDelete}
-            >
-              Delete
-            </AppButton>
-          </div>
-        }
+        pending={deleteJob.isPending}
+        confirmation={{
+          variant: "destructive",
+          label: "Delete job",
+          onConfirm: handleDelete,
+          closeOnSuccess: false,
+        }}
+      />
+      <AppDialog
+        open={retryOpen}
+        onOpenChange={setRetryOpen}
+        finalFocus={menuTrigger}
+        title="Retry processing?"
+        description="Queue this job for another processing attempt."
+        pending={retryJob.isPending}
+        confirmation={{
+          variant: "retry",
+          label: "Retry",
+          onConfirm: handleRetry,
+          closeOnSuccess: false,
+          disabled: !isFailed,
+        }}
       />
     </div>
   );
