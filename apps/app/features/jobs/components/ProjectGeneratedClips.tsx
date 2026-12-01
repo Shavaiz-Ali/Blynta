@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -87,10 +87,12 @@ export function ClipFrame({
   jobId,
   clipId,
   projectMedia = false,
+  fallback,
 }: {
   jobId: string;
   clipId: string;
   projectMedia?: boolean;
+  fallback?: ReactNode;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [visible, setVisible] = useState(false);
@@ -191,12 +193,13 @@ export function ClipFrame({
     (frame?.url === mediaUrl && frame?.ready === false);
   return (
     <>
-      {!ready && (
-        <div className={styles.framePlaceholder} aria-hidden="true">
-          <Film />
-          {unavailable && <span>Preview unavailable</span>}
-        </div>
-      )}
+      {!ready &&
+        (fallback ?? (
+          <div className={styles.framePlaceholder} aria-hidden="true">
+            <Film />
+            {unavailable && <span>Preview unavailable</span>}
+          </div>
+        ))}
       <canvas
         ref={canvas}
         className={styles.frame}

@@ -8,15 +8,17 @@ import styles from "./ClipsLibrary.module.css";
 
 export function ClipsLibrarySkeleton({
   viewMode,
+  label = "Loading projects",
 }: {
   viewMode: ViewMode | null;
+  label?: string;
 }) {
   if (viewMode === null)
     return <JobsSkeleton viewMode={null} showHeader={false} />;
   if (viewMode === "list") return <ProjectList projects={[]} loading />;
 
   return (
-    <div className={styles.grid} role="status" aria-label="Loading projects">
+    <div className={styles.grid} role="status" aria-label={label}>
       {Array.from({ length: 6 }, (_, index) => (
         <AppMediaCard
           key={index}

@@ -134,6 +134,7 @@ function workspaceMocks() {
     [
       "useEditingAssets",
       "useEditingPlan",
+      "useSaveComposition",
       "useEditingSession",
       "useEditingState",
       "useEditingVersion",
@@ -153,7 +154,10 @@ function workspaceMocks() {
     outputDuration: 30,
     plan: {
       operations: [],
-      audio: { tracks: [], original: { enabled: true, gain: 1 } },
+      audio: {
+        tracks: [],
+        original: { enabled: true, gain: 1, mutes: [], automation: [] },
+      },
     },
   };
   Object.assign(queries, {
@@ -171,6 +175,7 @@ function workspaceMocks() {
     clipId,
     jobId,
     mocks: {
+      "next/navigation": { useRouter: () => ({ push() {} }) },
       "@blynta/types/contracts": { APP_ROUTES: {} },
       "./queries": queries,
       "@/features/auth/queries": {

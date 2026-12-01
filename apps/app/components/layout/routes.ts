@@ -38,7 +38,12 @@ const sections = {
   },
   projects: { title: "Projects", pageHeading: true, showHeaderTitle: false },
   "my-clips": { title: "My Clips", pageHeading: true, showHeaderTitle: false },
-  studio: { title: "AI Studio", pageHeading: true, showHeaderTitle: false },
+  studio: {
+    title: "AI Studio",
+    pageHeading: true,
+    showHeaderTitle: false,
+    breadcrumb: { parents: [], current: "AI Studio", alignToContent: true },
+  },
   publications: {
     title: "Publications",
     pageHeading: true,
@@ -103,7 +108,7 @@ export function getAppRoute(pathname: string): AppRoute {
     case "studio":
       return {
         ...route,
-        title: "Clip editor",
+        title: "AI Studio",
         showHeaderTitle: true,
         workspace: true,
         breadcrumb: {

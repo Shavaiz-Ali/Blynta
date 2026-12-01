@@ -2,15 +2,13 @@
 import scrollbars from "./studio-scrollbars.module.css";
 import { useRef } from "react";
 import { attachmentAccept, type useStudioAttachments } from "./attachments";
-import { ProposalCard } from "./ProposalCard";
 import { AppButton as Button, AppDialog, AppFileInput } from "@blynta/ui";
 import { RefreshCw } from "lucide-react";
-import type { EditingPlan, Proposal, StudioAsset } from "./contracts";
+import type { StudioAsset } from "./contracts";
 import { studioError, useEditingVersions, useEditingAssets } from "./queries";
-import { describeChange, editTime } from "./presentation";
+import { editTime } from "./presentation";
 export function StudioToolDialog({
   attachments,
-  onApprove,
   versions,
   assets,
   page,
@@ -23,14 +21,11 @@ export function StudioToolDialog({
   open,
   onOpenChange,
   tab,
-  proposals,
-  plan,
   onCancel,
   onRetry,
   renderBusy,
 }: {
   attachments: ReturnType<typeof useStudioAttachments>;
-  onApprove: (id: string, action: "apply" | "reject") => void;
   versions: ReturnType<typeof useEditingVersions>;
   assets: ReturnType<typeof useEditingAssets>;
   page: number;
@@ -43,28 +38,12 @@ export function StudioToolDialog({
   open: boolean;
   onOpenChange: (value: boolean) => void;
   tab: string;
-  proposals: Proposal[];
-  plan?: EditingPlan;
   onCancel: (id: string) => void;
   onRetry: (id: string) => void;
   renderBusy: boolean;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const workspaceAssets = assets.data?.items ?? [];
-  const pending = proposals.filter(
-    (p) => p.status === "pending" || p.status === "applying",
-  );
-  const original = plan?.plan.audio.original;
-  const hasSavedChanges =
-    !!plan &&
-    (plan.revision > 1 ||
-      plan.plan.operations.length > 0 ||
-      plan.plan.audio.tracks.length > 0 ||
-      (!!original &&
-        (!original.enabled ||
-          original.gain !== 1 ||
-          original.mutes.length > 0 ||
-          original.automation.length > 0)));
   const uploadButton = (
     <Button
       type="button"
@@ -319,69 +298,6 @@ export function StudioToolDialog({
       </Button>
     </div>
   );
-  const changes = (
-    <div className="space-y-4">
-      {!!pending.length && (
-        <div className="space-y-3">
-          {pending.map((p) => (
-            <ProposalCard
-              key={p._id}
-              proposal={p}
-              plan={plan}
-              assets={assets.data?.items}
-              busy={generating || unresolvedSubmission}
-              onApply={() => onApprove(p._id, "apply")}
-              onReject={() => onApprove(p._id, "reject")}
-            />
-          ))}
-        </div>
-      )}
-      {plan && hasSavedChanges ? (
-        <>
-          <h3 className="text-sm font-medium">Saved edits</h3>
-          <p className="text-xs text-muted-foreground">
-            Original audio ·{" "}
-            {plan.plan.audio.original.enabled
-              ? `${Math.round(plan.plan.audio.original.gain * 100)}% volume`
-              : "Muted"}
-          </p>
-          {plan.plan.operations.map((op) => {
-            const text = describeChange({
-              action: "add",
-              operation: op,
-            });
-            return (
-              <div key={op.id} className="space-y-1">
-                <p className="text-sm font-medium">
-                  {text.title.replace(/^Add /, "")} ·{" "}
-                  {op.enabled ? "Enabled" : "Disabled"}
-                </p>
-                <p className="text-xs text-muted-foreground">{text.detail}</p>
-              </div>
-            );
-          })}
-          {plan.plan.audio.tracks.map((t) => (
-            <p key={t.id} className="text-sm">
-              {t.role.replaceAll("_", " ")} ·{" "}
-              {t.enabled ? `${Math.round(t.gain * 100)}% volume` : "Disabled"}
-            </p>
-          ))}
-          {!plan.plan.operations.length && !plan.plan.audio.tracks.length && (
-            <p className="text-xs text-muted-foreground">
-              No visual effects or additional audio tracks.
-            </p>
-          )}
-        </>
-      ) : (
-        !pending.length && (
-          <DialogEmpty
-            title="No pending changes"
-            description="Ask Blynta to edit your video to get started."
-          />
-        )
-      )}
-    </div>
-  );
   return (
     <AppDialog
       open={open}
@@ -392,11 +308,9 @@ export function StudioToolDialog({
           ? "sm:max-w-2xl max-h-[85dvh]"
           : "sm:max-w-lg max-h-[85dvh]"
       }
-      title={
-        tab === "history" ? "History" : tab === "media" ? "Media" : "Changes"
-      }
+      title={tab === "history" ? "History" : "Media"}
     >
-      {tab === "history" ? history : tab === "media" ? media : changes}
+      {tab === "history" ? history : media}
     </AppDialog>
   );
 }

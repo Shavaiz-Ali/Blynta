@@ -22,7 +22,7 @@ for (const [route, title] of Object.entries({
   "/captions": "Add Captions",
   "/transcription": "Transcription",
   "/studio": "AI Studio",
-  "/studio/clip-1": "Clip editor",
+  "/studio/clip-1": "AI Studio",
   "/my-clips": "My Clips",
   "/publications": "Publications",
   "/calendar": "Calendar",
@@ -214,22 +214,35 @@ test("editor toolbar remains contextual and History, Media, Changes and preview 
   };
   let tree = render();
   assert.equal(tree[0].props.workspace, true);
-  assert.equal(tree.filter((el) => el.type === "header").length, 2); // Clip toolbar and assistant heading, both within feature content.
+  const titleRow = tree.find((el) => el.props["aria-label"] === "Clip tools");
+  const toolbar = tree.find(
+    (el) => el.props.value === "original" && el.props.onValueChange,
+  );
+  const byText = (surface, label) =>
+    elements(surface).find(
+      (el) =>
+        React.Children.toArray(el.props.children).some(
+          (child) => typeof child === "string" && child.trim() === label,
+        ) && el.props.onClick,
+    );
+  assert.ok(byText(titleRow, "Export"));
   for (const [label, tab] of [
     ["History", "history"],
     ["Media", "media"],
-    ["Changes", "changes"],
   ]) {
-    elements(tree.find((el) => el.type === Preview).props.tools)
-      .find((el) => el.props["aria-label"] === label)
-      .props.onClick();
+    assert.equal(byText(titleRow, label), undefined);
+    byText(toolbar, label).props.onClick();
     tree = render();
     assert.equal(tree.find((el) => el.type === Library).props.open, true);
     assert.equal(tree.find((el) => el.type === Library).props.tab, tab);
   }
+  byText(toolbar, "Changes").props.onClick();
+  assert.ok(
+    render().some((el) => el.props.value === "edits" && el.props.onValueChange),
+  );
   const preview = tree.find((el) => el.type === Preview);
   assert.equal(preview.props.mode, "original");
-  preview.props.onModeChange("preview");
+  toolbar.props.onValueChange("preview");
   assert.equal(
     render().find((el) => el.type === Preview).props.mode,
     "preview",

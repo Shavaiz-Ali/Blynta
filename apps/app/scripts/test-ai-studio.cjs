@@ -97,7 +97,10 @@ const ui = {
 test("project states use only previews matching the authoritative saved revision", () => {
   const { projectStatus } = load("features/ai-editor/StudioClipCard.tsx", {
     "@/features/dashboard/utils": { platformIcon: () => null },
-    "next/navigation": { useRouter: () => ({ push() {} }) },
+    "@/features/jobs/components/ProjectGeneratedClips": {
+      ClipFrame: () => null,
+    },
+    "@/features/projects/presentation": { clipHref: () => "" },
   });
   const project = { revision: 3 };
   assert.equal(
@@ -274,6 +277,52 @@ test("proposal descriptions derive timing and parameters from validated patch da
       },
     }).detail,
     /Volume 70%/,
+  );
+});
+
+test("timeline uses output time for audio and maps a trimmed source to the playhead", () => {
+  const { timelineItems, sourceTime, outputTime, splitPoint } = load(
+    "features/ai-editor/studio-timeline.ts",
+  );
+  const plan = {
+    operations: [],
+    video: {
+      fps: 30,
+      segments: [
+        {
+          id: "segment",
+          type: "video",
+          sourceStart: 12,
+          sourceEnd: 32,
+          crossfade: 0,
+        },
+      ],
+    },
+    audio: {
+      tracks: [
+        {
+          id: "music",
+          role: "music_track",
+          start: 3,
+          sourceStart: 5,
+          sourceEnd: 19,
+          enabled: true,
+        },
+      ],
+    },
+  };
+  const items = timelineItems(plan, 20);
+  const music = items.find((item) => item.id === "music");
+  assert.deepEqual([music.start, music.end], [3, 17]);
+  assert.equal(sourceTime(plan, 3), 15);
+  assert.equal(outputTime(plan, 15, 0), 3);
+  assert.equal(
+    splitPoint(
+      plan,
+      items.find((item) => item.track === "video"),
+      4,
+    ).point,
+    16,
   );
 });
 function transportHarness() {

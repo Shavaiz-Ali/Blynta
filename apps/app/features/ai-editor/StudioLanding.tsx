@@ -6,18 +6,20 @@ import {
   AppCard,
   AppPagination,
   AppQueryState,
-  AppSpinner,
+  AppInput,
+  AppSelect,
+  AppTabs,
+  AppTabsList,
+  AppTabsTrigger,
+  AppViewModeToggle,
 } from "@blynta/ui";
-import { PageContent } from "@/components/layout/PageContent";
 import { homeCreationHref } from "@/components/layout/routes";
 import { useViewMode } from "@/features/dashboard/use-view-mode";
-import {
-  LibraryHeading,
-  LibraryToolbar,
-  LibraryItems,
-} from "@/features/jobs/components/ClipLibraryLayout";
+import { Search, ArrowDownUp } from "lucide-react";
+import { ClipsLibrarySkeleton } from "@/features/jobs/components/ClipsLibrarySkeleton";
+import styles from "@/features/jobs/components/ClipsLibrary.module.css";
 import { useStudioClips } from "./queries";
-import { StudioClipCard } from "./StudioClipCard";
+import { StudioClipCard, StudioClipList } from "./StudioClipCard";
 export function StudioLanding() {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -35,45 +37,82 @@ export function StudioLanding() {
   const clips = useStudioClips(query, sort, page, true, filter);
   const changing = clips.isPlaceholderData || search.trim() !== query;
   return (
-    <PageContent>
-      <LibraryHeading
-        title="AI Studio"
-        description="Choose a clip to open its editing workspace."
-      />
-      <LibraryToolbar
-        filter={filter}
-        onFilterChange={(value) => {
-          setFilter(value);
-          setPage(1);
-        }}
-        filters={[
-          { value: "all", label: "All Clips" },
-          { value: "edited", label: "Edited" },
-        ]}
-        search={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Search clips..."
-        maxSearchLength={100}
-        sort={sort}
-        onSortChange={(value) => {
-          setSort(value);
-          setPage(1);
-        }}
-        sortOptions={[
-          { value: "newest", label: "Newest" },
-          { value: "oldest", label: "Oldest" },
-        ]}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-      />
-      {viewMode === null || (clips.isPending && !clips.data) ? (
-        <div
-          role="status"
-          className="flex min-h-64 items-center justify-center gap-2 text-sm text-muted-foreground"
-        >
-          <AppSpinner size="xs" />
-          Loading clips…
+    <section
+      className={styles.library}
+      aria-labelledby="studio-library-heading"
+    >
+      <div className={styles.heading}>
+        <div>
+          <h1 id="studio-library-heading">AI Studio</h1>
+          <p>Choose a clip to open its editing workspace.</p>
         </div>
+      </div>
+      <div
+        className="workspace-glass-panel mb-6 flex flex-wrap items-center gap-3 rounded-2xl p-3 [--toolbar-height:2.75rem] sm:p-4"
+        aria-label="Clip filters"
+      >
+        <AppTabs
+          value={filter}
+          onValueChange={(value) => {
+            setFilter(value);
+            setPage(1);
+          }}
+        >
+          <AppTabsList
+            variant="primary"
+            size="lg"
+            aria-label="Filter clips by editing status"
+          >
+            <AppTabsTrigger variant="primary" size="lg" value="all">
+              All Clips
+            </AppTabsTrigger>
+            <AppTabsTrigger variant="primary" size="lg" value="edited">
+              Edited
+            </AppTabsTrigger>
+          </AppTabsList>
+        </AppTabs>
+        <div className="order-last min-w-0 basis-full md:order-none md:ml-auto md:max-w-sm md:flex-1">
+          <AppInput
+            aria-label="Search clips"
+            placeholder="Search clips..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            maxLength={100}
+            prefixIcon={<Search className="size-4" />}
+            className="workspace-glass-control h-11"
+          />
+        </div>
+        <div className="min-w-36 flex-1 md:max-w-44 md:flex-none">
+          <AppSelect
+            value={sort}
+            onValueChange={(value) => {
+              setSort(value);
+              setPage(1);
+            }}
+            aria-label="Sort clips"
+            prefixIcon={<ArrowDownUp className="size-4" />}
+            className="workspace-glass-control h-11"
+            options={[
+              { value: "newest", label: "Newest" },
+              { value: "oldest", label: "Oldest" },
+            ]}
+          />
+        </div>
+        {viewMode && (
+          <AppViewModeToggle
+            mode={viewMode}
+            onChange={setViewMode}
+            iconOnly
+            className={`workspace-glass-control ${styles.switcher}`}
+          />
+        )}
+      </div>
+      {viewMode === null || (clips.isPending && !clips.data) ? (
+        viewMode === "list" ? (
+          <StudioClipList clips={[]} loading />
+        ) : (
+          <ClipsLibrarySkeleton viewMode={viewMode} label="Loading clips" />
+        )
       ) : clips.isError && !clips.data ? (
         <AppQueryState
           title="Clips couldn’t be loaded"
@@ -135,15 +174,19 @@ export function StudioLanding() {
         </AppCard>
       ) : (
         <div className="space-y-6">
-          <LibraryItems
-            viewMode={viewMode}
-            busy={clips.isFetching}
-            disabled={changing}
-          >
-            {clips.data.items.map((clip) => (
-              <StudioClipCard key={clip._id} clip={clip} viewMode={viewMode} />
-            ))}
-          </LibraryItems>
+          <div aria-busy={clips.isFetching} inert={changing}>
+            {viewMode === "list" ? (
+              <StudioClipList clips={clips.data.items} />
+            ) : (
+              <ul className={styles.grid}>
+                {clips.data.items.map((clip) => (
+                  <li key={clip._id}>
+                    <StudioClipCard clip={clip} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <AppPagination
             variant="activity"
             itemLabel="clips"
@@ -174,6 +217,6 @@ export function StudioLanding() {
           </AppButton>
         </p>
       )}
-    </PageContent>
+    </section>
   );
 }

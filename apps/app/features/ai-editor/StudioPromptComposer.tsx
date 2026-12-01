@@ -136,7 +136,7 @@ export function StudioPromptComposer({
         rows={1}
         maxLength={4000}
         disabled={disabled}
-        placeholder="Ask Blynta to edit your video…"
+        placeholder="Describe the edit you want to make..."
         className={`${scrollbars.slim} max-h-28 min-h-10 resize-none overflow-y-auto border-0 bg-transparent p-1 text-base leading-6 shadow-none focus-visible:ring-0 sm:text-sm`}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

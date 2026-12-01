@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Captions } from "lucide-react";
 import { StudioVideoPlayerProps } from "./types";
 import { PlayerTopBar } from "./PlayerTopBar";
 import { PlayerOverlay } from "./PlayerOverlay";
@@ -16,6 +17,8 @@ export function StudioVideoPlayer({
   onError,
   onRetryPlayback,
   onDurationChange,
+  onCurrentTimeChange,
+  captionsUrl,
   pausePlayback = false,
   ariaLabel = "Video preview",
   poster,
@@ -34,6 +37,8 @@ export function StudioVideoPlayer({
 }: StudioVideoPlayerProps) {
   const [loading, setLoading] = React.useState(true);
   const [failed, setFailed] = React.useState(false);
+  const [showCaptions, setShowCaptions] = React.useState(true);
+  const captionsRef = React.useRef<HTMLTrackElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const controlsRef = React.useRef<HTMLDivElement>(null);
@@ -44,6 +49,10 @@ export function StudioVideoPlayer({
   React.useEffect(() => {
     if (pausePlayback) videoRef.current?.pause();
   }, [pausePlayback, src]);
+  React.useEffect(() => {
+    const track = captionsRef.current?.track;
+    if (track) track.mode = showCaptions ? "showing" : "disabled";
+  }, [captionsUrl, showCaptions]);
   React.useEffect(() => {
     const video = videoRef.current;
     if (seekRequest && video && video.readyState >= 1) {
@@ -155,6 +164,7 @@ export function StudioVideoPlayer({
               video.pause();
             }
             player.videoProps.onTimeUpdate();
+            onCurrentTimeChange?.(video.currentTime);
           }}
           onLoadedMetadata={(event) => {
             player.videoProps.onLoadedMetadata();
@@ -167,12 +177,22 @@ export function StudioVideoPlayer({
             }
             if (video.videoWidth && video.videoHeight)
               setRatio(video.videoWidth / video.videoHeight);
+            onCurrentTimeChange?.(video.currentTime);
           }}
           className={cn(
             "w-full h-full object-contain cursor-pointer transition-transform duration-300",
             player.isFullscreen ? "max-h-screen" : "h-full",
           )}
-        />
+        >
+          {captionsUrl && (
+            <track
+              ref={captionsRef}
+              src={captionsUrl}
+              kind="captions"
+              label="Edited captions"
+            />
+          )}
+        </video>
 
         {/* Buffering & Center Ripple / Play Overlay */}
         {failed ? (
@@ -242,14 +262,27 @@ export function StudioVideoPlayer({
         <PlayerControls
           appearance={dockedControls ? "surface" : "overlay"}
           actions={
-            optionsInControls && (
-              <PlayerMenuDropdown
-                hasTranscript={hasTranscript}
-                onDownloadTranscript={onDownloadTranscript}
-                onDownloadSubtitles={onDownloadSubtitles}
-                onDeleteClip={onDeleteClip}
-              />
-            )
+            <>
+              {captionsUrl && (
+                <AppButton
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label="Captions"
+                  aria-pressed={showCaptions}
+                  onClick={() => setShowCaptions(!showCaptions)}
+                >
+                  <Captions aria-hidden="true" />
+                </AppButton>
+              )}
+              {optionsInControls && (
+                <PlayerMenuDropdown
+                  hasTranscript={hasTranscript}
+                  onDownloadTranscript={onDownloadTranscript}
+                  onDownloadSubtitles={onDownloadSubtitles}
+                  onDeleteClip={onDeleteClip}
+                />
+              )}
+            </>
           }
           isPlaying={player.isPlaying}
           onTogglePlay={player.togglePlay}

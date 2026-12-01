@@ -11,8 +11,9 @@ export function proposalPollInterval(status?: Proposal["status"]) {
   return status === "generating" || status === "applying" ? 2500 : false;
 }
 export function editTime(value: number) {
-  const minutes = Math.floor(value / 60);
-  return `${String(minutes).padStart(2, "0")}:${(value % 60).toFixed(1).padStart(4, "0")}`;
+  const tenths = Math.round(Math.max(0, value) * 10);
+  const minutes = Math.floor(tenths / 600);
+  return `${String(minutes).padStart(2, "0")}:${((tenths % 600) / 10).toFixed(1).padStart(4, "0")}`;
 }
 export function describeChange(change: PatchChange, plan?: EditingPlan) {
   if ("operation" in change) {

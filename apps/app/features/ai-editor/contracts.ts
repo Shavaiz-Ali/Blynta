@@ -6,6 +6,7 @@ export interface StudioOperation {
   start: number;
   end: number;
   enabled: boolean;
+  source?: "system" | "user" | "ai";
   params: Record<string, string | number | boolean>;
 }
 export interface AudioTrack {
@@ -19,6 +20,8 @@ export interface AudioTrack {
   enabled: boolean;
   fadeIn: number;
   fadeOut: number;
+  mutes?: OriginalAudio["mutes"];
+  automation?: OriginalAudio["automation"];
 }
 export interface OriginalAudio {
   gain: number;
@@ -46,6 +49,44 @@ export type PatchChange =
       trackId: string;
     }
   | { action: "update_original_audio"; controls: OriginalAudio };
+export type VideoSegment =
+  | {
+      id: string;
+      type: "video";
+      sourceStart: number;
+      sourceEnd: number;
+      crossfade: number;
+    }
+  | {
+      id: string;
+      type: "freeze_frame";
+      sourceTime: number;
+      duration: number;
+      audio: "silence";
+      crossfade: 0;
+    };
+
+export interface CaptionTrack {
+  id: string;
+  language: string;
+  script: string;
+  visible: boolean;
+  burnIn: boolean;
+  style: { font: string; fontSize: number; color: string };
+  cues: { start: number; end: number; text: string }[];
+}
+
+export interface EditComposition {
+  operations: StudioOperation[];
+  audio: { tracks: AudioTrack[]; original: OriginalAudio };
+  video?: {
+    fps: number;
+    segments: VideoSegment[];
+    aspectRatio: string;
+  };
+  captions?: CaptionTrack[];
+}
+
 export interface EditingPlan {
   lastAppliedProposalId?: string;
   clipTitle?: string;
@@ -59,10 +100,7 @@ export interface EditingPlan {
   status: string;
   outputDuration: number;
   updatedAt: string;
-  plan: {
-    operations: StudioOperation[];
-    audio: { tracks: AudioTrack[]; original: OriginalAudio };
-  };
+  plan: EditComposition;
 }
 export interface EditingVersion {
   phase?: import("@blynta/types/contracts").EditRenderPhase;

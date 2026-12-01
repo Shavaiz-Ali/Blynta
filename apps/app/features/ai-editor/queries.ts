@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-query";
 import { axiosClient, ApiError } from "@/config/axiosClient";
 import type {
+  EditComposition,
   EditingPlan,
   EditingVersion,
   Proposal,
@@ -119,6 +120,22 @@ export function useEditingPlan(id: string) {
     queryFn: ({ signal }) =>
       get<EditingPlan>(API_ENDPOINTS.editor.plan(id), signal),
     staleTime: 0,
+  });
+}
+export function useSaveComposition(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { revision: number; plan: EditComposition }) => {
+      await client.cancelQueries({ queryKey: studioKeys.plan(id) });
+      return (
+        await axiosClient.put<EditingPlan>(API_ENDPOINTS.editor.plan(id), body)
+      ).data;
+    },
+    onSuccess: (plan) => {
+      client.setQueryData(studioKeys.plan(id), plan);
+      void client.invalidateQueries({ queryKey: ["ai-editor", "clips"] });
+      void client.invalidateQueries({ queryKey: studioKeys.recent });
+    },
   });
 }
 export function useEditingState(clip: string, plan: string) {

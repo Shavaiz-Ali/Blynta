@@ -10,6 +10,9 @@ export interface StudioVideoPlayerProps extends PlayerMenuActions {
   onError?: () => void;
   onRetryPlayback?: () => void;
   onDurationChange?: (duration: number) => void;
+  onCurrentTimeChange?: (seconds: number) => void;
+  /** WebVTT subtitles that are separate from the rendered picture. */
+  captionsUrl?: string;
   pausePlayback?: boolean;
   ariaLabel?: string;
   src: string;

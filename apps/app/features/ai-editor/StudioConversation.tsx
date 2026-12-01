@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import scrollbars from "./studio-scrollbars.module.css";
 import { AppButton, AppSpinner, AppSkeleton } from "@blynta/ui";
 import { AI_EDIT_STAGE_LABEL } from "@blynta/types/contracts";
@@ -25,6 +25,7 @@ export function StudioConversation({
   onApprove,
   onSuggest,
   onCancelGeneration,
+  renderApplied,
   children,
   hasOlder,
   loadingOlder,
@@ -41,6 +42,7 @@ export function StudioConversation({
   onSuggest: (text: string) => void;
   onCancelGeneration?: (id: string) => void;
   children?: React.ReactNode;
+  renderApplied?: (proposal: Proposal) => React.ReactNode;
   hasOlder?: boolean;
   loadingOlder?: boolean;
   onLoadOlder?: () => Promise<unknown>;
@@ -122,36 +124,9 @@ export function StudioConversation({
             </div>
           </div>
         ) : empty ? (
-          <div className="w-full space-y-5 py-2">
-            <div className="space-y-2">
-              <h3 className="text-xl font-semibold tracking-tight">
-                Make it your own.
-              </h3>
-              <p className="text-sm leading-6 text-muted-foreground">
-                Describe a change. Review the suggestion before it becomes an
-                edit.
-              </p>
-            </div>
-            <div className="space-y-1">
-              {[
-                "Lower the original audio to 70%.",
-                "Add a smooth zoom from 00:00 to 00:03.",
-              ].map((text) => (
-                <AppButton
-                  key={text}
-                  variant="ghost"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => onSuggest(text)}
-                  className="h-auto w-full justify-between px-0 py-3 text-left"
-                  contentClassName="w-full justify-between whitespace-normal"
-                >
-                  <span className="text-sm">{text}</span>
-                  <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
-                </AppButton>
-              ))}
-            </div>
-          </div>
+          <p className="text-sm leading-6 text-muted-foreground">
+            Describe an edit to get a proposal you can review and apply.
+          </p>
         ) : (
           items.map((item) => (
             <div key={item.key} className="space-y-3">
@@ -193,6 +168,8 @@ export function StudioConversation({
                   }
                 />
               )}
+              {item.proposal?.status === "applied" &&
+                renderApplied?.(item.proposal)}
             </div>
           ))
         )}

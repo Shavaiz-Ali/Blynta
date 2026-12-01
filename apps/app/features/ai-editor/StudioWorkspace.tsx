@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Download,
+  Captions,
+  Crop,
+  Music2,
+  Sparkles,
+  Upload,
+  ZoomIn,
   History,
   Library,
   ListChecks,
@@ -11,9 +16,11 @@ import {
 import { toast } from "sonner";
 import {
   AppButton as Button,
+  AppDialog,
   AppQueryState,
   AppSpinner,
   AppTabs,
+  AppTabsContent,
   AppTabsList,
   AppTabsTrigger,
 } from "@blynta/ui";
@@ -32,6 +39,34 @@ import { StudioPreviewPanel } from "./StudioPreviewPanel";
 import { StudioToolDialog } from "./StudioToolDialog";
 import { StudioPromptComposer } from "./StudioPromptComposer";
 import { useStudioAttachments } from "./attachments";
+import { useRouter } from "next/navigation";
+import { StudioTimeline } from "./StudioTimeline";
+import {
+  StudioEditTools,
+  toolForItem,
+  type StudioTool,
+} from "./StudioEditTools";
+import { StudioEditCard } from "./StudioEditCard";
+import {
+  StudioSaveControls,
+  StudioCount,
+  StudioToolbarEnd,
+  StudioExportDialog,
+} from "./StudioEditorControls";
+import { useCompositionDraft } from "./useCompositionDraft";
+import { useStudioCaptions } from "./useStudioCaptions";
+import { ProposalCard } from "./ProposalCard";
+import {
+  changeVideoSegments,
+  itemKey,
+  removeTimelineItem,
+  timelineItems,
+  sourceTime,
+  outputTime,
+  splitPoint,
+  videoSpans,
+  type TimelineItem,
+} from "./studio-timeline";
 import type { PromptSubmission } from "./contracts";
 import {
   downloadEditingVersion,
@@ -72,6 +107,52 @@ export function StudioWorkspace({
   }, [ready, jobId, clipId, initialize]);
   const planId = initialize.data?._id ?? "";
   const plan = useEditingPlan(planId);
+  const draft = useCompositionDraft(plan.data, planId);
+  const router = useRouter();
+  const [exportOpen, setExportOpen] = useState(false);
+  const [leaveHref, setLeaveHref] = useState("");
+  const [sideTab, setSideTab] = useState("assistant");
+  const [editTool, setEditTool] = useState<StudioTool | null>(null);
+  const [selection, setSelection] = useState("");
+  const [playhead, setPlayhead] = useState(0);
+  const playbackPosition = useRef(0);
+  const [seekRequest, setSeekRequest] = useState<{ seconds: number }>();
+  useEffect(() => {
+    if (!draft.dirty) return;
+    // The shell and breadcrumbs use Next links, which do not trigger beforeunload.
+    function confirmNavigation(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return;
+      const target = event.target;
+      const link = target instanceof Element ? target.closest("a[href]") : null;
+      if (
+        !(link instanceof HTMLAnchorElement) ||
+        link.download ||
+        (link.target && link.target !== "_self")
+      )
+        return;
+      const destination = new URL(link.href, window.location.href);
+      if (
+        destination.origin !== window.location.origin ||
+        (destination.pathname === window.location.pathname &&
+          destination.search === window.location.search)
+      )
+        return;
+      event.preventDefault();
+      setLeaveHref(
+        destination.pathname + destination.search + destination.hash,
+      );
+    }
+    document.addEventListener("click", confirmNavigation, true);
+    return () => document.removeEventListener("click", confirmNavigation, true);
+  }, [draft.dirty]);
   const state = useEditingState(clipId, planId);
   const owner = useCurrentUser();
   const sessions = useStudioSessions(clipId, planId);
@@ -131,7 +212,7 @@ export function StudioWorkspace({
   const original = useProjectMedia(jobId, clipId, !!ready);
   const assets = useEditingAssets();
   const attachments = useStudioAttachments(sessionId);
-  const [mode, setMode] = useState<"original" | "preview">("original");
+  const [mode, setPlayerMode] = useState<"original" | "preview">("original");
   const [downloading, setDownloading] = useState(false);
   const [playbackFailed, setPlaybackFailed] = useState(false);
   const refreshedUrls = useRef(new Set<string>());
@@ -175,27 +256,163 @@ export function StudioWorkspace({
   );
   const url =
     mode === "original" ? original.data?.url : version.data?.outputUrl;
+  const sourceDuration = clip.data?.durationSeconds ?? 0;
+  const composition = draft.composition;
+  const duration =
+    videoSpans(composition).at(-1)?.end ??
+    plan.data?.outputDuration ??
+    sourceDuration;
+  const items = timelineItems(composition, duration);
+  const selected = items.find((item) => itemKey(item) === selection);
+  const pending = allProposals.filter(
+    (item) => item.status === "pending" || item.status === "applying",
+  );
+  const editingBusy =
+    draft.saving ||
+    apply.isPending ||
+    generating ||
+    unresolvedSubmission ||
+    pending.some((item) => item.status === "applying") ||
+    saveUnconfirmed;
+  const audio = composition?.audio.original;
+  const edits = items.filter((item) => {
+    if (item.id === "original-audio")
+      return (
+        !!audio &&
+        (!audio.enabled ||
+          audio.gain !== 1 ||
+          !!audio.fadeIn ||
+          !!audio.fadeOut ||
+          audio.mutes.length > 0 ||
+          audio.automation.length > 0)
+      );
+    if (item.track === "video") {
+      const segments = composition?.video?.segments;
+      const segment = segments?.[0];
+      return (
+        !!segments?.length &&
+        (segments.length > 1 ||
+          segment?.type !== "video" ||
+          segment.sourceStart !== 0 ||
+          Math.abs(segment.sourceEnd - sourceDuration) > 0.05)
+      );
+    }
+    return true;
+  });
+  const changeCount =
+    edits.length +
+    pending.reduce((sum, item) => sum + (item.patch?.changes.length ?? 1), 0);
+  const captionUrl = useStudioCaptions(
+    mode === "preview" &&
+      plan.data &&
+      version.data?.revision === plan.data.revision
+      ? plan.data.plan.captions
+      : undefined,
+  );
   const completedNotice = useRef("");
+  const exportVersion =
+    version.data?.revision === plan.data?.revision ? version.data : undefined;
+
+  function seek(time: number, target = mode) {
+    const next = Math.max(0, Math.min(duration, time));
+    playbackPosition.current = next;
+    setPlayhead(next);
+    setSeekRequest({
+      seconds: target === "original" ? sourceTime(composition, next) : next,
+    });
+  }
+
+  function onPlaybackTime(time: number) {
+    const next =
+      mode === "original" && composition?.video?.segments.length
+        ? outputTime(composition, time, playbackPosition.current)
+        : time;
+    playbackPosition.current = next;
+    setPlayhead(next);
+  }
+
+  function setMode(next: "original" | "preview") {
+    setSeekRequest({
+      seconds:
+        next === "original"
+          ? sourceTime(composition, playbackPosition.current)
+          : playbackPosition.current,
+    });
+    setPlayerMode(next);
+    setPlaybackFailed(false);
+  }
+
+  function selectItem(item: TimelineItem) {
+    setSelection(itemKey(item));
+    setEditTool(toolForItem(composition, item));
+    preferences.setTab("preview");
+  }
+
+  function focusPrompt(text: string) {
+    setPrompt(text);
+    setSideTab("assistant");
+    preferences.setTab("chat");
+    requestAnimationFrame(() =>
+      document.getElementById("studio-prompt")?.focus(),
+    );
+  }
+
+  function removeItem(item: TimelineItem) {
+    if (editingBusy) return;
+    draft.edit((value) => removeTimelineItem(value, item));
+    if (selection === itemKey(item)) setSelection("");
+  }
+
+  const split = splitPoint(composition, selected, playhead);
+  const segmentCount = composition?.video?.segments.length ?? 0;
+  const duplicate =
+    selected?.track === "video" &&
+    composition?.video?.segments.find((item) => item.id === selected.id);
+  const canDuplicate =
+    !!duplicate &&
+    !duplicate.crossfade &&
+    !composition?.video?.segments.some((item) => item.crossfade) &&
+    segmentCount < 24 &&
+    duration + selected!.end - selected!.start <= 600;
+
+  async function saveDraft() {
+    if (editingBusy) return;
+    const saved = await draft.commit();
+    if (saved) await renderPreview(saved.revision);
+  }
+
+  function openExport() {
+    const current = recentVersions.data?.items.find(
+      (item) =>
+        item.revision === plan.data?.revision && item.status !== "cancelled",
+    );
+    if (current && (!exportVersion || exportVersion.status === "cancelled"))
+      setVersionId(current._id);
+    setExportOpen(true);
+  }
+
   useEffect(() => {
     const current = version.data;
     if (
       current?.status === "completed" &&
       current.revision === plan.data?.revision &&
       current.outputUrl &&
+      renderAttempts.current.has(current.revision) &&
       completedNotice.current !== current._id
     ) {
       completedNotice.current = current._id;
-      setMode("preview");
+      setSeekRequest({ seconds: playbackPosition.current });
+      setPlayerMode("preview");
       setPlaybackFailed(false);
       toast.success("Edited preview ready.");
-      void plan.refetch();
-      void recentVersions.refetch();
     }
-  }, [version.data, plan, recentVersions]);
+  }, [version.data, plan.data?.revision]);
   const clipTitle = clip.data?.metadata.title || "AI video edit";
   async function submit(reuse = false) {
     if (
       sendLock.current ||
+      draft.dirty ||
+      draft.saving ||
       generating ||
       !plan.data ||
       (reuse ? !submission.current : !prompt.trim()) ||
@@ -230,9 +447,14 @@ export function StudioWorkspace({
     }
   }
   async function approve(id: string, action: "apply" | "reject") {
-    if (approvalLock.current) return;
+    if (
+      approvalLock.current ||
+      (action === "apply" && (draft.dirty || draft.saving))
+    )
+      return;
     approvalLock.current = true;
     try {
+      const previous = plan.data;
       const result = await (action === "apply" ? apply : reject).mutateAsync(
         id,
       );
@@ -250,8 +472,10 @@ export function StudioWorkspace({
         !("noChanges" in result && result.noChanges) &&
         expected !== undefined &&
         result.revision === expected + 1
-      )
+      ) {
+        if (previous) draft.recordApplied(result, previous);
         await renderPreview(result.revision);
+      }
     } catch (error) {
       toast.error(studioError(error));
     } finally {
@@ -266,7 +490,7 @@ export function StudioWorkspace({
     try {
       const result = await render.mutateAsync({ expectedRevision: revision });
       setVersionId(result._id);
-      setMode(result.status === "completed" ? "preview" : "original");
+      if (result.status === "completed") setMode("preview");
       setPage(1);
       setPlaybackFailed(false);
     } catch (error) {
@@ -442,90 +666,142 @@ export function StudioWorkspace({
   return (
     <PageContent workspace>
       <div
-        className={`${layout.workspace} flex h-full min-h-0 w-full overflow-hidden motion-reduce:[&_*]:transition-none`}
+        className={layout.workspace}
         data-studio-workspace
         ref={workspaceViewport}
       >
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <header
-            aria-label="Clip tools"
-            className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-2.5 sm:px-6"
+        <header
+          className={layout.clipHeader}
+          role="group"
+          aria-label="Clip tools"
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              nativeButton={false}
+              render={<Link href="/studio" />}
+              aria-label="Back to AI Studio"
+            >
+              <ArrowLeft />
+            </Button>
+            <h1 className={layout.clipTitle} title={clipTitle}>
+              {clipTitle}
+            </h1>
+          </div>
+          <Button
+            size="sm"
+            className={layout.export}
+            disabled={!plan.data || draft.saving || apply.isPending}
+            onClick={openExport}
           >
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                nativeButton={false}
-                role="link"
-                render={<Link href="/studio" />}
-                aria-label="Back to AI Studio"
-              >
-                <ArrowLeft className="size-4" />
-              </Button>
-              <div className="min-w-0">
-                <h1
-                  className="truncate text-sm font-semibold"
-                  title={clipTitle}
-                >
-                  {clipTitle}
-                </h1>
-              </div>
-            </div>
-            <p
-              aria-live="polite"
-              className="shrink-0 text-xs text-muted-foreground"
+            <Upload /> Export
+          </Button>
+        </header>
+        <AppTabs
+          value={mode}
+          onValueChange={(value) => setMode(value as "original" | "preview")}
+          className={layout.toolbar}
+        >
+          <AppTabsList size="sm" aria-label="Video version">
+            <AppTabsTrigger size="sm" value="original">
+              Original
+            </AppTabsTrigger>
+            <AppTabsTrigger size="sm" value="preview">
+              Edited preview
+            </AppTabsTrigger>
+          </AppTabsList>
+          <StudioToolbarEnd>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setToolsTab("history");
+                setToolsOpen(true);
+              }}
             >
-              {plan.data ? (
-                <>
-                  {apply.isPending
-                    ? "Saving…"
-                    : saveUnconfirmed
-                      ? "Save not confirmed"
-                      : "Saved"}
-                </>
-              ) : (
-                "Loading edit"
-              )}
-            </p>
-          </header>
-          <AppTabs
-            value={preferences.tab}
-            onValueChange={preferences.setTab}
-            className={layout.mobileTabs}
+              <History /> History
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setToolsTab("media");
+                setToolsOpen(true);
+              }}
+            >
+              <Library /> Media
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setSideTab("edits");
+                preferences.setTab("chat");
+              }}
+            >
+              <ListChecks /> Changes <StudioCount count={changeCount} />
+            </Button>
+          </StudioToolbarEnd>
+        </AppTabs>
+        <div className={layout.mobileToolbar}>
+          <div className={layout.mobileTabs} aria-label="Workspace view">
+            <Button
+              size="sm"
+              variant={preferences.tab === "preview" ? "secondary" : "ghost"}
+              aria-pressed={preferences.tab === "preview"}
+              onClick={() => preferences.setTab("preview")}
+            >
+              Editor
+            </Button>
+            <Button
+              size="sm"
+              variant={preferences.tab === "chat" ? "secondary" : "ghost"}
+              aria-pressed={preferences.tab === "chat"}
+              onClick={() => preferences.setTab("chat")}
+            >
+              Assistant
+            </Button>
+          </div>
+          <StudioSaveControls
+            canUndo={draft.canUndo}
+            canRedo={draft.canRedo}
+            disabled={editingBusy}
+            saving={draft.saving || apply.isPending}
+            dirty={draft.dirty}
+            ready={!!plan.data}
+            unconfirmed={saveUnconfirmed}
+            onUndo={draft.undo}
+            onRedo={draft.redo}
+            onSave={() => void saveDraft()}
+          />
+        </div>
+        <div className={layout.split}>
+          <div
+            className={layout.editor}
+            data-active={preferences.tab === "preview"}
           >
-            <AppTabsList
-              activateOnFocus
-              aria-label="Studio view"
-              className="m-3 w-[calc(100%-1.5rem)]"
-            >
-              <AppTabsTrigger
-                id="studio-tab-preview"
-                value="preview"
-                aria-controls="studio-view-preview"
-                className="flex-1"
-              >
-                Preview
-              </AppTabsTrigger>
-              <AppTabsTrigger
-                id="studio-tab-chat"
-                value="chat"
-                aria-controls="studio-view-chat"
-                className="flex-1"
-              >
-                Chat
-              </AppTabsTrigger>
-            </AppTabsList>
-          </AppTabs>
-          <div className={layout.split}>
-            <div
-              id="studio-view-preview"
-              role="tabpanel"
-              aria-labelledby="studio-tab-preview"
-              className={`${layout.preview} ${preferences.tab === "preview" ? layout.active : ""}`}
-            >
+            <StudioEditTools
+              tool={editTool}
+              onTool={(tool) => {
+                setSelection("");
+                setEditTool(tool);
+              }}
+              selected={selected}
+              plan={composition}
+              duration={duration}
+              sourceDuration={sourceDuration}
+              playhead={playhead}
+              assets={assets.data?.items ?? []}
+              disabled={editingBusy}
+              onEdit={(value) => draft.edit(() => value)}
+            />
+            <div className={layout.preview}>
               <StudioPreviewPanel
                 mode={mode}
-                onModeChange={setMode}
+                seekRequest={seekRequest}
+                onTimeChange={onPlaybackTime}
+                captionsUrl={captionUrl}
                 setPlaybackFailed={setPlaybackFailed}
                 url={url}
                 version={version.data}
@@ -545,56 +821,8 @@ export function StudioWorkspace({
                     v.revision === plan.data?.revision &&
                     (v.status === "queued" || v.status === "processing"),
                 )}
-                applying={apply.isPending}
+                applying={apply.isPending || draft.saving || draft.dirty}
                 onRender={() => void renderPreview()}
-                downloadControl={
-                  version.data?.status === "completed" ? (
-                    <Button
-                      size="sm"
-                      disabled={downloading}
-                      aria-label={
-                        downloading
-                          ? "Preparing download"
-                          : "Download 720p preview"
-                      }
-                      onClick={() => void download()}
-                    >
-                      <Download className="size-4" />
-                      <span className="hidden sm:inline">
-                        {downloading ? "Preparing…" : "Download 720p preview"}
-                      </span>
-                    </Button>
-                  ) : null
-                }
-                tools={
-                  <div
-                    className="flex flex-wrap items-center gap-1"
-                    aria-label="Video tools"
-                  >
-                    {[
-                      ["history", "History", History],
-                      ["media", "Media", Library],
-                      ["changes", "Changes", ListChecks],
-                    ].map(([value, label, Icon]) => {
-                      const ToolIcon = Icon as typeof History;
-                      return (
-                        <Button
-                          key={String(value)}
-                          size="sm"
-                          variant="ghost"
-                          aria-label={String(label)}
-                          onClick={() => {
-                            setToolsTab(String(value));
-                            setToolsOpen(true);
-                          }}
-                        >
-                          <ToolIcon className="size-3.5" />
-                          {String(label)}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                }
                 renderFeedback={
                   renderError &&
                   renderError.revision === plan.data?.revision ? (
@@ -638,248 +866,476 @@ export function StudioWorkspace({
                 }
               />
             </div>
-            <section
-              id="studio-view-chat"
-              role="tabpanel"
-              aria-labelledby="studio-tab-chat"
-              className={`${layout.chat} ${preferences.tab === "chat" ? layout.active : ""} bg-card`}
-              aria-label="AI editing assistant"
+            <StudioTimeline
+              items={items}
+              duration={duration}
+              playhead={playhead}
+              onSeek={seek}
+              selected={selected}
+              onSelect={selectItem}
+              source={original.data?.url}
+              sourceDuration={sourceDuration}
+              segments={composition?.video?.segments}
+              onSplit={
+                !editingBusy && split && segmentCount < 24
+                  ? () =>
+                      draft.edit((value) =>
+                        changeVideoSegments(value, (segments) =>
+                          segments.flatMap((segment) =>
+                            segment.id === split.segment.id
+                              ? [
+                                  { ...split.segment, sourceEnd: split.point },
+                                  {
+                                    ...split.segment,
+                                    id: crypto.randomUUID(),
+                                    sourceStart: split.point,
+                                  },
+                                ]
+                              : [segment],
+                          ),
+                        ),
+                      )
+                  : undefined
+              }
+              onDuplicate={
+                !editingBusy && canDuplicate && duplicate
+                  ? () =>
+                      draft.edit((value) =>
+                        changeVideoSegments(value, (segments) => [
+                          ...segments,
+                          { ...duplicate, id: crypto.randomUUID() },
+                        ]),
+                      )
+                  : undefined
+              }
+              onRemove={
+                !editingBusy &&
+                selected &&
+                selected.track !== "video" &&
+                selected.id !== "original-audio"
+                  ? () => removeItem(selected)
+                  : undefined
+              }
+            />
+          </div>
+          <section
+            className={layout.chat}
+            data-active={preferences.tab === "chat"}
+            aria-label="AI editing assistant"
+          >
+            <AppTabs
+              value={sideTab}
+              onValueChange={setSideTab}
+              className="min-h-0 flex-1 gap-0"
             >
-              <header className="order-1 flex shrink-0 items-center justify-between gap-2 px-5 pb-0 pt-4">
-                <h2 className="flex items-center gap-2 text-sm font-semibold">
-                  Editing assistant
-                </h2>
-                <span className="hidden text-xs text-muted-foreground lg:inline">
-                  Review before applying
-                </span>
-                {allProposals.some((p) => p.status === "pending") && (
-                  <Button
-                    className="lg:hidden"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      document
-                        .getElementById("studio-conversation")
-                        ?.scrollIntoView({ block: "start" })
-                    }
-                  >
-                    Review suggestion
-                  </Button>
-                )}
-              </header>
-              <StudioConversation
-                onApprove={(id, action) => void approve(id, action)}
-                assets={assets.data?.items}
-                key={sessionId}
-                hasOlder={history.hasNextPage}
-                loadingOlder={history.isFetchingNextPage}
-                onLoadOlder={() => history.fetchNextPage()}
-                messages={history.data?.messages ?? []}
-                proposals={allProposals}
-                plan={plan.data}
-                loading={
-                  state.isPending ||
-                  !preferences.ready ||
-                  sessionAction.isPending ||
-                  (!!sessionId && history.isPending)
-                }
-                generating={generating}
-                busy={
-                  apply.isPending ||
-                  render.isPending ||
-                  reject.isPending ||
-                  generating ||
-                  unresolvedSubmission
-                }
-                onSuggest={(text) => {
-                  setPrompt(text);
-                  preferences.setTab("chat");
-                  requestAnimationFrame(() =>
-                    document.getElementById("studio-prompt")?.focus(),
-                  );
-                }}
-                onCancelGeneration={(id) => {
-                  if (!cancelGeneration.isPending)
-                    cancelGeneration.mutate(id, {
-                      onError: (error) => toast.error(studioError(error)),
-                    });
-                }}
+              <AppTabsList
+                aria-label="Assistant panels"
+                variant="line"
+                className={layout.sideTabs}
               >
-                {(sessions.isError || sessionAction.isError) && (
-                  <p role="alert" className="text-sm text-muted-foreground">
-                    The conversation couldn’t be loaded.{" "}
-                    <Button
-                      size="sm"
-                      variant="link"
-                      disabled={sessions.isFetching || sessionAction.isPending}
-                      onClick={() => {
-                        if (sessions.isError) void sessions.refetch();
-                        else {
-                          bootstrapStarted.current = false;
-                          void resumeConversation();
-                        }
-                      }}
-                    >
-                      Retry conversation
-                    </Button>
-                  </p>
-                )}
-                {(state.isError || history.isError) && (
-                  <div role="alert" className="text-sm text-destructive">
-                    {studioError(state.error ?? history.error)}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        void state.refetch();
-                        if (sessionId) void history.refetch();
-                      }}
-                    >
-                      Reload history
-                    </Button>
-                  </div>
-                )}
-                {(saveUnconfirmed || reject.isError) && (
-                  <div role="alert" className="text-sm text-destructive">
-                    {studioError(apply.error ?? reject.error)}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        void plan.refetch();
-                        void state.refetch();
-                      }}
-                    >
-                      Refresh editing plan
-                    </Button>
-                  </div>
-                )}
-              </StudioConversation>
-              <StudioPromptComposer
-                prompt={prompt}
-                onChange={setPrompt}
-                onSubmit={() => void submit()}
-                disabled={
-                  generating ||
-                  unresolvedSubmission ||
-                  !preferences.ready ||
-                  !sessionId
-                }
-                busy={generating}
-                sendDisabled={
-                  !plan.data ||
-                  !sessionId ||
-                  !preferences.ready ||
-                  !prompt.trim() ||
-                  generating ||
-                  !!selectionError ||
-                  unresolvedSubmission
-                }
-                attachments={attachments}
-                assets={assets.data?.items ?? []}
-                error={
-                  !models.isPending && (selectionError || models.isError) ? (
-                    <div
-                      role="alert"
-                      className="text-xs leading-5 text-muted-foreground"
-                    >
-                      {models.isError ||
-                      (modelId === "auto" && !models.data?.defaultModelId)
-                        ? "AI editing is unavailable. Retry model settings or contact support."
-                        : selectionError}
+                <AppTabsTrigger variant="line" value="assistant">
+                  <Sparkles /> AI Assistant
+                </AppTabsTrigger>
+                <AppTabsTrigger variant="line" value="edits">
+                  Edits <StudioCount count={changeCount} />
+                </AppTabsTrigger>
+              </AppTabsList>
+              <AppTabsContent
+                value="assistant"
+                keepMounted
+                className={layout.assistantPane}
+              >
+                <StudioConversation
+                  onApprove={(id, action) => void approve(id, action)}
+                  proposals={allProposals}
+                  assets={assets.data?.items}
+                  key={sessionId}
+                  hasOlder={history.hasNextPage}
+                  loadingOlder={history.isFetchingNextPage}
+                  onLoadOlder={() => history.fetchNextPage()}
+                  messages={history.data?.messages ?? []}
+                  plan={plan.data}
+                  loading={
+                    state.isPending ||
+                    !preferences.ready ||
+                    sessionAction.isPending ||
+                    (!!sessionId && history.isPending)
+                  }
+                  generating={generating}
+                  busy={
+                    apply.isPending ||
+                    render.isPending ||
+                    reject.isPending ||
+                    generating ||
+                    unresolvedSubmission ||
+                    draft.dirty ||
+                    draft.saving
+                  }
+                  onSuggest={focusPrompt}
+                  renderApplied={(proposal) => {
+                    const ids =
+                      proposal.patch?.changes.flatMap((change) => {
+                        if ("operation" in change)
+                          return [change.operationId ?? change.operation.id];
+                        if ("track" in change)
+                          return [change.trackId ?? change.track.id];
+                        if (change.action === "update_original_audio")
+                          return ["original-audio"];
+                        return [];
+                      }) ?? [];
+                    return edits
+                      .filter((item) => ids.includes(item.id))
+                      .map((item) => (
+                        <StudioEditCard
+                          key={itemKey(item)}
+                          item={item}
+                          selected={selected}
+                          onSelect={(selected) => {
+                            selectItem(selected);
+                            seek(selected.start);
+                          }}
+                          onRemove={removeItem}
+                          disabled={editingBusy}
+                        />
+                      ));
+                  }}
+                  onCancelGeneration={(id) => {
+                    if (!cancelGeneration.isPending)
+                      cancelGeneration.mutate(id, {
+                        onError: (error) => toast.error(studioError(error)),
+                      });
+                  }}
+                >
+                  {(sessions.isError || sessionAction.isError) && (
+                    <p role="alert" className="text-sm text-muted-foreground">
+                      The conversation couldn’t be loaded.{" "}
                       <Button
                         size="sm"
                         variant="link"
-                        disabled={models.isFetching}
-                        onClick={() => void models.refetch()}
-                      >
-                        Retry model settings
-                      </Button>
-                    </div>
-                  ) : undefined
-                }
-                modelControl={
-                  <ModelSelector
-                    compact
-                    data={models.data}
-                    loading={models.isPending}
-                    error={models.isError}
-                    selected={modelId}
-                    onChange={setModelId}
-                    disabled={generating || unresolvedSubmission}
-                  />
-                }
-                retry={
-                  propose.isError ? (
-                    <div
-                      role="alert"
-                      className="space-y-2 text-xs text-destructive"
-                    >
-                      <p>
-                        {studioError(propose.error)} The original submission is
-                        retained for a safe retry.
-                      </p>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={generating}
-                        onClick={() => void submit(true)}
-                      >
-                        Retry same submission
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
+                        disabled={
+                          sessions.isFetching || sessionAction.isPending
+                        }
                         onClick={() => {
-                          submission.current = null;
-                          propose.reset();
+                          if (sessions.isError) void sessions.refetch();
+                          else {
+                            bootstrapStarted.current = false;
+                            void resumeConversation();
+                          }
                         }}
                       >
-                        Dismiss retry
+                        Retry conversation
+                      </Button>
+                    </p>
+                  )}
+                  {(state.isError || history.isError) && (
+                    <div role="alert" className="text-sm text-destructive">
+                      {studioError(state.error ?? history.error)}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          void state.refetch();
+                          if (sessionId) void history.refetch();
+                        }}
+                      >
+                        Reload history
                       </Button>
                     </div>
-                  ) : undefined
-                }
-              />
-            </section>
-          </div>
-          <StudioToolDialog
-            attachments={attachments}
-            onApprove={(id, action) => void approve(id, action)}
-            versions={versions}
-            assets={assets}
-            page={page}
-            setPage={setPage}
-            versionId={selectedVersionId}
-            open={toolsOpen}
-            onOpenChange={setToolsOpen}
-            tab={toolsTab}
-            proposals={allProposals}
-            plan={plan.data}
-            renderBusy={cancel.isPending || retry.isPending}
-            onCancel={(id) =>
-              void cancel
-                .mutateAsync(id)
-                .catch((e) => toast.error(studioError(e)))
-            }
-            onRetry={(id) =>
-              void retry
-                .mutateAsync(id)
-                .catch((e) => toast.error(studioError(e)))
-            }
-            onVersionSelect={(id) => {
-              setVersionId(id);
-              setMode("preview");
-              setPlaybackFailed(false);
-              setToolsOpen(false);
-            }}
-            onAttach={attachments.select}
-            generating={generating || apply.isPending || reject.isPending}
-            unresolvedSubmission={unresolvedSubmission}
-          />
+                  )}
+                  {(saveUnconfirmed || reject.isError) && (
+                    <div role="alert" className="text-sm text-destructive">
+                      {studioError(apply.error ?? reject.error)}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          void plan.refetch();
+                          void state.refetch();
+                        }}
+                      >
+                        Refresh editing plan
+                      </Button>
+                    </div>
+                  )}
+                </StudioConversation>
+                <StudioPromptComposer
+                  prompt={prompt}
+                  onChange={setPrompt}
+                  onSubmit={() => void submit()}
+                  disabled={
+                    generating ||
+                    unresolvedSubmission ||
+                    !preferences.ready ||
+                    !sessionId
+                  }
+                  busy={generating}
+                  sendDisabled={
+                    draft.dirty ||
+                    draft.saving ||
+                    !plan.data ||
+                    !sessionId ||
+                    !preferences.ready ||
+                    !prompt.trim() ||
+                    generating ||
+                    !!selectionError ||
+                    unresolvedSubmission ||
+                    draft.dirty ||
+                    draft.saving
+                  }
+                  attachments={attachments}
+                  assets={assets.data?.items ?? []}
+                  error={
+                    !models.isPending && (selectionError || models.isError) ? (
+                      <div
+                        role="alert"
+                        className="text-xs leading-5 text-muted-foreground"
+                      >
+                        {models.isError ||
+                        (modelId === "auto" && !models.data?.defaultModelId)
+                          ? "AI editing is unavailable. Retry model settings or contact support."
+                          : selectionError}
+                        <Button
+                          size="sm"
+                          variant="link"
+                          disabled={models.isFetching}
+                          onClick={() => void models.refetch()}
+                        >
+                          Retry model settings
+                        </Button>
+                      </div>
+                    ) : undefined
+                  }
+                  modelControl={
+                    <ModelSelector
+                      compact
+                      data={models.data}
+                      loading={models.isPending}
+                      error={models.isError}
+                      selected={modelId}
+                      onChange={setModelId}
+                      disabled={generating || unresolvedSubmission}
+                    />
+                  }
+                  retry={
+                    propose.isError ? (
+                      <div
+                        role="alert"
+                        className="space-y-2 text-xs text-destructive"
+                      >
+                        <p>
+                          {studioError(propose.error)} The original submission
+                          is retained for a safe retry.
+                        </p>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={generating}
+                          onClick={() => void submit(true)}
+                        >
+                          Retry same submission
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            submission.current = null;
+                            propose.reset();
+                          }}
+                        >
+                          Dismiss retry
+                        </Button>
+                      </div>
+                    ) : undefined
+                  }
+                />
+                {draft.dirty && (
+                  <p
+                    role="status"
+                    className="order-3 px-3 text-xs text-muted-foreground"
+                  >
+                    Save your draft before applying or requesting an AI edit.
+                  </p>
+                )}
+                <div className={layout.suggestions}>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    onClick={() => {
+                      setSelection("");
+                      setEditTool("captions");
+                      preferences.setTab("preview");
+                    }}
+                  >
+                    <Captions /> Add captions
+                  </Button>
+                  {!!composition?.video?.segments.some(
+                    (item) => item.type === "video",
+                  ) && (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() => {
+                        const item = items.find(
+                          (item) => item.track === "video",
+                        );
+                        if (item) selectItem(item);
+                      }}
+                    >
+                      <Crop /> Trim video
+                    </Button>
+                  )}
+                  {duration >= 0.5 && (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={editingBusy || draft.dirty}
+                      onClick={() =>
+                        focusPrompt(
+                          `Add a smooth zoom from 0 to ${Math.min(3, duration).toFixed(2)} seconds.`,
+                        )
+                      }
+                    >
+                      <ZoomIn /> Add zoom
+                    </Button>
+                  )}
+                  {assets.data?.items.some(
+                    (asset) => asset.kind === "audio" && asset.duration,
+                  ) && (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={editingBusy || draft.dirty}
+                      onClick={() =>
+                        focusPrompt(
+                          "Add background music using an attached audio asset.",
+                        )
+                      }
+                    >
+                      <Music2 /> Add background music
+                    </Button>
+                  )}
+                </div>
+              </AppTabsContent>
+              <AppTabsContent value="edits" className={layout.editsPane}>
+                {pending.map((item) => (
+                  <ProposalCard
+                    key={item._id}
+                    plan={plan.data}
+                    proposal={item}
+                    assets={assets.data?.items}
+                    busy={editingBusy || draft.dirty}
+                    onApply={() => void approve(item._id, "apply")}
+                    onReject={() => void approve(item._id, "reject")}
+                    onRevise={() =>
+                      focusPrompt("Revise the previous suggestion. ")
+                    }
+                  />
+                ))}
+                {!!edits.length && (
+                  <p role="status" className="text-xs text-muted-foreground">
+                    {draft.dirty
+                      ? "Draft changes · Save to update the preview."
+                      : "Saved composition"}
+                  </p>
+                )}
+                {edits.map((item) => (
+                  <StudioEditCard
+                    key={itemKey(item)}
+                    item={item}
+                    selected={selected}
+                    onSelect={(item) => {
+                      selectItem(item);
+                      seek(item.start);
+                    }}
+                    onRemove={removeItem}
+                    disabled={editingBusy}
+                  />
+                ))}
+                {!edits.length && !pending.length && (
+                  <p className="py-3 text-sm text-muted-foreground">
+                    Edits will appear here when you add them to the timeline.
+                  </p>
+                )}
+              </AppTabsContent>
+            </AppTabs>
+          </section>
         </div>
+        <StudioExportDialog
+          open={exportOpen}
+          onOpenChange={setExportOpen}
+          version={exportVersion}
+          dirty={draft.dirty}
+          saving={draft.saving}
+          downloading={downloading}
+          rendering={render.isPending}
+          renderError={
+            renderError?.revision === plan.data?.revision
+              ? renderError?.message
+              : undefined
+          }
+          busy={cancel.isPending || retry.isPending}
+          onRender={() =>
+            draft.dirty ? void saveDraft() : void renderPreview()
+          }
+          onDownload={() => void download()}
+          onCancel={() =>
+            void cancel
+              .mutateAsync(selectedVersionId)
+              .catch((error) => toast.error(studioError(error)))
+          }
+          onRetry={() =>
+            void retry
+              .mutateAsync(selectedVersionId)
+              .catch((error) => toast.error(studioError(error)))
+          }
+        />
+        <AppDialog
+          open={!!leaveHref}
+          onOpenChange={(value) => {
+            if (!value) setLeaveHref("");
+          }}
+          title="Discard changes?"
+          description="You have unsaved timeline edits. If you leave now, those edits will be lost."
+          confirmation={{
+            variant: "discard",
+            label: "Discard edits",
+            onConfirm: () => {
+              draft.discard();
+              router.push(leaveHref);
+            },
+          }}
+        />
+        <StudioToolDialog
+          attachments={attachments}
+          versions={versions}
+          assets={assets}
+          page={page}
+          setPage={setPage}
+          versionId={selectedVersionId}
+          open={toolsOpen}
+          onOpenChange={setToolsOpen}
+          tab={toolsTab}
+          renderBusy={cancel.isPending || retry.isPending}
+          onCancel={(id) =>
+            void cancel
+              .mutateAsync(id)
+              .catch((e) => toast.error(studioError(e)))
+          }
+          onRetry={(id) =>
+            void retry.mutateAsync(id).catch((e) => toast.error(studioError(e)))
+          }
+          onVersionSelect={(id) => {
+            setVersionId(id);
+            setMode("preview");
+            setPlaybackFailed(false);
+            setToolsOpen(false);
+          }}
+          onAttach={attachments.select}
+          generating={generating || apply.isPending || reject.isPending}
+          unresolvedSubmission={unresolvedSubmission}
+        />
       </div>
     </PageContent>
   );

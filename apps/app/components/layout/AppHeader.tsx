@@ -27,6 +27,8 @@ export function AppHeader({
   onInvite: () => void;
   credits: ReactNode;
 }) {
+  const pathname = usePathname();
+  const studioWorkspace = pathname.startsWith("/studio/");
   const {
     title,
     pageHeading,
@@ -34,7 +36,7 @@ export function AppHeader({
     projectDetails,
     clipDetails,
     breadcrumb,
-  } = getAppRoute(usePathname());
+  } = getAppRoute(pathname);
   const parents = [
     { title: "Home", href: "/dashboard" },
     ...(breadcrumb?.parents ?? []),
@@ -43,6 +45,7 @@ export function AppHeader({
     <>
       <header
         data-app-header=""
+        data-studio-editor={studioWorkspace || undefined}
         data-project-details={projectDetails || undefined}
         data-clip-details={clipDetails || undefined}
         className="workspace-header"
@@ -67,6 +70,17 @@ export function AppHeader({
           ) : (
             <h1 className="workspace-header-title">{title}</h1>
           ))}
+        {studioWorkspace && (
+          <>
+            <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-foreground">
+              Beta
+            </span>
+            <div
+              id="studio-header-actions"
+              className="ml-auto hidden min-[1280px]:block"
+            />
+          </>
+        )}
         <AppHeaderRight
           profile={profile}
           plan={plan}
