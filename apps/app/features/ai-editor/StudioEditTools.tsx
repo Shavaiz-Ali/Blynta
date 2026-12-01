@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { AppButton as Button, AppInput, AppSelect } from "@blynta/ui";
 import {
-  ArrowLeft,
+  SlidersHorizontal,
   Captions,
-  ChevronRight,
+  X,
   Crop,
   ImagePlus,
   Music2,
@@ -23,32 +23,27 @@ import styles from "./workspace.module.css";
 const tools = [
   {
     id: "elements",
-    name: "Add elements",
-    detail: "Text and images",
+    name: "Elements",
     Icon: ImagePlus,
   },
   {
     id: "audio",
     name: "Audio",
-    detail: "Music, volume, fades",
     Icon: Music2,
   },
   {
     id: "captions",
     name: "Captions",
-    detail: "Timed text and styles",
     Icon: Captions,
   },
   {
     id: "transform",
     name: "Transform",
-    detail: "Trim, crop, zoom",
     Icon: Crop,
   },
   {
     id: "transitions",
     name: "Transitions",
-    detail: "Fade in and out",
     Icon: PanelsTopLeft,
   },
 ] as const;
@@ -183,6 +178,13 @@ function ToolForm({
   );
   const [assetId, setAssetId] = useState(
     audio?.assetId ?? String(operation?.params.assetId ?? ""),
+  );
+  const [assetSearch, setAssetSearch] = useState("");
+  const assetQuery = assetSearch.trim().toLowerCase();
+  const assetMatches = eligible.filter(
+    (asset) =>
+      asset.assetId === assetId ||
+      asset.name.toLowerCase().includes(assetQuery),
   );
   const [font, setFont] = useState(
     String(operation?.params.font ?? caption?.style.font ?? "sans"),
@@ -463,17 +465,39 @@ function ToolForm({
         />
       )}
       {(isImage || (isAudio && !isOriginalAudio)) && (
-        <AppSelect
-          aria-label="Media asset"
-          size="sm"
-          value={assetId}
-          onValueChange={setAssetId}
-          placeholder={eligible.length ? "Choose media" : "Upload media first"}
-          options={eligible.map(({ assetId, name }) => ({
-            value: assetId,
-            label: name,
-          }))}
-        />
+        <>
+          {eligible.length > 1 && (
+            <AppInput
+              aria-label="Search media"
+              type="search"
+              size="sm"
+              placeholder="Search media"
+              value={assetSearch}
+              onChange={(event) => setAssetSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.preventDefault();
+              }}
+            />
+          )}
+          <AppSelect
+            aria-label="Media asset"
+            size="sm"
+            value={assetId}
+            onValueChange={setAssetId}
+            disabled={disabled || !assetMatches.length}
+            placeholder={
+              !eligible.length
+                ? "Upload media first"
+                : !assetMatches.length
+                  ? "No matching media"
+                  : "Choose media"
+            }
+            options={assetMatches.map(({ assetId, name }) => ({
+              value: assetId,
+              label: name,
+            }))}
+          />
+        </>
       )}
       {(isText || isCaption) && (
         <AppInput
@@ -688,6 +712,7 @@ export function StudioEditTools({
   assets,
   disabled,
   onEdit,
+  onSuggest,
 }: {
   tool: StudioTool | null;
   onTool: (tool: StudioTool | null) => void;
@@ -699,65 +724,105 @@ export function StudioEditTools({
   assets: StudioAsset[];
   disabled: boolean;
   onEdit: (value: EditComposition) => void;
+  onSuggest: (prompt: string) => void;
 }) {
   const category = tools.find((entry) => entry.id === tool);
+  const panelId = useId();
+  const editButton = useRef<HTMLButtonElement>(null);
+  const video = plan?.video;
   return (
-    <aside
-      className={styles.editTools}
-      aria-label="Edit tools"
-      data-tool-open={!!category}
-    >
-      <div className="mb-2 flex items-center gap-1">
-        {category && (
+    <>
+      <div className={styles.toolRail} role="group" aria-label="Editing tools">
+        <Button
+          ref={editButton}
+          variant="ghost"
+          aria-pressed={!tool}
+          className={styles.railButton}
+          contentClassName="flex-col gap-1"
+          onClick={() => onTool(null)}
+        >
+          <SlidersHorizontal aria-hidden="true" /> Edit
+        </Button>
+        {tools.map(({ id, name, Icon }) => (
           <Button
-            size="icon-sm"
+            key={id}
             variant="ghost"
-            aria-label="Back to edit tools"
-            onClick={() => onTool(null)}
+            disabled={!plan}
+            aria-pressed={tool === id}
+            aria-controls={tool === id && plan ? panelId : undefined}
+            className={styles.railButton}
+            contentClassName="flex-col gap-1"
+            onClick={() => onTool(id)}
           >
-            <ArrowLeft />
+            <Icon aria-hidden="true" /> {name}
           </Button>
-        )}
-        <h2 className="text-sm font-semibold">
-          {category?.name ?? "Edit tools"}
-        </h2>
+        ))}
       </div>
-      {plan && tool ? (
-        <ToolForm
-          key={`${tool}:${selected?.id ?? ""}:${selected?.cue ?? ""}`}
-          tool={tool}
-          plan={plan}
-          item={selected}
-          duration={duration}
-          sourceDuration={sourceDuration}
-          playhead={playhead}
-          assets={assets}
-          disabled={disabled}
-          onEdit={onEdit}
-        />
-      ) : (
-        <div className="grid gap-1">
-          {tools.map(({ id, name, detail, Icon }) => (
+      {plan && tool && category && (
+        <aside
+          id={panelId}
+          className={styles.editTools}
+          aria-labelledby={panelId + "-heading"}
+        >
+          <div className={styles.inspectorHeading}>
+            <h2 id={panelId + "-heading"} className="text-sm font-semibold">
+              {category.name}
+            </h2>
             <Button
-              key={id}
-              variant="outline"
-              disabled={!plan}
-              className={styles.editTool}
-              contentClassName="w-full justify-start"
-              onClick={() => onTool(id)}
+              size="icon-sm"
+              variant="ghost"
+              aria-label={`Close ${category.name} panel`}
+              onClick={() => {
+                onTool(null);
+                editButton.current?.focus();
+              }}
             >
-              <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 flex-1">
-                <span className="block">{name}</span>
-                <small className="block font-normal text-muted-foreground">
-                  {detail}
-                </small>
-              </span>
-              <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
+              <X aria-hidden="true" />
             </Button>
-          ))}
-        </div>
+          </div>
+          <div className={styles.inspectorBody}>
+            {tool === "transform" && video && (
+              <AppSelect
+                label="Output aspect ratio"
+                size="sm"
+                value={video.aspectRatio}
+                disabled={disabled}
+                options={[
+                  { value: "preserve", label: "Original" },
+                  ...options(["16:9", "9:16", "1:1", "4:5"]),
+                ]}
+                onValueChange={(aspectRatio) =>
+                  onEdit({ ...plan, video: { ...video, aspectRatio } })
+                }
+              />
+            )}
+            {tool === "elements" && !selected && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={disabled}
+                onClick={() =>
+                  onSuggest("Add a 😎 emoji to the center of the video.")
+                }
+              >
+                Add an emoji with AI
+              </Button>
+            )}
+            <ToolForm
+              key={`${tool}:${selected?.id ?? ""}:${selected?.cue ?? ""}`}
+              tool={tool}
+              plan={plan}
+              item={selected}
+              duration={duration}
+              sourceDuration={sourceDuration}
+              playhead={playhead}
+              assets={assets}
+              disabled={disabled}
+              onEdit={onEdit}
+            />
+          </div>
+        </aside>
       )}
-    </aside>
+    </>
   );
 }

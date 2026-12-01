@@ -793,6 +793,7 @@ export function StudioWorkspace({
           <div
             className={layout.editor}
             data-active={preferences.tab === "preview"}
+            data-inspector={!!(editTool && composition)}
           >
             <StudioEditTools
               tool={editTool}
@@ -808,6 +809,7 @@ export function StudioWorkspace({
               assets={assets.data?.items ?? []}
               disabled={editingBusy}
               onEdit={(value) => draft.edit(() => value)}
+              onSuggest={focusPrompt}
             />
             <div className={layout.preview}>
               <StudioPreviewPanel

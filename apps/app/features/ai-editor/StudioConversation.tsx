@@ -126,7 +126,7 @@ export function StudioConversation({
             </div>
           </div>
         ) : empty ? (
-          <div className="mx-auto my-auto w-full max-w-sm space-y-2.5 py-3">
+          <div className="mx-auto my-auto w-full max-w-sm space-y-3 py-3 text-center">
             <span className="inline-grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
               <Sparkles aria-hidden="true" className="size-4" />
             </span>
@@ -147,7 +147,7 @@ export function StudioConversation({
                       size="sm"
                       variant="ghost"
                       disabled={busy}
-                      className="h-auto min-h-8 w-full justify-start px-2 py-1.5 text-start text-xs [&>span]:w-full"
+                      className="h-auto min-h-8 w-full justify-start bg-muted/45 px-2 py-1.5 text-start text-xs [&>span]:w-full"
                       contentClassName="w-full justify-between whitespace-normal"
                       onClick={() => onSuggest(example)}
                     >
