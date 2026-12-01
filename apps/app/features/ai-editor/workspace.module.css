@@ -103,6 +103,12 @@
   margin-inline-start: auto;
 }
 
+.views {
+  flex: 1;
+  min-height: 0;
+  gap: 0.375rem;
+}
+
 .split {
   display: grid;
   flex: 1;
@@ -113,16 +119,15 @@
 
 .editor,
 .chat {
-  display: none;
   min-height: 0;
   min-width: 0;
 }
 
-.editor[data-active="true"] {
+.editor:not([hidden]) {
   display: grid;
 }
 
-.chat[data-active="true"] {
+.chat:not([hidden]) {
   display: flex;
 }
 
@@ -161,6 +166,9 @@
 .toolRail {
   grid-area: rail;
   display: flex;
+  width: auto;
+  height: auto;
+  justify-content: start;
   align-items: stretch;
   gap: 0.15rem;
   padding: 0.3rem;
@@ -169,7 +177,10 @@
 }
 
 .railButton {
+  flex-direction: column;
   flex: 0 0 auto;
+  justify-content: center;
+  gap: 0.25rem;
   min-width: 3.125rem;
   height: 2.65rem;
   padding-inline: 0.25rem;
@@ -178,13 +189,15 @@
   line-height: 1;
 }
 
-.railButton[aria-pressed="true"] {
+.railButton[aria-selected="true"] {
+  border-color: transparent;
   background: var(--selected);
   color: var(--sidebar-accent-foreground);
+  box-shadow: none;
 }
 
 @media (forced-colors: active) {
-  .railButton[aria-pressed="true"] {
+  .railButton[aria-selected="true"] {
     outline: 1px solid Highlight;
     outline-offset: -1px;
   }
@@ -232,11 +245,7 @@
 .sideTabs button {
   height: 100%;
   padding-inline: 0.7rem;
-}
-
-.sideTabs button[aria-selected="true"] {
   border-width: 0 0 2px;
-  border-color: var(--workspace-action);
 }
 
 .assistantPane:not([hidden]) {
@@ -582,11 +591,11 @@
   }
 
   .split {
+    --studio-columns: 2;
     grid-template-columns: minmax(0, 1fr) clamp(18rem, 28.5cqi, 26.25rem);
   }
 
   .editor {
-    display: grid;
     grid-template-areas: "rail preview" "timeline timeline";
     grid-template-columns: 4.25rem minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
@@ -605,10 +614,6 @@
 
   .timeline {
     max-height: clamp(11rem, 30dvh, 16rem);
-  }
-
-  .chat {
-    display: flex;
   }
 }
 

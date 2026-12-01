@@ -1,7 +1,15 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
-import { AppButton as Button, AppInput, AppSelect } from "@blynta/ui";
+import { useRef, useState, type FormEvent } from "react";
+import {
+  AppButton as Button,
+  AppInput,
+  AppSelect,
+  AppTabs,
+  AppTabsContent,
+  AppTabsList,
+  AppTabsTrigger,
+} from "@blynta/ui";
 import {
   SlidersHorizontal,
   Captions,
@@ -703,6 +711,7 @@ function ToolForm({
 
 export function StudioEditTools({
   tool,
+  orientation,
   onTool,
   plan,
   selected,
@@ -715,6 +724,7 @@ export function StudioEditTools({
   onSuggest,
 }: {
   tool: StudioTool | null;
+  orientation: "horizontal" | "vertical";
   onTool: (tool: StudioTool | null) => void;
   plan?: EditComposition;
   selected?: TimelineItem;
@@ -727,47 +737,43 @@ export function StudioEditTools({
   onSuggest: (prompt: string) => void;
 }) {
   const category = tools.find((entry) => entry.id === tool);
-  const panelId = useId();
   const editButton = useRef<HTMLButtonElement>(null);
   const video = plan?.video;
   return (
-    <>
-      <div className={styles.toolRail} role="group" aria-label="Editing tools">
-        <Button
+    <AppTabs
+      className="contents"
+      value={tool ?? "edit"}
+      orientation={orientation}
+      onValueChange={(value) =>
+        onTool(tools.find((entry) => entry.id === value)?.id ?? null)
+      }
+    >
+      <AppTabsList className={styles.toolRail} aria-label="Editing tools">
+        <AppTabsTrigger
           ref={editButton}
-          variant="ghost"
-          aria-pressed={!tool}
+          value="edit"
           className={styles.railButton}
-          contentClassName="flex-col gap-1"
-          onClick={() => onTool(null)}
         >
           <SlidersHorizontal aria-hidden="true" /> Edit
-        </Button>
+        </AppTabsTrigger>
         {tools.map(({ id, name, Icon }) => (
-          <Button
+          <AppTabsTrigger
             key={id}
-            variant="ghost"
+            value={id}
             disabled={!plan}
-            aria-pressed={tool === id}
-            aria-controls={tool === id && plan ? panelId : undefined}
             className={styles.railButton}
-            contentClassName="flex-col gap-1"
-            onClick={() => onTool(id)}
           >
             <Icon aria-hidden="true" /> {name}
-          </Button>
+          </AppTabsTrigger>
         ))}
-      </div>
+      </AppTabsList>
+      <AppTabsContent value="edit" className="sr-only" tabIndex={-1}>
+        Select an editing tool to open its controls.
+      </AppTabsContent>
       {plan && tool && category && (
-        <aside
-          id={panelId}
-          className={styles.editTools}
-          aria-labelledby={panelId + "-heading"}
-        >
+        <AppTabsContent key={tool} value={tool} className={styles.editTools}>
           <div className={styles.inspectorHeading}>
-            <h2 id={panelId + "-heading"} className="text-sm font-semibold">
-              {category.name}
-            </h2>
+            <h2 className="text-sm font-semibold">{category.name}</h2>
             <Button
               size="icon-sm"
               variant="ghost"
@@ -821,8 +827,8 @@ export function StudioEditTools({
               onEdit={onEdit}
             />
           </div>
-        </aside>
+        </AppTabsContent>
       )}
-    </>
+    </AppTabs>
   );
 }

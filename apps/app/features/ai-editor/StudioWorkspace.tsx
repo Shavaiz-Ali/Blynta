@@ -165,6 +165,22 @@ export function StudioWorkspace({
   const sessionId = preferences.selected;
   const { prompt, setPrompt, modelId, setModelId } = preferences;
   const workspaceViewport = useRef<HTMLDivElement>(null);
+  const workspaceColumns = useRef<HTMLDivElement>(null);
+  const [wideWorkspace, setWideWorkspace] = useState(false);
+  useEffect(() => {
+    const workspace = workspaceViewport.current;
+    const columns = workspaceColumns.current;
+    if (!workspace || !columns) return;
+    const observer = new ResizeObserver(() => {
+      setWideWorkspace(
+        getComputedStyle(columns)
+          .getPropertyValue("--studio-columns")
+          .trim() === "2",
+      );
+    });
+    observer.observe(workspace);
+    return () => observer.disconnect();
+  }, [ready, planId]);
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
@@ -757,524 +773,550 @@ export function StudioWorkspace({
             </Button>
           </StudioToolbarEnd>
         </AppTabs>
-        <div className={layout.mobileToolbar}>
-          <div className={layout.mobileTabs} aria-label="Workspace view">
-            <Button
+        <AppTabs
+          value={preferences.tab}
+          onValueChange={preferences.setTab}
+          className={layout.views}
+        >
+          <div className={layout.mobileToolbar}>
+            <AppTabsList
               size="sm"
-              variant={preferences.tab === "preview" ? "secondary" : "ghost"}
-              aria-pressed={preferences.tab === "preview"}
-              onClick={() => preferences.setTab("preview")}
+              className={layout.mobileTabs}
+              aria-label="Workspace view"
             >
-              Editor
-            </Button>
-            <Button
-              size="sm"
-              variant={preferences.tab === "chat" ? "secondary" : "ghost"}
-              aria-pressed={preferences.tab === "chat"}
-              onClick={() => preferences.setTab("chat")}
-            >
-              Assistant
-            </Button>
-          </div>
-          <StudioSaveControls
-            canUndo={draft.canUndo}
-            canRedo={draft.canRedo}
-            disabled={editingBusy}
-            saving={draft.saving || apply.isPending}
-            dirty={draft.dirty}
-            ready={!!plan.data}
-            unconfirmed={saveUnconfirmed}
-            onUndo={draft.undo}
-            onRedo={draft.redo}
-            onSave={() => void saveDraft()}
-          />
-        </div>
-        <div className={layout.split}>
-          <div
-            className={layout.editor}
-            data-active={preferences.tab === "preview"}
-            data-inspector={!!(editTool && composition)}
-          >
-            <StudioEditTools
-              tool={editTool}
-              onTool={(tool) => {
-                setSelection("");
-                setEditTool(tool);
-              }}
-              selected={selected}
-              plan={composition}
-              duration={duration}
-              sourceDuration={sourceDuration}
-              playhead={playhead}
-              assets={assets.data?.items ?? []}
+              <AppTabsTrigger size="sm" value="preview">
+                Editor
+              </AppTabsTrigger>
+              <AppTabsTrigger size="sm" value="chat">
+                Assistant
+              </AppTabsTrigger>
+            </AppTabsList>
+            <StudioSaveControls
+              canUndo={draft.canUndo}
+              canRedo={draft.canRedo}
               disabled={editingBusy}
-              onEdit={(value) => draft.edit(() => value)}
-              onSuggest={focusPrompt}
-            />
-            <div className={layout.preview}>
-              <StudioPreviewPanel
-                mode={mode}
-                seekRequest={seekRequest}
-                onTimeChange={onPlaybackTime}
-                captionsUrl={captionUrl}
-                setPlaybackFailed={setPlaybackFailed}
-                url={url}
-                version={version.data}
-                plan={plan.data}
-                playbackFailed={playbackFailed}
-                onPlaybackError={recoverPlayback}
-                sourcePending={original.isPending}
-                sourceError={original.isError}
-                previewError={version.isError}
-                refreshSource={original.refetch}
-                refreshPreview={version.refetch}
-                currentRevisionRendered={currentRevisionRendered}
-                renderPending={render.isPending}
-                renderRunning={recentVersions.data?.items.some(
-                  (v) =>
-                    v.revision === plan.data?.revision &&
-                    (v.status === "queued" || v.status === "processing"),
-                )}
-                applying={apply.isPending || draft.saving || draft.dirty}
-                onRender={() => void renderPreview()}
-                renderFeedback={
-                  renderError &&
-                  renderError.revision === plan.data?.revision ? (
-                    <div
-                      role="alert"
-                      className="w-full text-xs leading-5 text-muted-foreground"
-                    >
-                      {renderError.message}
-                      <Button
-                        size="sm"
-                        variant="link"
-                        disabled={render.isPending}
-                        onClick={() => void renderPreview(renderError.revision)}
-                      >
-                        Retry render
-                      </Button>
-                    </div>
-                  ) : selectedVersionId &&
-                    (version.data?.status !== "completed" ||
-                      version.isError) ? (
-                    <StudioRenderStatus
-                      inline
-                      version={version.data}
-                      loading={version.isPending}
-                      error={
-                        version.isError ? studioError(version.error) : undefined
-                      }
-                      busy={cancel.isPending || retry.isPending}
-                      onCancel={() =>
-                        void cancel
-                          .mutateAsync(selectedVersionId)
-                          .catch((e) => toast.error(studioError(e)))
-                      }
-                      onRetry={() =>
-                        void retry
-                          .mutateAsync(selectedVersionId)
-                          .catch((e) => toast.error(studioError(e)))
-                      }
-                    />
-                  ) : undefined
-                }
-              />
-            </div>
-            <StudioTimeline
-              items={items}
-              duration={duration}
-              playhead={playhead}
-              onSeek={seek}
-              selected={selected}
-              onSelect={selectItem}
-              source={original.data?.url}
-              sourceDuration={sourceDuration}
-              segments={composition?.video?.segments}
-              onSplit={
-                !editingBusy && split && segmentCount < 24
-                  ? () =>
-                      draft.edit((value) =>
-                        changeVideoSegments(value, (segments) =>
-                          segments.flatMap((segment) =>
-                            segment.id === split.segment.id
-                              ? [
-                                  { ...split.segment, sourceEnd: split.point },
-                                  {
-                                    ...split.segment,
-                                    id: crypto.randomUUID(),
-                                    sourceStart: split.point,
-                                  },
-                                ]
-                              : [segment],
-                          ),
-                        ),
-                      )
-                  : undefined
-              }
-              onDuplicate={
-                !editingBusy && canDuplicate && duplicate
-                  ? () =>
-                      draft.edit((value) =>
-                        changeVideoSegments(value, (segments) => [
-                          ...segments,
-                          { ...duplicate, id: crypto.randomUUID() },
-                        ]),
-                      )
-                  : undefined
-              }
-              onRemove={
-                !editingBusy &&
-                selected &&
-                selected.track !== "video" &&
-                selected.id !== "original-audio"
-                  ? () => removeItem(selected)
-                  : undefined
-              }
+              saving={draft.saving || apply.isPending}
+              dirty={draft.dirty}
+              ready={!!plan.data}
+              unconfirmed={saveUnconfirmed}
+              onUndo={draft.undo}
+              onRedo={draft.redo}
+              onSave={() => void saveDraft()}
             />
           </div>
-          <section
-            className={layout.chat}
-            data-active={preferences.tab === "chat"}
-            aria-label="AI editing assistant"
-          >
-            <AppTabs
-              value={sideTab}
-              onValueChange={setSideTab}
-              className="min-h-0 flex-1 gap-0"
+          <div ref={workspaceColumns} className={layout.split}>
+            <AppTabsContent
+              keepMounted
+              value="preview"
+              className={layout.editor}
+              data-inspector={!!(editTool && composition)}
+              {...(wideWorkspace && {
+                hidden: false,
+                inert: false,
+                role: "region",
+                "aria-label": "Clip editor",
+                "aria-labelledby": undefined,
+                tabIndex: undefined,
+              })}
             >
-              <AppTabsList
-                aria-label="Assistant panels"
-                variant="line"
-                className={layout.sideTabs}
-              >
-                <AppTabsTrigger variant="line" value="assistant">
-                  <Sparkles /> AI Assistant
-                </AppTabsTrigger>
-                <AppTabsTrigger variant="line" value="edits">
-                  Edits <StudioCount count={changeCount} />
-                </AppTabsTrigger>
-              </AppTabsList>
-              <AppTabsContent
-                value="assistant"
-                keepMounted
-                className={layout.assistantPane}
-              >
-                <StudioConversation
-                  examples={examplePrompts}
-                  onApprove={(id, action) => void approve(id, action)}
-                  proposals={allProposals}
-                  assets={assets.data?.items}
-                  key={sessionId}
-                  hasOlder={history.hasNextPage}
-                  loadingOlder={history.isFetchingNextPage}
-                  onLoadOlder={() => history.fetchNextPage()}
-                  messages={history.data?.messages ?? []}
+              <StudioEditTools
+                tool={editTool}
+                orientation={wideWorkspace ? "vertical" : "horizontal"}
+                onTool={(tool) => {
+                  setSelection("");
+                  setEditTool(tool);
+                }}
+                selected={selected}
+                plan={composition}
+                duration={duration}
+                sourceDuration={sourceDuration}
+                playhead={playhead}
+                assets={assets.data?.items ?? []}
+                disabled={editingBusy}
+                onEdit={(value) => draft.edit(() => value)}
+                onSuggest={focusPrompt}
+              />
+              <div className={layout.preview}>
+                <StudioPreviewPanel
+                  mode={mode}
+                  seekRequest={seekRequest}
+                  onTimeChange={onPlaybackTime}
+                  captionsUrl={captionUrl}
+                  setPlaybackFailed={setPlaybackFailed}
+                  url={url}
+                  version={version.data}
                   plan={plan.data}
-                  loading={
-                    state.isPending ||
-                    !preferences.ready ||
-                    sessionAction.isPending ||
-                    (!!sessionId && history.isPending)
-                  }
-                  generating={generating}
-                  busy={
-                    apply.isPending ||
-                    render.isPending ||
-                    reject.isPending ||
-                    generating ||
-                    unresolvedSubmission ||
-                    draft.dirty ||
-                    draft.saving
-                  }
-                  onSuggest={focusPrompt}
-                  renderApplied={(proposal) => {
-                    const ids =
-                      proposal.patch?.changes.flatMap((change) => {
-                        if ("operation" in change)
-                          return [change.operationId ?? change.operation.id];
-                        if ("track" in change)
-                          return [change.trackId ?? change.track.id];
-                        if (change.action === "update_original_audio")
-                          return ["original-audio"];
-                        return [];
-                      }) ?? [];
-                    return edits
-                      .filter((item) => ids.includes(item.id))
-                      .map((item) => (
-                        <StudioEditCard
-                          key={itemKey(item)}
-                          item={item}
-                          selected={selected}
-                          onSelect={(selected) => {
-                            selectItem(selected);
-                            seek(selected.start);
-                          }}
-                          onRemove={removeItem}
-                          disabled={editingBusy}
-                        />
-                      ));
-                  }}
-                  onCancelGeneration={(id) => {
-                    if (!cancelGeneration.isPending)
-                      cancelGeneration.mutate(id, {
-                        onError: (error) => toast.error(studioError(error)),
-                      });
-                  }}
-                >
-                  {(sessions.isError || sessionAction.isError) && (
-                    <p role="alert" className="text-sm text-muted-foreground">
-                      The conversation couldn’t be loaded.{" "}
-                      <Button
-                        size="sm"
-                        variant="link"
-                        disabled={
-                          sessions.isFetching || sessionAction.isPending
-                        }
-                        onClick={() => {
-                          if (sessions.isError) void sessions.refetch();
-                          else {
-                            bootstrapStarted.current = false;
-                            void resumeConversation();
-                          }
-                        }}
-                      >
-                        Retry conversation
-                      </Button>
-                    </p>
+                  playbackFailed={playbackFailed}
+                  onPlaybackError={recoverPlayback}
+                  sourcePending={original.isPending}
+                  sourceError={original.isError}
+                  previewError={version.isError}
+                  refreshSource={original.refetch}
+                  refreshPreview={version.refetch}
+                  currentRevisionRendered={currentRevisionRendered}
+                  renderPending={render.isPending}
+                  renderRunning={recentVersions.data?.items.some(
+                    (v) =>
+                      v.revision === plan.data?.revision &&
+                      (v.status === "queued" || v.status === "processing"),
                   )}
-                  {(state.isError || history.isError) && (
-                    <div role="alert" className="text-sm text-destructive">
-                      {studioError(state.error ?? history.error)}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          void state.refetch();
-                          if (sessionId) void history.refetch();
-                        }}
-                      >
-                        Reload history
-                      </Button>
-                    </div>
-                  )}
-                  {(saveUnconfirmed || reject.isError) && (
-                    <div role="alert" className="text-sm text-destructive">
-                      {studioError(apply.error ?? reject.error)}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          void plan.refetch();
-                          void state.refetch();
-                        }}
-                      >
-                        Refresh editing plan
-                      </Button>
-                    </div>
-                  )}
-                </StudioConversation>
-                <StudioPromptComposer
-                  prompt={prompt}
-                  onChange={setPrompt}
-                  onSubmit={() => void submit()}
-                  disabled={
-                    generating ||
-                    unresolvedSubmission ||
-                    !preferences.ready ||
-                    !sessionId
-                  }
-                  busy={generating}
-                  sendDisabled={
-                    draft.dirty ||
-                    draft.saving ||
-                    !plan.data ||
-                    !sessionId ||
-                    !preferences.ready ||
-                    !prompt.trim() ||
-                    generating ||
-                    !!selectionError ||
-                    unresolvedSubmission ||
-                    draft.dirty ||
-                    draft.saving
-                  }
-                  attachments={attachments}
-                  assets={assets.data?.items ?? []}
-                  error={
-                    !models.isPending && (selectionError || models.isError) ? (
+                  applying={apply.isPending || draft.saving || draft.dirty}
+                  onRender={() => void renderPreview()}
+                  renderFeedback={
+                    renderError &&
+                    renderError.revision === plan.data?.revision ? (
                       <div
                         role="alert"
-                        className="text-xs leading-5 text-muted-foreground"
+                        className="w-full text-xs leading-5 text-muted-foreground"
                       >
-                        {models.isError ||
-                        (modelId === "auto" && !models.data?.defaultModelId)
-                          ? "AI editing is unavailable. Retry model settings or contact support."
-                          : selectionError}
+                        {renderError.message}
                         <Button
                           size="sm"
                           variant="link"
-                          disabled={models.isFetching}
-                          onClick={() => void models.refetch()}
+                          disabled={render.isPending}
+                          onClick={() =>
+                            void renderPreview(renderError.revision)
+                          }
                         >
-                          Retry model settings
+                          Retry render
                         </Button>
                       </div>
-                    ) : undefined
-                  }
-                  modelControl={
-                    <ModelSelector
-                      compact
-                      data={models.data}
-                      loading={models.isPending}
-                      error={models.isError}
-                      selected={modelId}
-                      onChange={setModelId}
-                      disabled={generating || unresolvedSubmission}
-                    />
-                  }
-                  retry={
-                    propose.isError ? (
-                      <div
-                        role="alert"
-                        className="space-y-2 text-xs text-destructive"
-                      >
-                        <p>
-                          {studioError(propose.error)} The original submission
-                          is retained for a safe retry.
-                        </p>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={generating}
-                          onClick={() => void submit(true)}
-                        >
-                          Retry same submission
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            submission.current = null;
-                            propose.reset();
-                          }}
-                        >
-                          Dismiss retry
-                        </Button>
-                      </div>
+                    ) : selectedVersionId &&
+                      (version.data?.status !== "completed" ||
+                        version.isError) ? (
+                      <StudioRenderStatus
+                        inline
+                        version={version.data}
+                        loading={version.isPending}
+                        error={
+                          version.isError
+                            ? studioError(version.error)
+                            : undefined
+                        }
+                        busy={cancel.isPending || retry.isPending}
+                        onCancel={() =>
+                          void cancel
+                            .mutateAsync(selectedVersionId)
+                            .catch((e) => toast.error(studioError(e)))
+                        }
+                        onRetry={() =>
+                          void retry
+                            .mutateAsync(selectedVersionId)
+                            .catch((e) => toast.error(studioError(e)))
+                        }
+                      />
                     ) : undefined
                   }
                 />
-                {draft.dirty && (
-                  <p
-                    role="status"
-                    className="order-3 px-3 text-xs text-muted-foreground"
-                  >
-                    Save your draft before applying or requesting an AI edit.
-                  </p>
-                )}
-                <div className={layout.suggestions}>
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    onClick={() => {
-                      setSelection("");
-                      setEditTool("captions");
-                      preferences.setTab("preview");
+              </div>
+              <StudioTimeline
+                items={items}
+                duration={duration}
+                playhead={playhead}
+                onSeek={seek}
+                selected={selected}
+                onSelect={selectItem}
+                source={original.data?.url}
+                sourceDuration={sourceDuration}
+                segments={composition?.video?.segments}
+                onSplit={
+                  !editingBusy && split && segmentCount < 24
+                    ? () =>
+                        draft.edit((value) =>
+                          changeVideoSegments(value, (segments) =>
+                            segments.flatMap((segment) =>
+                              segment.id === split.segment.id
+                                ? [
+                                    {
+                                      ...split.segment,
+                                      sourceEnd: split.point,
+                                    },
+                                    {
+                                      ...split.segment,
+                                      id: crypto.randomUUID(),
+                                      sourceStart: split.point,
+                                    },
+                                  ]
+                                : [segment],
+                            ),
+                          ),
+                        )
+                    : undefined
+                }
+                onDuplicate={
+                  !editingBusy && canDuplicate && duplicate
+                    ? () =>
+                        draft.edit((value) =>
+                          changeVideoSegments(value, (segments) => [
+                            ...segments,
+                            { ...duplicate, id: crypto.randomUUID() },
+                          ]),
+                        )
+                    : undefined
+                }
+                onRemove={
+                  !editingBusy &&
+                  selected &&
+                  selected.track !== "video" &&
+                  selected.id !== "original-audio"
+                    ? () => removeItem(selected)
+                    : undefined
+                }
+              />
+            </AppTabsContent>
+            <AppTabsContent
+              keepMounted
+              value="chat"
+              className={layout.chat}
+              {...(wideWorkspace && {
+                hidden: false,
+                inert: false,
+                role: "region",
+                "aria-label": "AI editing assistant",
+                "aria-labelledby": undefined,
+                tabIndex: undefined,
+              })}
+            >
+              <AppTabs
+                value={sideTab}
+                onValueChange={setSideTab}
+                className="min-h-0 flex-1 gap-0"
+              >
+                <AppTabsList
+                  aria-label="Assistant panels"
+                  variant="line"
+                  className={layout.sideTabs}
+                >
+                  <AppTabsTrigger variant="line" value="assistant">
+                    <Sparkles /> AI Assistant
+                  </AppTabsTrigger>
+                  <AppTabsTrigger variant="line" value="edits">
+                    Edits <StudioCount count={changeCount} />
+                  </AppTabsTrigger>
+                </AppTabsList>
+                <AppTabsContent
+                  value="assistant"
+                  keepMounted
+                  className={layout.assistantPane}
+                >
+                  <StudioConversation
+                    examples={examplePrompts}
+                    onApprove={(id, action) => void approve(id, action)}
+                    proposals={allProposals}
+                    assets={assets.data?.items}
+                    key={sessionId}
+                    hasOlder={history.hasNextPage}
+                    loadingOlder={history.isFetchingNextPage}
+                    onLoadOlder={() => history.fetchNextPage()}
+                    messages={history.data?.messages ?? []}
+                    plan={plan.data}
+                    loading={
+                      state.isPending ||
+                      !preferences.ready ||
+                      sessionAction.isPending ||
+                      (!!sessionId && history.isPending)
+                    }
+                    generating={generating}
+                    busy={
+                      apply.isPending ||
+                      render.isPending ||
+                      reject.isPending ||
+                      generating ||
+                      unresolvedSubmission ||
+                      draft.dirty ||
+                      draft.saving
+                    }
+                    onSuggest={focusPrompt}
+                    renderApplied={(proposal) => {
+                      const ids =
+                        proposal.patch?.changes.flatMap((change) => {
+                          if ("operation" in change)
+                            return [change.operationId ?? change.operation.id];
+                          if ("track" in change)
+                            return [change.trackId ?? change.track.id];
+                          if (change.action === "update_original_audio")
+                            return ["original-audio"];
+                          return [];
+                        }) ?? [];
+                      return edits
+                        .filter((item) => ids.includes(item.id))
+                        .map((item) => (
+                          <StudioEditCard
+                            key={itemKey(item)}
+                            item={item}
+                            selected={selected}
+                            onSelect={(selected) => {
+                              selectItem(selected);
+                              seek(selected.start);
+                            }}
+                            onRemove={removeItem}
+                            disabled={editingBusy}
+                          />
+                        ));
+                    }}
+                    onCancelGeneration={(id) => {
+                      if (!cancelGeneration.isPending)
+                        cancelGeneration.mutate(id, {
+                          onError: (error) => toast.error(studioError(error)),
+                        });
                     }}
                   >
-                    <Captions /> Add captions
-                  </Button>
-                  {!!composition?.video?.segments.some(
-                    (item) => item.type === "video",
-                  ) && (
+                    {(sessions.isError || sessionAction.isError) && (
+                      <p role="alert" className="text-sm text-muted-foreground">
+                        The conversation couldn’t be loaded.{" "}
+                        <Button
+                          size="sm"
+                          variant="link"
+                          disabled={
+                            sessions.isFetching || sessionAction.isPending
+                          }
+                          onClick={() => {
+                            if (sessions.isError) void sessions.refetch();
+                            else {
+                              bootstrapStarted.current = false;
+                              void resumeConversation();
+                            }
+                          }}
+                        >
+                          Retry conversation
+                        </Button>
+                      </p>
+                    )}
+                    {(state.isError || history.isError) && (
+                      <div role="alert" className="text-sm text-destructive">
+                        {studioError(state.error ?? history.error)}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            void state.refetch();
+                            if (sessionId) void history.refetch();
+                          }}
+                        >
+                          Reload history
+                        </Button>
+                      </div>
+                    )}
+                    {(saveUnconfirmed || reject.isError) && (
+                      <div role="alert" className="text-sm text-destructive">
+                        {studioError(apply.error ?? reject.error)}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            void plan.refetch();
+                            void state.refetch();
+                          }}
+                        >
+                          Refresh editing plan
+                        </Button>
+                      </div>
+                    )}
+                  </StudioConversation>
+                  <StudioPromptComposer
+                    prompt={prompt}
+                    onChange={setPrompt}
+                    onSubmit={() => void submit()}
+                    disabled={
+                      generating ||
+                      unresolvedSubmission ||
+                      !preferences.ready ||
+                      !sessionId
+                    }
+                    busy={generating}
+                    sendDisabled={
+                      draft.dirty ||
+                      draft.saving ||
+                      !plan.data ||
+                      !sessionId ||
+                      !preferences.ready ||
+                      !prompt.trim() ||
+                      generating ||
+                      !!selectionError ||
+                      unresolvedSubmission ||
+                      draft.dirty ||
+                      draft.saving
+                    }
+                    attachments={attachments}
+                    assets={assets.data?.items ?? []}
+                    error={
+                      !models.isPending &&
+                      (selectionError || models.isError) ? (
+                        <div
+                          role="alert"
+                          className="text-xs leading-5 text-muted-foreground"
+                        >
+                          {models.isError ||
+                          (modelId === "auto" && !models.data?.defaultModelId)
+                            ? "AI editing is unavailable. Retry model settings or contact support."
+                            : selectionError}
+                          <Button
+                            size="sm"
+                            variant="link"
+                            disabled={models.isFetching}
+                            onClick={() => void models.refetch()}
+                          >
+                            Retry model settings
+                          </Button>
+                        </div>
+                      ) : undefined
+                    }
+                    modelControl={
+                      <ModelSelector
+                        compact
+                        data={models.data}
+                        loading={models.isPending}
+                        error={models.isError}
+                        selected={modelId}
+                        onChange={setModelId}
+                        disabled={generating || unresolvedSubmission}
+                      />
+                    }
+                    retry={
+                      propose.isError ? (
+                        <div
+                          role="alert"
+                          className="space-y-2 text-xs text-destructive"
+                        >
+                          <p>
+                            {studioError(propose.error)} The original submission
+                            is retained for a safe retry.
+                          </p>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={generating}
+                            onClick={() => void submit(true)}
+                          >
+                            Retry same submission
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              submission.current = null;
+                              propose.reset();
+                            }}
+                          >
+                            Dismiss retry
+                          </Button>
+                        </div>
+                      ) : undefined
+                    }
+                  />
+                  {draft.dirty && (
+                    <p
+                      role="status"
+                      className="order-3 px-3 text-xs text-muted-foreground"
+                    >
+                      Save your draft before applying or requesting an AI edit.
+                    </p>
+                  )}
+                  <div className={layout.suggestions}>
                     <Button
                       size="xs"
                       variant="outline"
                       onClick={() => {
-                        const item = items.find(
-                          (item) => item.track === "video",
-                        );
-                        if (item) selectItem(item);
+                        setSelection("");
+                        setEditTool("captions");
+                        preferences.setTab("preview");
                       }}
                     >
-                      <Crop /> Trim video
+                      <Captions /> Add captions
                     </Button>
-                  )}
-                  {duration >= 0.5 && (
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      disabled={editingBusy || draft.dirty}
-                      onClick={() =>
-                        focusPrompt(
-                          `Add a smooth zoom from 0 to ${Math.min(3, duration).toFixed(2)} seconds.`,
-                        )
+                    {!!composition?.video?.segments.some(
+                      (item) => item.type === "video",
+                    ) && (
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() => {
+                          const item = items.find(
+                            (item) => item.track === "video",
+                          );
+                          if (item) selectItem(item);
+                        }}
+                      >
+                        <Crop /> Trim video
+                      </Button>
+                    )}
+                    {duration >= 0.5 && (
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        disabled={editingBusy || draft.dirty}
+                        onClick={() =>
+                          focusPrompt(
+                            `Add a smooth zoom from 0 to ${Math.min(3, duration).toFixed(2)} seconds.`,
+                          )
+                        }
+                      >
+                        <ZoomIn /> Add zoom
+                      </Button>
+                    )}
+                    {hasMusic && (
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        disabled={editingBusy || draft.dirty}
+                        onClick={() =>
+                          focusPrompt(
+                            "Add background music using an attached audio asset.",
+                          )
+                        }
+                      >
+                        <Music2 /> Add background music
+                      </Button>
+                    )}
+                  </div>
+                </AppTabsContent>
+                <AppTabsContent value="edits" className={layout.editsPane}>
+                  {pending.map((item) => (
+                    <ProposalCard
+                      key={item._id}
+                      plan={plan.data}
+                      proposal={item}
+                      assets={assets.data?.items}
+                      busy={editingBusy || draft.dirty}
+                      onApply={() => void approve(item._id, "apply")}
+                      onReject={() => void approve(item._id, "reject")}
+                      onRevise={() =>
+                        focusPrompt("Revise the previous suggestion. ")
                       }
-                    >
-                      <ZoomIn /> Add zoom
-                    </Button>
+                    />
+                  ))}
+                  {!!edits.length && (
+                    <p role="status" className="text-xs text-muted-foreground">
+                      {draft.dirty
+                        ? "Draft changes · Save to update the preview."
+                        : "Saved composition"}
+                    </p>
                   )}
-                  {hasMusic && (
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      disabled={editingBusy || draft.dirty}
-                      onClick={() =>
-                        focusPrompt(
-                          "Add background music using an attached audio asset.",
-                        )
-                      }
-                    >
-                      <Music2 /> Add background music
-                    </Button>
+                  {edits.map((item) => (
+                    <StudioEditCard
+                      key={itemKey(item)}
+                      item={item}
+                      selected={selected}
+                      onSelect={(item) => {
+                        selectItem(item);
+                        seek(item.start);
+                      }}
+                      onRemove={removeItem}
+                      disabled={editingBusy}
+                    />
+                  ))}
+                  {!edits.length && !pending.length && (
+                    <p className="py-3 text-sm text-muted-foreground">
+                      Edits will appear here when you add them to the timeline.
+                    </p>
                   )}
-                </div>
-              </AppTabsContent>
-              <AppTabsContent value="edits" className={layout.editsPane}>
-                {pending.map((item) => (
-                  <ProposalCard
-                    key={item._id}
-                    plan={plan.data}
-                    proposal={item}
-                    assets={assets.data?.items}
-                    busy={editingBusy || draft.dirty}
-                    onApply={() => void approve(item._id, "apply")}
-                    onReject={() => void approve(item._id, "reject")}
-                    onRevise={() =>
-                      focusPrompt("Revise the previous suggestion. ")
-                    }
-                  />
-                ))}
-                {!!edits.length && (
-                  <p role="status" className="text-xs text-muted-foreground">
-                    {draft.dirty
-                      ? "Draft changes · Save to update the preview."
-                      : "Saved composition"}
-                  </p>
-                )}
-                {edits.map((item) => (
-                  <StudioEditCard
-                    key={itemKey(item)}
-                    item={item}
-                    selected={selected}
-                    onSelect={(item) => {
-                      selectItem(item);
-                      seek(item.start);
-                    }}
-                    onRemove={removeItem}
-                    disabled={editingBusy}
-                  />
-                ))}
-                {!edits.length && !pending.length && (
-                  <p className="py-3 text-sm text-muted-foreground">
-                    Edits will appear here when you add them to the timeline.
-                  </p>
-                )}
-              </AppTabsContent>
-            </AppTabs>
-          </section>
-        </div>
+                </AppTabsContent>
+              </AppTabs>
+            </AppTabsContent>
+          </div>
+        </AppTabs>
         <StudioExportDialog
           open={exportOpen}
           onOpenChange={setExportOpen}
