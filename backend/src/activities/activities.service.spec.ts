@@ -215,6 +215,44 @@ describe('ActivitiesService', () => {
       expect(filter.$or[0].title.test('a.*b')).toBe(true);
       expect(filter.$or[0].title.test('axxb')).toBe(false);
     });
+
+    it('searches event and related IDs within the current account', async () => {
+      const userId = new Types.ObjectId();
+      const searchId = new Types.ObjectId();
+      listExec.mockResolvedValueOnce([]);
+      countDocumentsExec.mockResolvedValueOnce(0);
+
+      await service.listForUser(userId.toString(), {
+        search: searchId.toString(),
+      });
+
+      expect((ActivityModel as any).countDocuments).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId,
+          $or: expect.arrayContaining([
+            { _id: searchId },
+            { entityId: searchId },
+          ]),
+        }),
+      );
+    });
+
+    it('combines account and auth categories while preserving the status filter', async () => {
+      listExec.mockResolvedValueOnce([]);
+      countDocumentsExec.mockResolvedValueOnce(0);
+
+      await service.listForUser(new Types.ObjectId().toString(), {
+        category: 'account-auth',
+        status: ActivityStatus.FAILED,
+      });
+
+      expect((ActivityModel as any).countDocuments).toHaveBeenCalledWith(
+        expect.objectContaining({
+          category: { $in: [ActivityCategory.ACCOUNT, ActivityCategory.AUTH] },
+          status: ActivityStatus.FAILED,
+        }),
+      );
+    });
   });
 
   describe('getStatsForUser', () => {

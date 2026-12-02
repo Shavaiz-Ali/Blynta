@@ -1,0 +1,151 @@
+.page {
+  container: activity / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: clamp(1.125rem, 2vw, 1.625rem);
+  padding-block-end: 2rem;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.heading h1 {
+  font-family: var(--workspace-editorial);
+  font-size: clamp(2.25rem, 4.3cqi, 3.25rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.heading p {
+  margin-block-start: 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.95rem;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.5rem, 1.65cqi, 1rem);
+}
+
+.metric {
+  padding: clamp(0.65rem, 1.65cqi, 1.125rem);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--workspace-control-radius);
+  background: var(--card);
+}
+
+.metric dt {
+  display: grid;
+  gap: 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.metricIcon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 0.5rem;
+  background: var(--selected);
+  color: var(--brand-ink);
+}
+
+.metricValue {
+  margin-block-start: 0.25rem;
+  font-size: clamp(1.5rem, 3cqi, 2rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.tabList {
+  width: fit-content;
+  max-width: 100%;
+  height: auto;
+  justify-content: start;
+  flex-wrap: wrap;
+  gap: clamp(0.3rem, 0.9cqi, 0.9rem);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.tabList > button {
+  min-height: 2.75rem;
+  padding-inline: clamp(0.55rem, 1.45cqi, 1.45rem);
+  border: 0;
+  border-radius: 2rem;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: clamp(0.72rem, 0.68rem + 0.23cqi, 0.94rem);
+  font-weight: 540;
+  box-shadow: none;
+  transition-property: background-color, color;
+}
+
+.tabList > button:hover {
+  background: var(--surface-elevated);
+}
+
+.tabList > button[aria-selected="true"] {
+  background: var(--workspace-action);
+  color: var(--workspace-action-ink);
+  font-weight: 650;
+}
+
+@media (forced-colors: active) {
+  .tabList > button[aria-selected="true"] {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.filters > :first-child {
+  flex: 1 1 17rem;
+  min-width: 0;
+}
+
+.filters > :nth-child(2) {
+  flex: 0 1 13rem;
+}
+
+.table {
+  min-width: 45rem;
+}
+
+@container activity (width >= 48rem) {
+  .summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container activity (width < 45rem) {
+  .table :is(th, td):last-child {
+    position: sticky;
+    inset-inline-end: 0;
+    background: var(--card);
+    border-inline-start: 1px solid var(--glass-edge);
+  }
+
+  .table th:last-child {
+    background: var(--surface-elevated);
+  }
+}

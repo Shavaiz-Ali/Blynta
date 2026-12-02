@@ -114,7 +114,7 @@ export interface ActivityStats {
 export interface ListActivitiesOptions {
   page?: number;
   limit?: number;
-  category?: ActivityCategory;
+  category?: ActivityCategory | "account-auth";
   type?: ActivityType;
   status?: ActivityStatus;
   search?: string;

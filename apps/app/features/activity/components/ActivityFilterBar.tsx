@@ -1,70 +1,45 @@
 "use client";
 
-import * as React from "react";
-import { ActivityCategory, ActivityStatus } from "../types";
-import { AppTabs, AppTabItem } from "@blynta/ui";
-import { AppSelect } from "@blynta/ui";
-import { AppInput } from "@blynta/ui";
-import { AppButton, recordListClasses } from "@blynta/ui";
 import {
-  ActivityIcon,
-  FilmIcon,
-  CoinsIcon,
-  CreditCardIcon,
-  UserIcon,
-  UserPlusIcon,
-  SearchIcon,
-  RefreshCwIcon,
-} from "@/features/dashboard/icons";
+  AppButton,
+  AppInput,
+  AppSelect,
+  AppTabs,
+  AppTabsList,
+  AppTabsTrigger,
+} from "@blynta/ui";
+import {
+  Activity,
+  Coins,
+  CreditCard,
+  Film,
+  Gift,
+  ListFilter,
+  Search,
+  UserRound,
+} from "lucide-react";
+import {
+  ActivityCategory,
+  ActivityStatus,
+  type ListActivitiesOptions,
+} from "../types";
+import styles from "./Activity.module.css";
 
-interface ActivityFilterBarProps {
-  activeCategory?: ActivityCategory;
-  onSelectCategory: (category?: ActivityCategory) => void;
-  activeStatus?: ActivityStatus;
-  onSelectStatus: (status?: ActivityStatus) => void;
-  searchQuery: string;
-  onSearchChange: (query: string) => void;
-  onResetFilters: () => void;
-  isFiltered: boolean;
-}
+type Category = ListActivitiesOptions["category"];
 
-const CATEGORY_TABS: AppTabItem[] = [
-  {
-    value: "all",
-    label: "All Activity",
-    icon: <ActivityIcon className="h-3.5 w-3.5" />,
-  },
-  {
-    value: ActivityCategory.JOB,
-    label: "Video Jobs",
-    icon: <FilmIcon className="h-3.5 w-3.5" />,
-  },
-  {
-    value: ActivityCategory.CREDIT,
-    label: "Credits",
-    icon: <CoinsIcon className="h-3.5 w-3.5" />,
-  },
-  {
-    value: ActivityCategory.BILLING,
-    label: "Billing",
-    icon: <CreditCardIcon className="h-3.5 w-3.5" />,
-  },
-  {
-    value: ActivityCategory.ACCOUNT,
-    label: "Account & Auth",
-    icon: <UserIcon className="h-3.5 w-3.5" />,
-  },
-  {
-    value: ActivityCategory.REFERRAL,
-    label: "Referrals",
-    icon: <UserPlusIcon className="h-3.5 w-3.5" />,
-  },
-];
+const tabs = [
+  { value: "all", label: "All Activity", Icon: Activity },
+  { value: ActivityCategory.JOB, label: "Video Jobs", Icon: Film },
+  { value: ActivityCategory.CREDIT, label: "Credits", Icon: Coins },
+  { value: ActivityCategory.BILLING, label: "Billing", Icon: CreditCard },
+  { value: "account-auth", label: "Account & Auth", Icon: UserRound },
+  { value: ActivityCategory.REFERRAL, label: "Referrals", Icon: Gift },
+] as const;
 
-const STATUS_OPTIONS = [
-  { value: "all", label: "All Status" },
+const statusOptions = [
+  { value: "all", label: "All statuses" },
   { value: ActivityStatus.SUCCESS, label: "Success" },
-  { value: ActivityStatus.PENDING, label: "In Progress" },
+  { value: ActivityStatus.PENDING, label: "Processing" },
   { value: ActivityStatus.FAILED, label: "Failed" },
   { value: ActivityStatus.CANCELLED, label: "Cancelled" },
 ];
@@ -74,79 +49,72 @@ export function ActivityFilterBar({
   onSelectCategory,
   activeStatus,
   onSelectStatus,
-  searchQuery,
+  search,
   onSearchChange,
   onResetFilters,
-  isFiltered,
-}: ActivityFilterBarProps) {
-  const currentCategoryValue = activeCategory ?? "all";
-  const currentStatusValue = activeStatus ?? "all";
-
-  const handleTabChange = (val: string) => {
-    if (val === "all") {
-      onSelectCategory(undefined);
-    } else {
-      onSelectCategory(val as ActivityCategory);
-    }
-  };
-
-  const handleStatusChange = (val: string) => {
-    if (val === "all") {
-      onSelectStatus(undefined);
-    } else {
-      onSelectStatus(val as ActivityStatus);
-    }
-  };
-
+}: {
+  activeCategory: Category;
+  onSelectCategory: (category: Category) => void;
+  activeStatus?: ActivityStatus;
+  onSelectStatus: (status?: ActivityStatus) => void;
+  search: string;
+  onSearchChange: (value: string) => void;
+  onResetFilters: () => void;
+}) {
   return (
-    <div className={recordListClasses.toolbar}>
-      {/* ── Category Navigation Tabs using AppTabs ── */}
-      <div className="overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
-        <AppTabs
-          value={currentCategoryValue}
-          onValueChange={handleTabChange}
-          tabs={CATEGORY_TABS}
-          variant="default"
-          size="default"
-          className="w-full sm:w-auto"
+    <div className="min-w-0 space-y-3">
+      <AppTabs
+        value={activeCategory ?? "all"}
+        onValueChange={(value) =>
+          onSelectCategory(value === "all" ? undefined : (value as Category))
+        }
+      >
+        <AppTabsList
+          variant="primary"
+          size="lg"
+          aria-label="Activity categories"
+          className={styles.tabList}
+        >
+          {tabs.map(({ value, label, Icon }) => (
+            <AppTabsTrigger
+              key={value}
+              value={value}
+              variant="primary"
+              size="lg"
+            >
+              <Icon aria-hidden="true" className="size-4" /> {label}
+            </AppTabsTrigger>
+          ))}
+        </AppTabsList>
+      </AppTabs>
+      <div className={styles.filters}>
+        <AppInput
+          type="search"
+          aria-label="Search activity"
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
+          maxLength={200}
+          size="lg"
+          placeholder="Search by action, keyword, or ID..."
+          prefixIcon={<Search aria-hidden="true" className="size-4" />}
+          className="workspace-glass-control"
         />
-      </div>
-
-      {/* ── Search, Status & Clear Controls ── */}
-      <div className="flex flex-wrap items-center gap-2.5">
-        {/* Search Input */}
-        <div className="min-w-[200px] sm:min-w-[240px] flex-1 sm:flex-initial">
-          <AppInput
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search by action, keyword..."
-            size="default"
-            prefixIcon={<SearchIcon className="h-3.5 w-3.5" />}
-            className="bg-background/80"
-          />
-        </div>
-
-        {/* Status Select */}
-        <div className="w-[140px]">
-          <AppSelect
-            value={currentStatusValue}
-            onValueChange={handleStatusChange}
-            size="default"
-            options={STATUS_OPTIONS}
-            className="bg-background/80"
-          />
-        </div>
-
-        {/* Reset Filter Button */}
-        {isFiltered && (
-          <AppButton
-            variant="ghost"
-            size="sm"
-            onClick={onResetFilters}
-            className="h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
-            icon={<RefreshCwIcon className="h-3.5 w-3.5" />}
-          >
-            Reset
+        <AppSelect
+          aria-label="Filter by status"
+          value={activeStatus ?? "all"}
+          onValueChange={(value) =>
+            onSelectStatus(
+              value === "all" ? undefined : (value as ActivityStatus),
+            )
+          }
+          size="lg"
+          options={statusOptions}
+          prefixIcon={<ListFilter aria-hidden="true" className="size-4" />}
+          triggerClassName="workspace-glass-control"
+        />
+        {(activeCategory || activeStatus || search.trim()) && (
+          <AppButton variant="ghost" size="sm" onClick={onResetFilters}>
+            Clear filters
           </AppButton>
         )}
       </div>

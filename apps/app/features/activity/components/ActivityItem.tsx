@@ -1,300 +1,372 @@
 "use client";
 
-import * as React from "react";
+import { useRef } from "react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import {
+  AppBadge,
   AppButton,
-  AppTableRow,
-  appTableRowActionClassName,
-  recordListClasses,
+  AppDialog,
+  AppDropdown,
+  AppStatusBadge,
+  type AppTableColumn,
 } from "@blynta/ui";
+import { DropdownMenuItem } from "@blynta/ui/primitives/dropdown-menu";
 import {
-  FilmIcon,
-  CreditCardIcon,
-  UserIcon,
-  SparklesIcon,
-  KeyRoundIcon,
-  CoinsIcon,
-  UserPlusIcon,
-  ArrowRightIcon,
-  DownloadIcon,
-  Trash2Icon,
-  ShieldIcon,
-  CheckCircleIcon,
-  AlertTriangleIcon,
-} from "@/features/dashboard/icons";
+  CheckCircle2,
+  Coins,
+  CreditCard,
+  Download,
+  Ellipsis,
+  Film,
+  Gift,
+  KeyRound,
+  Shield,
+  Trash2,
+  TriangleAlert,
+  UserRound,
+} from "lucide-react";
+import { formatDate } from "@/features/dashboard/utils";
 import {
-  Activity,
   ActivityCategory,
   ActivityStatus,
   ActivityType,
+  type Activity,
 } from "../types";
 
-interface ActivityItemProps {
-  activity: Activity;
+const categories = {
+  [ActivityCategory.JOB]: {
+    label: "Job",
+    Icon: Film,
+    tone: "bg-primary/10 text-primary",
+  },
+  [ActivityCategory.CREDIT]: {
+    label: "Credits",
+    Icon: Coins,
+    tone: "bg-primary/10 text-primary",
+  },
+  [ActivityCategory.BILLING]: {
+    label: "Billing",
+    Icon: CreditCard,
+    tone: "bg-muted text-foreground",
+  },
+  [ActivityCategory.REFERRAL]: {
+    label: "Referral",
+    Icon: Gift,
+    tone: "bg-muted text-foreground",
+  },
+  [ActivityCategory.AUTH]: {
+    label: "Account",
+    Icon: UserRound,
+    tone: "bg-info/10 text-info",
+  },
+  [ActivityCategory.ACCOUNT]: {
+    label: "Account",
+    Icon: UserRound,
+    tone: "bg-info/10 text-info",
+  },
+  [ActivityCategory.SYSTEM]: {
+    label: "System",
+    Icon: Shield,
+    tone: "bg-muted text-foreground",
+  },
+};
+
+const eventIcons: Partial<
+  Record<ActivityType, { Icon: typeof Film; tone: string }>
+> = {
+  [ActivityType.CLIP_DOWNLOAD]: {
+    Icon: Download,
+    tone: "bg-primary/10 text-primary",
+  },
+  [ActivityType.CLIP_DELETE]: {
+    Icon: Trash2,
+    tone: "bg-destructive/10 text-destructive",
+  },
+  [ActivityType.JOB_DELETE]: {
+    Icon: Trash2,
+    tone: "bg-destructive/10 text-destructive",
+  },
+  [ActivityType.JOB_COMPLETE]: {
+    Icon: CheckCircle2,
+    tone: "bg-success/10 text-success",
+  },
+  [ActivityType.JOB_FAIL]: {
+    Icon: TriangleAlert,
+    tone: "bg-destructive/10 text-destructive",
+  },
+  [ActivityType.AUTH_PASSWORD_CHANGE]: {
+    Icon: KeyRound,
+    tone: "bg-info/10 text-info",
+  },
+  [ActivityType.AUTH_PASSWORD_RESET_COMPLETE]: {
+    Icon: KeyRound,
+    tone: "bg-info/10 text-info",
+  },
+};
+
+const statuses = {
+  [ActivityStatus.SUCCESS]: { label: "Success", tone: "success" },
+  [ActivityStatus.FAILED]: { label: "Failed", tone: "destructive" },
+  [ActivityStatus.PENDING]: { label: "Processing", tone: "warning" },
+  [ActivityStatus.CANCELLED]: { label: "Cancelled", tone: "neutral" },
+} as const;
+
+const detailFields = [
+  ["sourcePlatform", "Platform"],
+  ["clipCount", "Generated clips"],
+  ["amount", "Credit amount"],
+  ["plan", "Plan"],
+  ["creditsGranted", "Credits granted"],
+  ["provider", "Sign-in provider"],
+  ["aiModel", "AI model"],
+  ["stylePreset", "Style preset"],
+  ["jobId", "Job ID"],
+  ["clipId", "Clip ID"],
+] as const;
+
+function metadataText(activity: Activity, key: string) {
+  const value = activity.metadata?.[key];
+  if (typeof value === "number" && Number.isFinite(value))
+    return value.toLocaleString();
+  if (
+    typeof value === "string" &&
+    /^[\p{L}\p{N}][\p{L}\p{N} ._:/+-]{0,119}$/u.test(value)
+  )
+    return value;
+  return undefined;
 }
 
-function getActivityIcon(activity: Activity) {
-  switch (activity.category) {
-    case ActivityCategory.JOB:
-      if (activity.type === ActivityType.CLIP_DOWNLOAD) {
-        return <DownloadIcon className="h-4 w-4 text-emerald-500" />;
-      }
-      if (
-        activity.type === ActivityType.CLIP_DELETE ||
-        activity.type === ActivityType.JOB_DELETE
-      ) {
-        return <Trash2Icon className="h-4 w-4 text-rose-500" />;
-      }
-      if (activity.type === ActivityType.JOB_COMPLETE) {
-        return <CheckCircleIcon className="h-4 w-4 text-emerald-500" />;
-      }
-      if (activity.type === ActivityType.JOB_FAIL) {
-        return <AlertTriangleIcon className="h-4 w-4 text-rose-500" />;
-      }
-      return <FilmIcon className="h-4 w-4 text-primary" />;
-
-    case ActivityCategory.CREDIT:
-      if (activity.type === ActivityType.CREDIT_DEDUCT) {
-        return <CoinsIcon className="h-4 w-4 text-amber-500" />;
-      }
-      return <SparklesIcon className="h-4 w-4 text-indigo-500" />;
-
-    case ActivityCategory.BILLING:
-      return <CreditCardIcon className="h-4 w-4 text-violet-500" />;
-
-    case ActivityCategory.REFERRAL:
-      return <UserPlusIcon className="h-4 w-4 text-pink-500" />;
-
-    case ActivityCategory.AUTH:
-    case ActivityCategory.ACCOUNT:
-      if (
-        activity.type === ActivityType.AUTH_PASSWORD_CHANGE ||
-        activity.type === ActivityType.AUTH_PASSWORD_RESET_COMPLETE
-      ) {
-        return <KeyRoundIcon className="h-4 w-4 text-amber-500" />;
-      }
-      return <UserIcon className="h-4 w-4 text-sky-500" />;
-
-    default:
-      return <ShieldIcon className="h-4 w-4 text-muted-foreground" />;
-  }
-}
-
-function getActivityIconContainerClass(category: ActivityCategory) {
-  switch (category) {
-    case ActivityCategory.JOB:
-      return "bg-primary/10 text-primary border-primary/20";
-    case ActivityCategory.CREDIT:
-      return "bg-amber-500/10 text-amber-500 border-amber-500/20";
-    case ActivityCategory.BILLING:
-      return "bg-violet-500/10 text-violet-500 border-violet-500/20";
-    case ActivityCategory.REFERRAL:
-      return "bg-pink-500/10 text-pink-500 border-pink-500/20";
-    case ActivityCategory.AUTH:
-    case ActivityCategory.ACCOUNT:
-      return "bg-sky-500/10 text-sky-500 border-sky-500/20";
-    default:
-      return "bg-muted text-muted-foreground border-border/70";
-  }
-}
-
-function getCategoryBadge(category: ActivityCategory) {
-  switch (category) {
-    case ActivityCategory.JOB:
-      return (
-        <Badge
-          variant="secondary"
-          className="bg-primary/10 text-primary border-primary/20 text-[11px] font-medium px-2 py-0.5"
-        >
-          Job
-        </Badge>
-      );
-    case ActivityCategory.CREDIT:
-      return (
-        <Badge
-          variant="secondary"
-          className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 text-[11px] font-medium px-2 py-0.5"
-        >
-          Credits
-        </Badge>
-      );
-    case ActivityCategory.BILLING:
-      return (
-        <Badge
-          variant="secondary"
-          className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20 text-[11px] font-medium px-2 py-0.5"
-        >
-          Billing
-        </Badge>
-      );
-    case ActivityCategory.REFERRAL:
-      return (
-        <Badge
-          variant="secondary"
-          className="bg-pink-500/10 text-pink-600 dark:text-pink-400 border-pink-500/20 text-[11px] font-medium px-2 py-0.5"
-        >
-          Referral
-        </Badge>
-      );
-    case ActivityCategory.AUTH:
-    case ActivityCategory.ACCOUNT:
-      return (
-        <Badge
-          variant="secondary"
-          className="bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20 text-[11px] font-medium px-2 py-0.5"
-        >
-          Account
-        </Badge>
-      );
-    default:
-      return (
-        <Badge variant="secondary" className={recordListClasses.neutralBadge}>
-          System
-        </Badge>
-      );
-  }
-}
-
-function getStatusIndicator(status: ActivityStatus) {
-  switch (status) {
-    case ActivityStatus.SUCCESS:
-      return (
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-500">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 inline-block" />
-          <span>Success</span>
-        </span>
-      );
-    case ActivityStatus.PENDING:
-      return (
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-500">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse inline-block" />
-          <span>Processing</span>
-        </span>
-      );
-    case ActivityStatus.FAILED:
-      return (
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-rose-500">
-          <span className="h-1.5 w-1.5 rounded-full bg-rose-500 inline-block" />
-          <span>Failed</span>
-        </span>
-      );
-    case ActivityStatus.CANCELLED:
-      return (
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground inline-block" />
-          <span>Cancelled</span>
-        </span>
-      );
-  }
-}
-
-function formatRelativeTime(dateString: string): string {
-  try {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-
-    if (diffSeconds < 0 || diffSeconds < 60) return "just now";
-    if (diffSeconds < 3600) return `${Math.floor(diffSeconds / 60)}m ago`;
-    if (diffSeconds < 86400) return `${Math.floor(diffSeconds / 3600)}h ago`;
-    if (diffSeconds < 604800) return `${Math.floor(diffSeconds / 86400)}d ago`;
-
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  } catch {
-    return dateString;
-  }
-}
-
-function metaText(value: unknown): string | null {
-  if (value === null || value === undefined) return null;
-  return typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-    ? String(value)
-    : null;
-}
-
-export function ActivityItem({ activity }: ActivityItemProps) {
-  const metaAmount = metaText(activity.metadata?.amount);
-  const metaClipCount = metaText(activity.metadata?.clipCount);
-  const metaPlan = metaText(activity.metadata?.plan);
-  const metaSourcePlatform = metaText(activity.metadata?.sourcePlatform);
-
-  const rawActivityUrl = activity.activityUrl?.trim();
-  const targetUrl = !rawActivityUrl
-    ? null
-    : rawActivityUrl.startsWith("/dashboard/jobs/")
-      ? rawActivityUrl.replace("/dashboard/jobs/", "/jobs/")
-      : rawActivityUrl.startsWith("/") &&
-          rawActivityUrl !== "/" &&
-          !rawActivityUrl.startsWith("//")
-        ? rawActivityUrl
-        : null;
-
-  const isBillingAction = activity.category === ActivityCategory.BILLING;
-
+function ActivityEvent({ activity }: { activity: Activity }) {
+  const { Icon, tone } =
+    eventIcons[activity.type] ??
+    categories[activity.category] ??
+    categories.system;
+  const clipCount = metadataText(activity, "clipCount");
+  const platform = metadataText(activity, "sourcePlatform");
+  const amount = metadataText(activity, "amount");
+  const plan = metadataText(activity, "plan");
   return (
-    <AppTableRow
-      icon={getActivityIcon(activity)}
-      iconClassName={getActivityIconContainerClass(activity.category)}
-      title={activity.title}
-      badges={
-        <>
-          {getCategoryBadge(activity.category)}
-          {getStatusIndicator(activity.status)}
-        </>
+    <div className="flex min-w-0 items-center gap-3">
+      <span
+        className={`grid size-9 shrink-0 place-items-center rounded-lg ${tone}`}
+      >
+        <Icon className="size-4" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <p className="truncate font-semibold" title={activity.title}>
+          {activity.title}
+        </p>
+        {activity.description && (
+          <p
+            className="truncate text-xs text-muted-foreground"
+            title={activity.description}
+          >
+            {activity.description}
+          </p>
+        )}
+        {(clipCount || platform || amount || plan) && (
+          <div className="mt-1 flex flex-wrap gap-1">
+            {platform && (
+              <AppBadge variant="outline">Platform: {platform}</AppBadge>
+            )}
+            {clipCount && (
+              <AppBadge variant="outline">
+                {clipCount} {clipCount === "1" ? "clip" : "clips"}
+              </AppBadge>
+            )}
+            {amount && (
+              <AppBadge variant="outline">
+                {amount} {amount === "1" ? "credit" : "credits"}
+              </AppBadge>
+            )}
+            {plan && <AppBadge variant="outline">Plan: {plan}</AppBadge>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CategoryBadge({ category }: { category: ActivityCategory }) {
+  const { label, tone } = categories[category] ?? categories.system;
+  return (
+    <AppBadge variant="secondary" className={tone}>
+      {label}
+    </AppBadge>
+  );
+}
+
+function StatusBadge({ status }: { status: ActivityStatus }) {
+  const { label, tone } = statuses[status];
+  return (
+    <AppStatusBadge
+      tone={tone}
+      icon={
+        <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
       }
-      description={activity.description}
-      metadata={
-        activity.metadata && (
-          <>
-            {metaAmount && (
-              <span className="inline-flex items-center text-[11px] font-medium text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
-                {metaAmount} {metaAmount === "1" ? "credit" : "credits"}
-              </span>
-            )}
-            {metaClipCount && (
-              <span className="inline-flex items-center text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20">
-                {metaClipCount} {metaClipCount === "1" ? "clip" : "clips"}
-              </span>
-            )}
-            {metaPlan && (
-              <span className="inline-flex items-center text-[11px] font-medium text-violet-500 bg-violet-500/10 px-2 py-0.5 rounded-md border border-violet-500/20">
-                Plan: {metaPlan.toUpperCase()}
-              </span>
-            )}
-            {metaSourcePlatform && (
-              <span className="inline-flex items-center text-[11px] text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-md border border-border/50">
-                Platform: {metaSourcePlatform}
-              </span>
-            )}
-          </>
-        )
+    >
+      {label}
+    </AppStatusBadge>
+  );
+}
+
+function activityHref(rawUrl?: string) {
+  const path = rawUrl?.trim();
+  if (!path?.startsWith("/") || path.startsWith("//") || path.includes("\\"))
+    return;
+  const origin = "https://blynta.invalid";
+  const url = new URL(path, origin);
+  if (url.origin !== origin || url.pathname === "/") return;
+  const pathname = url.pathname.replace(/^\/dashboard\/jobs\//, "/jobs/");
+  return pathname + url.search + url.hash;
+}
+
+type ViewDetails = (
+  activity: Activity,
+  trigger: HTMLButtonElement | null,
+) => void;
+
+function ActivityActions({
+  activity,
+  onView,
+}: {
+  activity: Activity;
+  onView: ViewDetails;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const href = activityHref(activity.activityUrl);
+  return (
+    <AppDropdown
+      align="end"
+      trigger={
+        <AppButton
+          ref={trigger}
+          variant="outline"
+          size="icon-sm"
+          aria-label={`Actions for ${activity.title}`}
+        >
+          <Ellipsis aria-hidden="true" />
+        </AppButton>
       }
-      timestamp={formatRelativeTime(activity.createdAt)}
-      timestampTitle={new Date(activity.createdAt).toLocaleString()}
-      action={
-        targetUrl && (
-          <Link href={targetUrl} className="shrink-0">
-            <AppButton
-              variant="outline"
-              size="sm"
-              icon={<ArrowRightIcon className="h-3 w-3 opacity-70" />}
-              iconPosition="right"
-              className={appTableRowActionClassName}
-            >
-              {isBillingAction ? "Manage" : "View"}
-            </AppButton>
-          </Link>
-        )
-      }
-    />
+    >
+      <DropdownMenuItem onClick={() => onView(activity, trigger.current)}>
+        View Details
+      </DropdownMenuItem>
+      {href && (
+        <DropdownMenuItem render={<Link href={href} />}>
+          {activity.category === ActivityCategory.BILLING
+            ? "Manage billing"
+            : "Open related page"}
+        </DropdownMenuItem>
+      )}
+    </AppDropdown>
+  );
+}
+
+export function activityColumns(
+  onView: ViewDetails,
+): AppTableColumn<Activity>[] {
+  return [
+    {
+      id: "event",
+      label: "Event",
+      cell: (activity) => <ActivityEvent activity={activity} />,
+    },
+    {
+      id: "category",
+      label: "Category",
+      className: "w-[14%]",
+      cell: ({ category }) => <CategoryBadge category={category} />,
+    },
+    {
+      id: "status",
+      label: "Status",
+      className: "w-[15%]",
+      cell: ({ status }) => <StatusBadge status={status} />,
+    },
+    {
+      id: "date",
+      label: "Date & Time",
+      className: "w-[23%] whitespace-nowrap",
+      cell: ({ createdAt }) => (
+        <time dateTime={createdAt}>{formatDate(createdAt)}</time>
+      ),
+    },
+    {
+      id: "actions",
+      label: "Actions",
+      className: "w-20",
+      align: "right",
+      cell: (activity) => (
+        <ActivityActions activity={activity} onView={onView} />
+      ),
+    },
+  ];
+}
+
+export function ActivityDetails({
+  activity,
+  onClose,
+  finalFocus,
+}: {
+  activity: Activity | null;
+  onClose: () => void;
+  finalFocus: () => HTMLButtonElement | false;
+}) {
+  return (
+    <AppDialog
+      open={!!activity}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={activity?.title ?? "Activity details"}
+      description={activity?.description}
+      finalFocus={finalFocus}
+    >
+      {activity && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            <CategoryBadge category={activity.category} />
+            <StatusBadge status={activity.status} />
+          </div>
+          <dl className="grid grid-cols-[minmax(6.5rem,1fr)_minmax(0,2fr)] gap-2 text-sm [&>dt]:text-muted-foreground [&>dd]:break-words">
+            <dt>Date &amp; time</dt>
+            <dd>
+              <time dateTime={activity.createdAt}>
+                {new Date(activity.createdAt).toLocaleString()}
+              </time>
+            </dd>
+            <dt>Event ID</dt>
+            <dd className="font-mono text-xs">{activity._id}</dd>
+            <dt>Action</dt>
+            <dd>{activity.type}</dd>
+            {activity.entityId &&
+              ["job", "clip", "project"].includes(
+                activity.entityType ?? "",
+              ) && (
+                <>
+                  <dt>Related ID</dt>
+                  <dd className="font-mono text-xs">{activity.entityId}</dd>
+                </>
+              )}
+            {detailFields.map(([key, label]) => {
+              const value = metadataText(activity, key);
+              return value === undefined ? null : (
+                <DetailField key={key} label={label} value={value} />
+              );
+            })}
+          </dl>
+        </div>
+      )}
+    </AppDialog>
+  );
+}
+
+function DetailField({ label, value }: { label: string; value: string }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </>
   );
 }

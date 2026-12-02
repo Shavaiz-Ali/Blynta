@@ -1,87 +1,39 @@
 "use client";
 
-import * as React from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
-import { useCurrentUser } from "@/features/auth/queries";
-import { PageContent } from "@/components/layout/PageContent";
-
-import { InviteMembersDialog } from "@/features/dashboard/components/InviteMembersDialog";
-import { AppButton } from "@blynta/ui";
-import { AppTable, AppListEmptyState } from "@blynta/ui";
-import { ActivityFilterBar } from "./ActivityFilterBar";
-import { ActivityItem } from "./ActivityItem";
-import { ActivitySkeleton } from "./ActivitySkeleton";
-import { useActivities, useActivityStats, activityKeys } from "../queries";
-import { ActivityCategory, ActivityStatus } from "../types";
 import {
-  ActivityIcon,
-  FilmIcon,
-  CoinsIcon,
-  CreditCardIcon,
-  PlusIcon,
-  RefreshCwIcon,
-  UserPlusIcon,
-  UserIcon,
-} from "@/features/dashboard/icons";
-import { cn } from "@/lib/utils";
+  AppButton,
+  AppListEmptyState,
+  AppQueryState,
+  AppSkeleton,
+  AppTable,
+} from "@blynta/ui";
+import {
+  Activity as ActivityIcon,
+  Film as FilmIcon,
+  Coins as CoinsIcon,
+  CreditCard as CreditCardIcon,
+  Plus as PlusIcon,
+  FilterX,
+  UserRoundPlus as UserPlusIcon,
+  UserRound as UserIcon,
+} from "lucide-react";
+import { useCurrentUser } from "@/features/auth/queries";
 import type { UserPlan } from "@/features/auth/types";
-
-/* -------------------------------------------------------------------------- */
-/*                               Stats Cards                                  */
-/* -------------------------------------------------------------------------- */
-
-interface StatCardProps {
-  label: string;
-  value: number;
-  subtext: string;
-  icon: React.ReactNode;
-  iconBg: string;
-  isLoading?: boolean;
-}
-
-function StatCard({
-  label,
-  value,
-  subtext,
-  icon,
-  iconBg,
-  isLoading,
-}: StatCardProps) {
-  return (
-    <div className="relative overflow-hidden rounded-xl border border-border/70 bg-card/60 backdrop-blur-sm p-4 hover:border-primary/40 hover:bg-card/90 transition-all duration-200 shadow-2xs flex flex-col justify-between gap-3 min-h-[105px]">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
-          {label}
-        </span>
-        <div
-          className={cn(
-            "h-8 w-8 rounded-lg flex items-center justify-center shrink-0 border shadow-2xs",
-            iconBg,
-          )}
-        >
-          {icon}
-        </div>
-      </div>
-      <div className="space-y-0.5">
-        {isLoading ? (
-          <div className="h-8 sm:h-9 w-16 rounded-md bg-muted animate-pulse" />
-        ) : (
-          <p className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
-            {value.toLocaleString()}
-          </p>
-        )}
-        <p className="text-xs text-muted-foreground font-medium truncate">
-          {subtext}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*                                Empty State                                 */
-/* -------------------------------------------------------------------------- */
+import { PageContent } from "@/components/layout/PageContent";
+import { InviteMembersDialog } from "@/features/dashboard/components/InviteMembersDialog";
+import { ActivityFilterBar } from "./ActivityFilterBar";
+import { activityColumns, ActivityDetails } from "./ActivityItem";
+import { useActivities, useActivityStats } from "../queries";
+import {
+  ActivityCategory,
+  type Activity,
+  type ActivityStatus,
+  type ListActivitiesOptions,
+} from "../types";
+import styles from "./Activity.module.css";
 
 function EmptyState({
   category,
@@ -90,7 +42,7 @@ function EmptyState({
   onReset,
   onInvite,
 }: {
-  category?: ActivityCategory;
+  category: ListActivitiesOptions["category"];
   hasQueryFilters: boolean;
   plan: UserPlan;
   onReset: () => void;
@@ -98,7 +50,7 @@ function EmptyState({
 }) {
   const router = useRouter();
 
-  const content = React.useMemo(() => {
+  const content = useMemo(() => {
     if (hasQueryFilters) {
       return {
         title: "No activity matching filters",
@@ -106,7 +58,7 @@ function EmptyState({
           "Try changing your search keywords or status to find what you're looking for.",
         buttonLabel: "Reset All Filters",
         icon: <ActivityIcon className="h-6 w-6 text-muted-foreground" />,
-        buttonIcon: <RefreshCwIcon className="h-3.5 w-3.5" />,
+        buttonIcon: <FilterX className="h-3.5 w-3.5" />,
         action: onReset,
         variant: "outline" as const,
       };
@@ -143,7 +95,7 @@ function EmptyState({
               ? "Upgrade your plan for more credits and room to create more clips."
               : "Credit usage and balance adjustments will appear here as you create clips.",
           buttonLabel: plan === "free" ? "Upgrade now" : "View billing",
-          icon: <CoinsIcon className="h-6 w-6 text-amber-500" />,
+          icon: <CoinsIcon className="h-6 w-6 text-primary" />,
           buttonIcon: <CreditCardIcon className="h-3.5 w-3.5" />,
           action: () => router.push("/billing"),
           variant: "default" as const,
@@ -156,12 +108,12 @@ function EmptyState({
               ? "Choose a paid plan when you need more credits and higher creation limits."
               : "Plan changes, renewals, and payment events will appear here.",
           buttonLabel: plan === "free" ? "Upgrade now" : "Manage billing",
-          icon: <CreditCardIcon className="h-6 w-6 text-violet-500" />,
+          icon: <CreditCardIcon className="h-6 w-6 text-primary" />,
           buttonIcon: <CreditCardIcon className="h-3.5 w-3.5" />,
           action: () => router.push("/billing"),
           variant: "default" as const,
         };
-      case ActivityCategory.ACCOUNT:
+      case "account-auth":
         return {
           title: "No account activity yet",
           description:
@@ -196,7 +148,7 @@ function EmptyState({
         variant={content.variant}
         size="sm"
         onClick={content.action}
-        className="h-9 text-xs font-semibold cursor-pointer shadow-sm"
+
         icon={content.buttonIcon}
       >
         {content.buttonLabel}
@@ -205,241 +157,229 @@ function EmptyState({
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*                            Main Activity Page                              */
-/* -------------------------------------------------------------------------- */
+const PAGE_SIZE = 15;
 
-const LIMIT = 15;
-
-export function ActivityPage() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const { data: profile } = useCurrentUser();
-
-  const [activeCategory, setActiveCategory] = React.useState<
-    ActivityCategory | undefined
-  >(undefined);
-  const [activeStatus, setActiveStatus] = React.useState<
-    ActivityStatus | undefined
-  >(undefined);
-  const [searchQuery, setSearchQuery] = React.useState("");
-  const [debouncedSearch, setDebouncedSearch] = React.useState("");
-  const [page, setPage] = React.useState(1);
-  const [inviteOpen, setInviteOpen] = React.useState(false);
-
-  // Debounce search input
-  React.useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 350);
-    return () => clearTimeout(t);
-  }, [searchQuery]);
-
-  // Reset page to 1 when filters change
-  const handleCategoryChange = (cat?: ActivityCategory) => {
-    setActiveCategory(cat);
-    setPage(1);
-  };
-
-  const handleStatusChange = (status?: ActivityStatus) => {
-    setActiveStatus(status);
-    setPage(1);
-  };
-
-  const handleSearchChange = (q: string) => {
-    setSearchQuery(q);
-    setPage(1);
-  };
-
-  const handleResetFilters = () => {
-    setActiveCategory(undefined);
-    setActiveStatus(undefined);
-    setSearchQuery("");
-    setPage(1);
-  };
-
-  const handleRefresh = () => {
-    queryClient.invalidateQueries({ queryKey: activityKeys.all });
-  };
-
-  const listTopRef = React.useRef<HTMLDivElement>(null);
-
-  const goToPage = (next: number) => {
-    const clamped = Math.min(Math.max(1, next), totalPages);
-    setPage(clamped);
-    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  const { data, isLoading, isFetching, isError } = useActivities({
-    page,
-    limit: LIMIT,
-    category: activeCategory,
-    status: activeStatus,
-    search: debouncedSearch || undefined,
-  });
-
-  const activities = data?.activities ?? [];
-  const total = data?.total ?? 0;
-  const totalPages = Math.max(1, data?.totalPages ?? 1);
-
-  const { data: activityStats, isLoading: isStatsLoading } = useActivityStats();
-  const stats = {
-    total: activityStats?.total ?? 0,
-    jobsCount: activityStats?.jobsCount ?? 0,
-    jobsCompleted: activityStats?.jobsCompleted ?? 0,
-    creditsUsed: activityStats?.creditsUsed ?? 0,
-    billingEvents: activityStats?.billingEvents ?? 0,
-  };
-
-  const isFiltered = Boolean(
-    activeCategory || activeStatus || searchQuery.trim(),
-  );
-  const hasQueryFilters = Boolean(activeStatus || searchQuery.trim());
-
-  const contextualToolbar = (
-    <div className="flex items-center gap-2">
-      <span className="text-xs font-mono text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-md">
-        {total} events
-      </span>
-    </div>
-  );
+function ActivitySummary() {
+  const stats = useActivityStats();
+  const data = stats.data;
+  const metrics = [
+    {
+      label: "Total Events",
+      value: data?.total,
+      Icon: ActivityIcon,
+      context: "Lifetime activity",
+    },
+    {
+      label: "Jobs & Clips",
+      value: data?.jobsCount,
+      Icon: FilmIcon,
+      context: data && `${data.jobsCompleted.toLocaleString()} completed jobs`,
+    },
+    {
+      label: "Credits Used",
+      value: data?.creditsUsed,
+      Icon: CoinsIcon,
+      context: "Recorded credit deductions",
+    },
+    {
+      label: "Billing Events",
+      value: data?.billingEvents,
+      Icon: CreditCardIcon,
+      context: "Payments and plan changes",
+    },
+  ];
 
   return (
-    <PageContent toolbar={contextualToolbar}>
-      <div className="w-full space-y-5 pb-16">
-        {/* ── Page Header Lockup ── */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-border/60">
+    <section
+      aria-label="Activity summary"
+      aria-busy={stats.isPending || undefined}
+    >
+      <dl className={styles.summary}>
+        {metrics.map(({ label, value, Icon, context }) => (
+          <div className={styles.metric} key={label}>
+            <dt>
+              <span className={styles.metricIcon}>
+                <Icon className="size-4" aria-hidden="true" />
+              </span>
+              {label}
+            </dt>
+            <dd>
+              {stats.isPending ? (
+                <AppSkeleton className="my-1.5 h-7 w-14" />
+              ) : value === undefined ? (
+                <p className="my-1 text-sm text-muted-foreground">
+                  Unavailable
+                </p>
+              ) : (
+                <p className={styles.metricValue}>{value.toLocaleString()}</p>
+              )}
+              {context && (
+                <p className="mt-1 text-xs text-muted-foreground">{context}</p>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {stats.isError && (
+        <div
+          className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+          role="status"
+        >
+          <p>Could not load the activity summary.</p>
+          <AppButton
+            variant="ghost"
+            size="sm"
+            isLoading={stats.isFetching}
+            onClick={() => void stats.refetch()}
+          >
+            Try again
+          </AppButton>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function ActivityPage() {
+  const { data: profile } = useCurrentUser();
+  const [category, setCategory] = useState<ListActivitiesOptions["category"]>();
+  const [status, setStatus] = useState<ActivityStatus>();
+  const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [activeDetails, setActiveDetails] = useState<Activity | null>(null);
+  const [detailsTrigger, setDetailsTrigger] =
+    useState<HTMLButtonElement | null>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const next = search.trim();
+    if (next === appliedSearch) return;
+    const timer = setTimeout(() => {
+      setAppliedSearch(next);
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [search, appliedSearch]);
+
+  const log = useActivities({
+    page,
+    limit: PAGE_SIZE,
+    category,
+    status,
+    search: appliedSearch || undefined,
+  });
+  const rows = log.data?.activities ?? [];
+  const total = log.data?.total ?? 0;
+  const totalPages = Math.max(1, log.data?.totalPages ?? 1);
+  const columns = activityColumns((activity, trigger) => {
+    setDetailsTrigger(trigger);
+    setActiveDetails(activity);
+  });
+
+  function resetFilters() {
+    setCategory(undefined);
+    setStatus(undefined);
+    setSearch("");
+    setAppliedSearch("");
+    setPage(1);
+  }
+
+  return (
+    <PageContent>
+      <div className={styles.page}>
+        <div className={styles.heading}>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              Activity Log<span className="text-primary">.</span>
-            </h1>
-            <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-              Audit trail of clips created, AI processing jobs, credits spent,
-              and account security.
+            <h1>Activity Log</h1>
+            <p>
+              Track your video processing jobs, account activity, credit usage,
+              and billing events.
             </p>
           </div>
-
-          <div className="flex items-center gap-2.5 self-start md:self-auto">
-            {/* Refresh Action */}
-            <AppButton
-              variant="outline"
-              size="sm"
-              onClick={handleRefresh}
-              disabled={isFetching}
-              icon={
-                <RefreshCwIcon
-                  className={cn(
-                    "h-3.5 w-3.5",
-                    isFetching && "animate-spin text-primary",
-                  )}
-                />
-              }
-              className="h-9 text-xs font-semibold cursor-pointer shadow-2xs border-border/70"
-            >
-              {isFetching ? "Refreshing..." : "Refresh"}
-            </AppButton>
-
-            {/* Primary Action Button */}
-            <AppButton
-              variant="default"
-              size="sm"
-              onClick={() => router.push("/dashboard")}
-              icon={<PlusIcon className="h-4 w-4" />}
-              className="h-9 font-semibold shadow-sm cursor-pointer"
-            >
-              Create New Clips
-            </AppButton>
-          </div>
+          <AppButton
+            nativeButton={false}
+            render={<Link href="/dashboard" role="link" />}
+            icon={<PlusIcon className="size-4" aria-hidden="true" />}
+          >
+            Create New Clips
+          </AppButton>
         </div>
 
-        {/* ── Stats Summary Row ── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-          <StatCard
-            label="Total Events"
-            value={stats.total}
-            isLoading={isStatsLoading}
-            subtext="Lifetime account actions"
-            icon={<ActivityIcon className="h-4 w-4 text-foreground" />}
-            iconBg="bg-muted text-foreground border-border/60"
-          />
-          <StatCard
-            label="Jobs & Clips"
-            value={stats.jobsCount}
-            isLoading={isStatsLoading}
-            subtext={`${stats.jobsCompleted} successfully processed`}
-            icon={<FilmIcon className="h-4 w-4 text-primary" />}
-            iconBg="bg-primary/10 text-primary border-primary/20"
-          />
-          <StatCard
-            label="Credits Used"
-            value={stats.creditsUsed}
-            isLoading={isStatsLoading}
-            subtext="AI transcription & rendering"
-            icon={<CoinsIcon className="h-4 w-4 text-amber-500" />}
-            iconBg="bg-amber-500/10 text-amber-500 border-amber-500/20"
-          />
-          <StatCard
-            label="Billing Events"
-            value={stats.billingEvents}
-            isLoading={isStatsLoading}
-            subtext="Invoices, plans & checkout"
-            icon={<CreditCardIcon className="h-4 w-4 text-violet-500" />}
-            iconBg="bg-violet-500/10 text-violet-500 border-violet-500/20"
-          />
-        </div>
+        <ActivitySummary />
 
-        {/* ── Filter & Search Toolbar ── */}
         <ActivityFilterBar
-          activeCategory={activeCategory}
-          onSelectCategory={handleCategoryChange}
-          activeStatus={activeStatus}
-          onSelectStatus={handleStatusChange}
-          searchQuery={searchQuery}
-          onSearchChange={handleSearchChange}
-          onResetFilters={handleResetFilters}
-          isFiltered={isFiltered}
+          activeCategory={category}
+          onSelectCategory={(next) => {
+            setCategory(next);
+            setPage(1);
+          }}
+          activeStatus={status}
+          onSelectStatus={(next) => {
+            setStatus(next);
+            setPage(1);
+          }}
+          search={search}
+          onSearchChange={setSearch}
+          onResetFilters={resetFilters}
         />
 
-        {/* ── Feed Content Section ── */}
         <AppTable
-          label="Activity records"
-          data={activities}
+          label="Activity events"
+          scrollLabel="Scrollable activity table"
+          data={rows}
+          columns={columns}
+          tableClassName={styles.table}
+          density="compact"
           getRowKey={(activity) => activity._id}
-          renderRow={(activity) => <ActivityItem activity={activity} />}
-          isLoading={isLoading}
-          loadingState={<ActivitySkeleton />}
-          isFetching={isFetching}
-          contentRef={listTopRef}
+          loadingLabel="Loading activity events"
+          skeletonRows={5}
+          isLoading={log.isPending}
+          isFetching={log.isFetching}
+          contentRef={tableRef}
           errorState={
-            isError && (
-              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-8 text-center text-sm text-destructive font-medium shadow-xs">
-                Failed to load activity log. Please check your connection and
-                try refreshing.
-              </div>
+            log.isError && (
+              <AppQueryState
+                title="Could not load activity"
+                description="Check your connection and try again."
+                onRetry={() => void log.refetch()}
+                retrying={log.isFetching}
+              />
             )
           }
           emptyState={
             <EmptyState
-              category={activeCategory}
-              hasQueryFilters={hasQueryFilters}
+              category={category}
+              hasQueryFilters={Boolean(status || appliedSearch)}
               plan={profile?.plan ?? "free"}
-              onReset={handleResetFilters}
+              onReset={resetFilters}
               onInvite={() => setInviteOpen(true)}
             />
           }
           pagination={
             total > 0
               ? {
-                  page,
+                  page: log.data?.page ?? page,
                   totalPages,
                   total,
-                  pageSize: LIMIT,
-                  visibleCount: activities.length,
+                  pageSize: log.data?.limit ?? PAGE_SIZE,
+                  visibleCount: rows.length,
                   itemLabel: "events",
-                  onPageChange: goToPage,
+                  disabled: log.isPlaceholderData,
+                  onPageChange: (next) => {
+                    setPage(Math.min(Math.max(1, next), totalPages));
+                    tableRef.current?.scrollIntoView({ block: "start" });
+                  },
                 }
               : undefined
           }
         />
       </div>
+      <ActivityDetails
+        activity={activeDetails}
+        onClose={() => setActiveDetails(null)}
+        finalFocus={() => detailsTrigger ?? false}
+      />
       <InviteMembersDialog open={inviteOpen} onOpenChange={setInviteOpen} />
     </PageContent>
   );

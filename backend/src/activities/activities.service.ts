@@ -54,7 +54,7 @@ export interface CreateActivityInput {
 export interface ListActivitiesOptions {
   page?: number;
   limit?: number;
-  category?: ActivityCategory;
+  category?: ActivityCategory | 'account-auth';
   type?: ActivityType;
   status?: ActivityStatus;
   search?: string;
@@ -251,18 +251,28 @@ export class ActivitiesService {
     const skip = (page - 1) * limit;
 
     const search = options.search?.trim();
+    const keyword = search && new RegExp(this.escapeRegExp(search), 'i');
+    const searchId =
+      search && /^[a-f\d]{24}$/i.test(search)
+        ? new Types.ObjectId(search)
+        : undefined;
+    const category =
+      options.category === 'account-auth'
+        ? { $in: [ActivityCategory.ACCOUNT, ActivityCategory.AUTH] }
+        : options.category;
 
     const filter: Record<string, unknown> = {
       userId: userObjectId,
-      ...(options.category && { category: options.category }),
+      ...(category && { category }),
       ...(options.type && { type: options.type }),
       ...(options.status && { status: options.status }),
-      ...(search && {
+      ...(keyword && {
         $or: [
-          { title: new RegExp(this.escapeRegExp(search), 'i') },
-          { description: new RegExp(this.escapeRegExp(search), 'i') },
-          { type: new RegExp(this.escapeRegExp(search), 'i') },
-          { entityType: new RegExp(this.escapeRegExp(search), 'i') },
+          { title: keyword },
+          { description: keyword },
+          { type: keyword },
+          { entityType: keyword },
+          ...(searchId ? [{ _id: searchId }, { entityId: searchId }] : []),
         ],
       }),
     };
