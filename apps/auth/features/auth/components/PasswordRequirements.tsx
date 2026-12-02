@@ -9,7 +9,10 @@ export function PasswordRequirements({
   password: string;
 }) {
   return (
-    <ul id={id} className="mt-2 space-y-1 text-xs text-muted-foreground">
+    <ul
+      id={id}
+      className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+    >
       {passwordRequirements.map(({ label, test }) => {
         const met = test(password);
         const Icon = met ? Check : Circle;

@@ -67,7 +67,7 @@ function SignupForm({
             {...field}
             label="Full name"
             type="text"
-            placeholder="Jane Doe"
+            placeholder="Enter your full name"
             autoComplete="name"
             prefixIcon={<UserRound className="size-4" aria-hidden="true" />}
             required
@@ -167,7 +167,7 @@ function SignupForm({
           className="h-11 w-full font-semibold"
           isLoading={showLoading}
         >
-          {showLoading ? "Creating account…" : "Create account"}
+          {showLoading ? "Creating account…" : "Sign up"}
         </AppButton>
       </div>
 

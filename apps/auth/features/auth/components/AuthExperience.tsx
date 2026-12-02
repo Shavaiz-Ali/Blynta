@@ -14,23 +14,21 @@ export function AuthExperience({ children }: { children: ReactNode }) {
       }
       content={
         <>
-          <div className={styles.photo}>
+          <div className={styles.message}>
+            <p className={styles.headline}>AI video clipping for creators.</p>
+            <p className={styles.description}>
+              Turn long videos into engaging clips, add captions, and publish
+              faster with AI.
+            </p>
+          </div>
+          <div className={styles.illustration}>
             <Image
-              src="/auth-editing-workspace.webp"
+              src="/auth-editor-showcase.webp"
               alt=""
               fill
-              sizes="(min-width: 768px) 44vw, 1px"
-              className="object-cover object-center"
+              sizes="(min-width: 1440px) 540px, (min-width: 768px) 40vw, 1px"
+              className="object-contain"
             />
-          </div>
-          <div className={styles.message}>
-            <p className={styles.headline}>
-              Turn your videos into <strong>standout content.</strong>
-            </p>
-            <p className={styles.description}>
-              Clip, caption, edit, and publish with AI — all in one creative
-              workspace.
-            </p>
           </div>
         </>
       }

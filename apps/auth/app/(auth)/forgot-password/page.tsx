@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Mail } from "lucide-react";
 import { AuthCard, ForgotPasswordForm } from "@/features/auth";
-import { AuthStepIcon } from "@/features/auth/components/AuthCard";
+import { AuthLoginFooter } from "@/features/auth/components/AuthCard";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
@@ -20,12 +19,9 @@ export default async function ForgotPasswordPage({
     redirect(`/reset-password?token=${encodeURIComponent(token)}`);
   return (
     <AuthCard
-      backToSignIn
+      footer={<AuthLoginFooter prompt="Remember your password?" />}
       header={
         <>
-          <AuthStepIcon>
-            <Mail />
-          </AuthStepIcon>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Forgot your password?
           </h1>

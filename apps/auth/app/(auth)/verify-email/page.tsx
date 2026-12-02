@@ -1,21 +1,22 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { Mail, ShieldCheck } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Mail } from "lucide-react";
 import { AppButton, AppInput, AppSpinner } from "@blynta/ui";
 import { AuthCard } from "@/features/auth";
-import { AuthStepIcon } from "@/features/auth/components/AuthCard";
+import { AuthLoginFooter } from "@/features/auth/components/AuthCard";
 import { useVerifyOtp, useResendOtp } from "@/features/auth/queries";
 
 function VerificationForm() {
   const search = useSearchParams();
+  const router = useRouter();
   const [email, setEmail] = useState(search.get("email") || "");
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const verify = useVerifyOtp({
-    onSuccess: () => window.location.assign("/login"),
+    onSuccess: () => router.replace("/login"),
     onError: () =>
       setError("Invalid or expired code. Request a new code and try again."),
   });
@@ -26,12 +27,9 @@ function VerificationForm() {
   });
   return (
     <AuthCard
-      backToSignIn
+      footer={<AuthLoginFooter />}
       header={
         <>
-          <AuthStepIcon>
-            <ShieldCheck />
-          </AuthStepIcon>
           <h1>Verify your email</h1>
           <p className="text-sm text-muted-foreground">
             Enter the six-digit code from your email to verify your account.

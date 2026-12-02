@@ -78,7 +78,7 @@ function SocialLoginButtons({
           socialProvider="google"
           type="button"
           size="lg"
-          className="min-h-11"
+          className="min-h-11 rounded-lg bg-transparent shadow-none hover:bg-muted/60"
           disabled={facebookLoading}
           isLoading={googleLoading}
           onClick={onGoogleClick}
@@ -92,7 +92,7 @@ function SocialLoginButtons({
           socialProvider="facebook"
           type="button"
           size="lg"
-          className="min-h-11"
+          className="min-h-11 rounded-lg bg-transparent shadow-none hover:bg-muted/60"
           disabled={googleLoading}
           isLoading={facebookLoading}
           onClick={onFacebookClick}

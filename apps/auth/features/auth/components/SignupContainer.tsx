@@ -165,7 +165,7 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
             Create your account
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Start creating, clipping, and publishing with AI.
+            Get started with Blynta in seconds.
           </p>
         </>
       }
@@ -176,7 +176,7 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
             href={loginUrl}
             className="font-medium text-primary underline-offset-4 hover:underline"
           >
-            Sign in
+            Log in
           </Link>
         </p>
       }
@@ -193,7 +193,7 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
       />
       {showSocialSection && (
         <div className="space-y-4">
-          <AuthDivider text="Or sign up with" />
+          <AuthDivider />
           <SocialLoginButtons
             onFacebookClick={() => handleSocial("facebook")}
             onGoogleClick={() => handleSocial("google")}

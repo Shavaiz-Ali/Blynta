@@ -16,15 +16,16 @@
 
 .identity-showcase-form h1 {
   font-family: var(--font-sans);
-  font-size: clamp(1.875rem, 3vw, 2.5rem);
+  font-size: clamp(1.875rem, 2.65vw, 2.375rem);
   font-weight: 700;
   letter-spacing: -0.045em;
   line-height: 1.12;
 }
 
 .identity-showcase-form [data-slot="input"] {
-  min-height: 2.875rem;
-  background: var(--background);
+  min-height: 2.75rem;
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--card) 88%, var(--muted));
   box-shadow: none;
 }
 
@@ -37,12 +38,34 @@
 }
 
 .identity-showcase-form form {
-  row-gap: 1.15rem;
+  row-gap: 1rem;
 }
 
 .identity-showcase-form [data-slot="button"][type="submit"] {
   min-height: 2.875rem;
+  border-radius: var(--radius);
+  font-weight: 650;
   box-shadow: none;
+}
+
+.identity-showcase-form [data-slot="input"] + button[aria-pressed] {
+  inset-inline-end: 0.125rem;
+  display: grid;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  place-items: center;
+}
+
+@media (pointer: coarse) {
+  .identity-showcase-form [data-slot="input"] + button[aria-pressed] {
+    inset-inline-end: 0;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+  }
+
+  .identity-showcase-form [data-slot="input"]:has(+ button[aria-pressed]) {
+    padding-inline-end: 3rem;
+  }
 }
 
 @media (max-width: 47.99rem) {

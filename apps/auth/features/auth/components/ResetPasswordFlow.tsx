@@ -3,16 +3,16 @@
 import { useId, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, LockKeyhole, RefreshCw } from "lucide-react";
+import { ArrowRight, LockKeyhole, RefreshCw } from "lucide-react";
 import { AppButton, AppInput, AppSpinner } from "@blynta/ui";
 import { ApiError } from "@/config/axiosClient";
 import { passwordSchema } from "@/lib/validators/auth.schema";
-import { AuthCard, AuthStepIcon } from "./AuthCard";
+import { AuthCard, AuthLoginFooter } from "./AuthCard";
 import { PasswordRequirements } from "./PasswordRequirements";
 import { useResetPassword, useResetTokenValidation } from "../reset-password";
 
 function ResetCard({ children }: { children: ReactNode }) {
-  return <AuthCard backToSignIn>{children}</AuthCard>;
+  return <AuthCard footer={<AuthLoginFooter />}>{children}</AuthCard>;
 }
 
 function ResetLinkStatus({
@@ -38,26 +38,6 @@ function ResetLinkStatus({
         {children}
       </div>
     </ResetCard>
-  );
-}
-
-function Heading({
-  icon,
-  title,
-  description,
-}: {
-  icon: ReactNode;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="mb-6 space-y-3">
-      <AuthStepIcon>{icon}</AuthStepIcon>
-      <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        {description}
-      </p>
-    </div>
   );
 }
 
@@ -98,23 +78,23 @@ function ResetFlow({ token }: { token: string }) {
 
   if (reset.isSuccess)
     return (
-      <ResetCard>
-        <Heading
-          icon={<CheckCircle2 className="size-6" aria-hidden="true" />}
-          title="Password updated"
-          description="Your password has been updated successfully. You can now sign in with your new password."
-        />
+      <ResetLinkStatus
+        title="Password updated"
+        description="Your password has been updated successfully. You can now log in with your new password."
+      >
         <p className="text-sm leading-relaxed text-muted-foreground">
           For your security, your previous sessions have been signed out.
         </p>
         <AppButton
           className="mt-6 h-10 w-full"
-          onClick={() => window.location.assign("/login")}
+          render={<Link href="/login" />}
+          nativeButton={false}
+          role="link"
         >
-          Continue to sign in{" "}
+          Continue to log in{" "}
           <ArrowRight className="size-4" aria-hidden="true" />
         </AppButton>
-      </ResetCard>
+      </ResetLinkStatus>
     );
 
   if (malformed || rejected || validation.data?.valid === false)
@@ -168,12 +148,17 @@ function ResetFlow({ token }: { token: string }) {
     return <ResetPasswordLoading />;
 
   return (
-    <ResetCard>
-      <Heading
-        icon={<LockKeyhole className="size-6" aria-hidden="true" />}
-        title="Reset your password"
-        description="Create a new password for your account."
-      />
+    <AuthCard
+      header={
+        <>
+          <h1>Reset your password</h1>
+          <p className="text-sm text-muted-foreground">
+            Create a new password for your account.
+          </p>
+        </>
+      }
+      footer={<AuthLoginFooter />}
+    >
       <form
         className="flex flex-col gap-4"
         noValidate
@@ -260,6 +245,6 @@ function ResetFlow({ token }: { token: string }) {
           {reset.isPending ? "Updating password…" : "Reset password"}
         </AppButton>
       </form>
-    </ResetCard>
+    </AuthCard>
   );
 }

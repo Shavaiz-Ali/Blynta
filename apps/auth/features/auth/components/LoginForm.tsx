@@ -233,22 +233,8 @@ function LoginForm({
           isLoading={isSubmitting}
           disabled={signedIn}
         >
-          {isSubmitting ? "Signing in…" : "Sign in"}
+          {isSubmitting ? "Logging in…" : "Log in"}
         </AppButton>
-
-        <p className="text-xs text-muted-foreground">
-          By signing in, you agree to our{" "}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              setTermsOpen(true);
-            }}
-            className="font-medium text-primary underline-offset-4 hover:underline cursor-pointer"
-          >
-            Terms and Conditions
-          </button>
-        </p>
       </form>
       {showSocialSection && (
         <div className="mt-5 space-y-4">
@@ -263,6 +249,16 @@ function LoginForm({
           />
         </div>
       )}
+      <p className="mt-4 text-center text-xs text-muted-foreground">
+        By logging in, you agree to our{" "}
+        <button
+          type="button"
+          onClick={() => setTermsOpen(true)}
+          className="cursor-pointer font-medium text-primary underline-offset-4 hover:underline"
+        >
+          Terms and Conditions
+        </button>
+      </p>
 
       <AppDialog
         open={termsOpen}
