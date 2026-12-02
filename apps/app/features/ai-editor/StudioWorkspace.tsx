@@ -189,7 +189,16 @@ export function StudioWorkspace({
     const fit = () => {
       const workspace = workspaceViewport.current;
       if (!workspace) return;
-      workspace.style.maxHeight = `${Math.max(0, viewport.height + viewport.offsetTop - workspace.getBoundingClientRect().top)}px`;
+      const scrollport = workspace.closest("main");
+      if (!scrollport) return;
+      const available =
+        viewport.height +
+        viewport.offsetTop -
+        scrollport.getBoundingClientRect().top;
+      workspace.style.setProperty(
+        "--studio-visible-height",
+        `${Math.max(0, available)}px`,
+      );
     };
     fit();
     viewport.addEventListener("resize", fit);

@@ -1,13 +1,23 @@
+:global(.workspace-main[data-editor]) > :has(> .workspace) {
+  block-size: auto;
+}
+
 .workspace {
+  --studio-heading-size: 3rem;
+  --studio-save-row-size: 2.75rem;
+  --studio-gap: 0.375rem;
+  --studio-top-space: 0.125rem;
+  --studio-bottom-space: 0.65rem;
+  --studio-chat-inset: calc(
+    var(--studio-top-space) + var(--studio-heading-size) + var(--studio-gap)
+  );
   container: studio / inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
-  gap: 0.375rem;
-  padding: 0.125rem clamp(0.5rem, 1.15vw, 1.125rem) 0.6rem;
+  gap: var(--studio-gap);
+  padding: var(--studio-top-space) clamp(0.5rem, 1.15vw, 1.125rem)
+    var(--studio-bottom-space);
 }
 
 .clipHeader,
@@ -26,7 +36,7 @@
 
 .clipHeader {
   border-radius: 0.75rem;
-  min-height: 3rem;
+  min-block-size: var(--studio-heading-size);
 }
 
 .clipTitle {
@@ -74,7 +84,7 @@
 }
 
 .mobileToolbar {
-  margin-block: 0.125rem;
+  min-block-size: var(--studio-save-row-size);
   padding: 0.25rem 0.4rem;
   border-radius: 0.65rem;
 }
@@ -87,17 +97,13 @@
 }
 
 .views {
-  flex: 1;
-  min-height: 0;
-  gap: 0.375rem;
+  gap: var(--studio-gap);
 }
 
 .split {
   display: grid;
-  flex: 1;
-  min-height: 0;
-  gap: 0.5rem;
-  grid-template-rows: minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
 }
 
 .editor,
@@ -116,11 +122,7 @@
 
 .editor {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: max(14rem, 42dvh) max-content;
-  gap: 0.65rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  gap: 0.75rem;
 }
 
 .preview,
@@ -133,7 +135,7 @@
 }
 
 .preview {
-  min-height: 0;
+  block-size: max(16rem, 46dvh);
   overflow: clip;
 }
 
@@ -175,7 +177,6 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  max-height: 14rem;
   order: 1;
   border-inline-start: 1px solid var(--glass-edge);
 }
@@ -194,14 +195,15 @@
   gap: 0.65rem;
   min-height: 0;
   padding: 0.65rem;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .chat {
   flex-direction: column;
   overflow: hidden;
+  block-size: max(
+    12rem,
+    calc(100cqb - var(--studio-chat-inset) - var(--studio-bottom-space))
+  );
 }
 
 .sideTabs {
@@ -315,10 +317,6 @@
 
 .timelineTracks {
   min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  overscroll-behavior: contain;
 }
 
 .timelineLanes {
@@ -582,13 +580,13 @@
     grid-template-columns: minmax(0, 1fr) clamp(17rem, 30cqi, 32rem);
   }
 
-  .editor {
-    grid-template-rows: minmax(0, 1fr) auto;
-    overflow: clip;
+  .preview {
+    block-size: clamp(30rem, 64dvh, 46rem);
   }
 
-  .timeline {
-    max-height: min(21rem, 43dvh);
+  .chat {
+    position: sticky;
+    inset-block-start: var(--studio-chat-inset);
   }
 
   .timelineBody[data-inspector="true"] {
@@ -597,6 +595,16 @@
 }
 
 @container studio (width < 55rem) {
+  .chat {
+    block-size: max(
+      12rem,
+      calc(
+        var(--studio-visible-height, 100cqb) - var(--studio-chat-inset) -
+          var(--studio-bottom-space)
+      )
+    );
+  }
+
   .toolTabs {
     min-height: 2.75rem;
   }
@@ -610,13 +618,16 @@
     border-inline-start: 0;
     border-block-end: 1px solid var(--glass-edge);
   }
-
-  .timelineTracks {
-    max-height: 16rem;
-  }
 }
 
 @media (width < 80rem) {
+  .workspace {
+    --studio-chat-inset: calc(
+      var(--studio-top-space) + var(--studio-heading-size) +
+        var(--studio-save-row-size) + 2 * var(--studio-gap)
+    );
+  }
+
   .workspace .mobileToolbar {
     display: flex;
   }

@@ -432,11 +432,8 @@ body:has(.production-shell) {
   outline: none;
 }
 
-@media (width >= 64rem) {
-  .workspace-main[data-editor] {
-    overflow: hidden;
-    scrollbar-gutter: auto;
-  }
+.workspace-main[data-editor] {
+  container-type: size;
 }
 
 .workspace-rail {

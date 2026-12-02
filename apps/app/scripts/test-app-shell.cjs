@@ -319,7 +319,7 @@ test("only authenticated route layout mounts the shell; providers stay above it"
   audit(path.join(root, "features"));
 });
 
-test("mobile Studio viewport follows the visual viewport when a keyboard reduces usable space", () => {
+test("mobile Studio sizes the Assistant to the visual viewport independently of editor scrolling", () => {
   const fixture = workspaceMocks(),
     effects = [];
   const previousWindow = global.window;
@@ -342,21 +342,27 @@ test("mobile Studio viewport follows the visual viewport when a keyboard reduces
     const workspace = elements(StudioWorkspace(fixture)).find(
       (el) => "data-studio-workspace" in el.props,
     );
-    const surface = { style: {}, getBoundingClientRect: () => ({ top: 56 }) };
+    const properties = new Map();
+    const surface = {
+      style: { setProperty: (name, value) => properties.set(name, value) },
+      closest: () => ({ getBoundingClientRect: () => ({ top: 56 }) }),
+      getBoundingClientRect: () => ({ top: -250 }),
+    };
     workspace.props.ref.current = surface;
     const cleanup = effects
       .map((effect) => effect())
       .filter((fn) => typeof fn === "function");
-    assert.equal(surface.style.maxHeight, "844px");
+    const visibleHeight = () => properties.get("--studio-visible-height");
+    assert.equal(visibleHeight(), "844px");
     viewport.height = 480;
     viewport.dispatchEvent(new Event("resize"));
-    assert.equal(surface.style.maxHeight, "424px");
+    assert.equal(visibleHeight(), "424px");
     viewport.height = 900;
     viewport.dispatchEvent(new Event("resize"));
-    assert.equal(surface.style.maxHeight, "844px");
+    assert.equal(visibleHeight(), "844px");
     viewport.height = 1000;
     browser.dispatchEvent(new Event("resize"));
-    assert.equal(surface.style.maxHeight, "944px");
+    assert.equal(visibleHeight(), "944px");
     cleanup.forEach((fn) => fn());
   } finally {
     if (previousWindow === undefined) delete global.window;
