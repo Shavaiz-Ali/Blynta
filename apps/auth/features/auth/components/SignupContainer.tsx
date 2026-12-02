@@ -70,11 +70,6 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
         `Verification code sent to ${data.email}. Please check your inbox!`,
       );
     },
-    onError: (err) => {
-      const message =
-        err?.message || "Failed to create account. Please try again.";
-      toast.error(message);
-    },
   });
 
   const verifyOtpMutation = useVerifyOtp({
@@ -101,10 +96,6 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
         router.push(loginUrl);
       }
     },
-    onError: (err) => {
-      const message = err?.message || "Invalid or expired verification code.";
-      toast.error(message);
-    },
   });
 
   const resendOtpMutation = useResendOtp({
@@ -119,6 +110,7 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
   });
 
   function handleSubmit(values: SignupFormValues) {
+    verifyOtpMutation.reset();
     setCurrentEmail(values.email);
     setCurrentPassword(values.password);
 
@@ -155,6 +147,7 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
 
   function handleOtpResend() {
     if (!currentEmail) return;
+    verifyOtpMutation.reset();
     resendOtpMutation.mutate(currentEmail);
   }
 
@@ -169,10 +162,10 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
       header={
         <>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Create an account
+            Create your account
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Set up your Blynta workspace.
+            Start creating, clipping, and publishing with AI.
           </p>
         </>
       }
@@ -188,13 +181,19 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
         </p>
       }
     >
+      {signupMutation.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {signupMutation.error.message ||
+            "Failed to create account. Please try again."}
+        </p>
+      )}
       <SignupForm
         onSubmit={handleSubmit}
         isSubmitting={signupMutation.isPending}
       />
       {showSocialSection && (
         <div className="space-y-4">
-          <AuthDivider />
+          <AuthDivider text="Or sign up with" />
           <SocialLoginButtons
             onFacebookClick={() => handleSocial("facebook")}
             onGoogleClick={() => handleSocial("google")}
@@ -213,6 +212,7 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
         onVerify={handleOtpVerify}
         onResend={handleOtpResend}
         verifying={verifyOtpMutation.isPending}
+        error={verifyOtpMutation.error?.message}
       />
     </AuthCard>
   );

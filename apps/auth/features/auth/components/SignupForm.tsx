@@ -1,20 +1,15 @@
 "use client";
 
 import * as React from "react";
-import {
-  useForm,
-  Controller,
-  type SubmitHandler,
-  type FieldValues,
-} from "react-hook-form";
+import { useForm, Controller, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AppInput, AppButton, AppCheckbox, AppDialog } from "@blynta/ui";
+import { LockKeyhole, Mail, UserRound } from "lucide-react";
+import { PasswordRequirements } from "./PasswordRequirements";
 import {
   registerSchema,
   type RegisterInput,
 } from "@/lib/validators/auth.schema";
-import { useForgotPassword } from "../queries";
-import { toast } from "sonner";
 
 export type { RegisterInput as SignupFormValues };
 
@@ -30,6 +25,7 @@ function SignupForm({
   className,
 }: SignupFormProps) {
   const [termsOpen, setTermsOpen] = React.useState(false);
+  const passwordRequirementsId = React.useId();
   const {
     control,
     handleSubmit,
@@ -58,7 +54,7 @@ function SignupForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        handleSubmit(submitFn as SubmitHandler<FieldValues>)(e);
+        if (!showLoading) void handleSubmit(submitFn)(e);
       }}
       className={`flex flex-col gap-4${className ? ` ${className}` : ""}`}
       noValidate
@@ -69,10 +65,11 @@ function SignupForm({
         render={({ field }) => (
           <AppInput
             {...field}
-            label="Name"
+            label="Full name"
             type="text"
             placeholder="Jane Doe"
             autoComplete="name"
+            prefixIcon={<UserRound className="size-4" aria-hidden="true" />}
             required
             error={errors.name?.message}
           />
@@ -87,8 +84,10 @@ function SignupForm({
             {...field}
             label="Email"
             type="email"
-            placeholder="m@example.com"
+            placeholder="you@example.com"
             autoComplete="email"
+            spellCheck={false}
+            prefixIcon={<Mail className="size-4" aria-hidden="true" />}
             required
             error={errors.email?.message}
           />
@@ -99,15 +98,23 @@ function SignupForm({
         name="password"
         control={control}
         render={({ field }) => (
-          <AppInput
-            {...field}
-            label="Password"
-            type="password"
-            placeholder="Min 8 chars, letters + numbers"
-            autoComplete="new-password"
-            required
-            error={errors.password?.message}
-          />
+          <div>
+            <AppInput
+              {...field}
+              label="Password"
+              type="password"
+              placeholder="Create a password"
+              autoComplete="new-password"
+              prefixIcon={<LockKeyhole className="size-4" aria-hidden="true" />}
+              aria-describedby={passwordRequirementsId}
+              required
+              error={errors.password?.message}
+            />
+            <PasswordRequirements
+              id={passwordRequirementsId}
+              password={field.value}
+            />
+          </div>
         )}
       />
 

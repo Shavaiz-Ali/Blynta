@@ -26,7 +26,7 @@ export function SocialLoginButtonsSkeleton({
   className?: string;
 }) {
   return (
-    <div className={className ? className : "grid grid-cols-2 gap-3"}>
+    <div className={className ?? "grid gap-2.5"}>
       <div className="h-10 w-full rounded-xl bg-card/60 border border-border/80 flex items-center justify-center gap-2 shadow-xs animate-pulse">
         <Skeleton className="h-4 w-4 rounded-full bg-muted-foreground/20" />
         <Skeleton className="h-3.5 w-16 rounded-md bg-muted-foreground/20" />
@@ -71,32 +71,33 @@ function SocialLoginButtons({
   if (!showFacebook && !showGoogle) return null;
 
   return (
-    <div
-      className={
-        className ??
-        (showFacebook && showGoogle ? "grid grid-cols-2 gap-3" : "grid")
-      }
-    >
-      {showFacebook && (
-        <AppButton
-          variant="social"
-          socialProvider="facebook"
-          type="button"
-          isLoading={facebookLoading}
-          onClick={onFacebookClick}
-        >
-          Facebook
-        </AppButton>
-      )}
+    <div className={className ?? "grid gap-2.5"}>
       {showGoogle && (
         <AppButton
           variant="social"
           socialProvider="google"
           type="button"
+          size="lg"
+          className="min-h-11"
+          disabled={facebookLoading}
           isLoading={googleLoading}
           onClick={onGoogleClick}
         >
-          Google
+          Continue with Google
+        </AppButton>
+      )}
+      {showFacebook && (
+        <AppButton
+          variant="social"
+          socialProvider="facebook"
+          type="button"
+          size="lg"
+          className="min-h-11"
+          disabled={googleLoading}
+          isLoading={facebookLoading}
+          onClick={onFacebookClick}
+        >
+          Continue with Facebook
         </AppButton>
       )}
     </div>

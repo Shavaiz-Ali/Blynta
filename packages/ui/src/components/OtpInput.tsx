@@ -57,6 +57,16 @@ function OtpInput({
       <div className={cn("flex w-full justify-center", containerClassName)}>
         <InputOTP
           id={inputId}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          aria-invalid={!!error}
+          aria-describedby={
+            error
+              ? `${inputId}-error`
+              : helperText
+                ? `${inputId}-help`
+                : undefined
+          }
           maxLength={length}
           value={value}
           onChange={(val) => {
@@ -74,7 +84,7 @@ function OtpInput({
                 key={i}
                 index={i}
                 className={cn(
-                  "h-11 w-11 sm:h-12 sm:w-12 text-lg font-semibold rounded-lg border transition-colors",
+                  "h-11 w-11 sm:h-12 sm:w-12 text-lg font-semibold rounded-lg border transition-colors motion-reduce:transition-none",
                   error &&
                     "border-destructive focus-visible:ring-destructive/50",
                 )}
@@ -85,6 +95,7 @@ function OtpInput({
       </div>
       {error && (
         <p
+          id={`${inputId}-error`}
           className="text-xs font-medium text-destructive text-center"
           role="alert"
         >
@@ -92,7 +103,10 @@ function OtpInput({
         </p>
       )}
       {!error && helperText && (
-        <p className="text-xs text-muted-foreground text-center">
+        <p
+          id={`${inputId}-help`}
+          className="text-xs text-muted-foreground text-center"
+        >
           {helperText}
         </p>
       )}

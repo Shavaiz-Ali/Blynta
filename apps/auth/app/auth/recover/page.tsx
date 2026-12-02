@@ -1,5 +1,7 @@
 import { AuthRecovery } from "@blynta/ui";
 import { productRestart } from "@/lib/authorization";
+import { AuthExperience } from "@/features/auth/components/AuthExperience";
+import { AuthCard } from "@/features/auth/components/AuthCard";
 export default async function Page({
   searchParams,
 }: {
@@ -13,9 +15,14 @@ export default async function Page({
   )
     retry.searchParams.set("restart", params.transaction);
   return (
-    <AuthRecovery
-      retryHref={retry.href}
-      unavailable={params.reason === "service_unavailable"}
-    />
+    <AuthExperience>
+      <AuthCard backToSignIn>
+        <AuthRecovery
+          embedded
+          retryHref={retry.href}
+          unavailable={params.reason === "service_unavailable"}
+        />
+      </AuthCard>
+    </AuthExperience>
   );
 }

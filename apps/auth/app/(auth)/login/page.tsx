@@ -81,10 +81,10 @@ export default async function LoginPage({
       header={
         <>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Sign in
+            Welcome back
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Continue to your Blynta workspace.
+            Sign in to your Blynta account
           </p>
         </>
       }
@@ -112,6 +112,11 @@ export default async function LoginPage({
         </p>
       }
     >
+      {typeof params.error === "string" && (
+        <p role="alert" className="text-sm text-destructive">
+          We couldn’t complete sign-in. Please try again.
+        </p>
+      )}
       <LoginForm redirectTo={landing} />
     </AuthCard>
   );

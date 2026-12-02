@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
+import { LockKeyhole, Mail } from "lucide-react";
 import { useForm, Controller, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AppInput } from "@blynta/ui";
@@ -165,7 +166,7 @@ function LoginForm({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!signedIn) handleSubmit(submitFn)(e);
+          if (!signedIn && !isSubmitting) void handleSubmit(submitFn)(e);
         }}
         className="flex flex-col gap-4"
         noValidate
@@ -178,8 +179,10 @@ function LoginForm({
               {...field}
               label="Email"
               type="email"
-              placeholder="m@example.com"
-              autoComplete="email"
+              placeholder="you@example.com"
+              autoComplete="username"
+              spellCheck={false}
+              prefixIcon={<Mail className="size-4" aria-hidden="true" />}
               required
               error={errors.email?.message}
             />
@@ -197,6 +200,9 @@ function LoginForm({
                 type="password"
                 placeholder="Enter your password"
                 autoComplete="current-password"
+                prefixIcon={
+                  <LockKeyhole className="size-4" aria-hidden="true" />
+                }
                 required
                 error={errors.password?.message}
               />

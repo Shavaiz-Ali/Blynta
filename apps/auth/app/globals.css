@@ -3,16 +3,56 @@
 @import "@blynta/ui/styles/production";
 @source "../../../packages/ui/src";
 
-.identity-form [data-slot="input"],
-.identity-form [data-slot="button"][type="submit"] {
-  min-height: 2.75rem;
+.identity-showcase {
+  --primary: var(--brand-action-icon);
+  --primary-foreground: var(--card);
+  --ring: var(--primary);
+}
+
+.dark .identity-showcase {
+  --primary: var(--brand-action);
+  --primary-foreground: var(--brand-action-foreground);
+}
+
+.identity-showcase-form h1 {
+  font-family: var(--font-sans);
+  font-size: clamp(1.875rem, 3vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
+
+.identity-showcase-form [data-slot="input"] {
+  min-height: 2.875rem;
+  background: var(--background);
   box-shadow: none;
 }
 
-.identity-form [data-slot="input"]::placeholder {
+.identity-showcase-form [data-slot="input"]::placeholder {
   color: var(--muted-foreground);
 }
 
-.identity-form [data-slot="label"] {
+.identity-showcase-form [data-slot="label"] {
   font-size: 0.8125rem;
+}
+
+.identity-showcase-form form {
+  row-gap: 1.15rem;
+}
+
+.identity-showcase-form [data-slot="button"][type="submit"] {
+  min-height: 2.875rem;
+  box-shadow: none;
+}
+
+@media (max-width: 47.99rem) {
+  .identity-showcase-form [data-slot="input"] {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .identity-showcase-form :is(input, button, a) {
+    transition: none;
+  }
 }

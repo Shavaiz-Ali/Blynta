@@ -1,38 +1,18 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  LockKeyhole,
-  RefreshCw,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2, LockKeyhole, RefreshCw } from "lucide-react";
 import { AppButton, AppInput, AppSpinner } from "@blynta/ui";
 import { ApiError } from "@/config/axiosClient";
 import { passwordSchema } from "@/lib/validators/auth.schema";
-import { AuthCard } from "./AuthCard";
+import { AuthCard, AuthStepIcon } from "./AuthCard";
+import { PasswordRequirements } from "./PasswordRequirements";
 import { useResetPassword, useResetTokenValidation } from "../reset-password";
 
 function ResetCard({ children }: { children: ReactNode }) {
-  return (
-    <AuthCard
-      footer={
-        <Link
-          href="/login"
-          className="inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-medium text-primary underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" /> Back to sign in
-        </Link>
-      }
-    >
-      <section className="flex flex-col" aria-live="polite" aria-atomic="false">
-        {children}
-      </section>
-    </AuthCard>
-  );
+  return <AuthCard backToSignIn>{children}</AuthCard>;
 }
 
 function ResetLinkStatus({
@@ -47,7 +27,7 @@ function ResetLinkStatus({
   return (
     <ResetCard>
       <div className="space-y-4">
-        <div className="space-y-2">
+        <div className="space-y-2" role="status">
           <h1 className="text-balance text-2xl font-bold tracking-tight text-foreground">
             {title}
           </h1>
@@ -72,9 +52,7 @@ function Heading({
 }) {
   return (
     <div className="mb-6 space-y-3">
-      <div className="mb-5 flex size-12 items-center justify-center rounded-md border bg-muted text-foreground">
-        {icon}
-      </div>
+      <AuthStepIcon>{icon}</AuthStepIcon>
       <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
       <p className="text-sm leading-relaxed text-muted-foreground">
         {description}
@@ -106,6 +84,7 @@ export function ResetPasswordFlow() {
 }
 
 function ResetFlow({ token }: { token: string }) {
+  const passwordRequirementsId = useId();
   const validation = useResetTokenValidation(token);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -192,8 +171,8 @@ function ResetFlow({ token }: { token: string }) {
     <ResetCard>
       <Heading
         icon={<LockKeyhole className="size-6" aria-hidden="true" />}
-        title="Create a new password"
-        description="Choose a strong password to keep your Blynta account secure."
+        title="Reset your password"
+        description="Create a new password for your account."
       />
       <form
         className="flex flex-col gap-4"
@@ -219,28 +198,38 @@ function ResetFlow({ token }: { token: string }) {
           }
         }}
       >
-        <AppInput
-          label="New password"
-          name="newPassword"
-          type="password"
-          size="lg"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          disabled={reset.isPending}
-          value={password}
-          helperText="At least 8 characters, including a letter and a number."
-          error={passwordError}
-          onChange={(event) => {
-            setPassword(event.target.value);
-            setPasswordError("");
-            setConfirmError("");
-          }}
-        />
+        <div>
+          <AppInput
+            label="New password"
+            name="newPassword"
+            type="password"
+            placeholder="Enter new password"
+            prefixIcon={<LockKeyhole className="size-4" aria-hidden="true" />}
+            aria-describedby={passwordRequirementsId}
+            size="lg"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            disabled={reset.isPending}
+            value={password}
+            error={passwordError}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setPasswordError("");
+              setConfirmError("");
+            }}
+          />
+          <PasswordRequirements
+            id={passwordRequirementsId}
+            password={password}
+          />
+        </div>
         <AppInput
           label="Confirm password"
           name="confirmPassword"
           type="password"
+          placeholder="Confirm new password"
+          prefixIcon={<LockKeyhole className="size-4" aria-hidden="true" />}
           size="lg"
           autoComplete="new-password"
           required

@@ -119,6 +119,7 @@ function VerifyOtpDialog({
     >
       <div className="flex flex-col gap-5">
         <OtpInput
+          label="Verification code"
           value={code}
           onChange={(v) => {
             setCode(v);
@@ -128,6 +129,8 @@ function VerifyOtpDialog({
           error={displayError}
           helperText={helperText}
           required
+          disabled={verifying}
+          containerClassName="max-sm:[&_[data-slot=input-otp-slot]]:w-[clamp(1.75rem,8vw,2.75rem)]"
         />
         <div className="flex justify-center">
           <button

@@ -44,6 +44,7 @@ const AppInput = React.forwardRef<HTMLInputElement, AppInputProps>(
       id: idProp,
       type = "text",
       prefixIcon,
+      "aria-describedby": describedBy,
       ...props
     },
     ref,
@@ -92,7 +93,9 @@ const AppInput = React.forwardRef<HTMLInputElement, AppInputProps>(
             required={required}
             aria-invalid={!!error}
             aria-describedby={
-              error ? errorId : helperText ? helperId : undefined
+              [error ? errorId : helperText ? helperId : undefined, describedBy]
+                .filter(Boolean)
+                .join(" ") || undefined
             }
             className={cn(
               "transition-colors border-input bg-background/50 dark:bg-muted/30 focus-visible:ring-1 focus-visible:ring-ring focus-visible:border-ring text-foreground placeholder:text-muted-foreground/60 shadow-xs",

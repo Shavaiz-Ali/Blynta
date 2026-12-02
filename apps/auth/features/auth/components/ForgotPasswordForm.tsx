@@ -4,14 +4,13 @@ import { useForm, Controller, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AppInput } from "@blynta/ui";
 import { AppButton } from "@blynta/ui";
+import { Mail } from "lucide-react";
 import {
   forgotPasswordSchema,
   type ForgotPasswordInput,
 } from "@/lib/validators/auth.schema";
 
-import { toast } from "sonner";
 import { useForgotPassword } from "../queries";
-import { ApiError } from "@/config/axiosClient";
 
 export interface ForgotPasswordFormProps {
   onSubmit?: SubmitHandler<ForgotPasswordInput>;
@@ -35,30 +34,34 @@ function ForgotPasswordForm({
     reValidateMode: "onChange",
   });
 
-  const showLoading = isSubmitting || rhfSubmitting;
-
-  const forgotPasswordMutation = useForgotPassword({
-    onSuccess: () => {
-      toast.success("Email sent successfully.");
-    },
-    onError: (error) => {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : (error?.message ?? "Something went wrong. Please try again.");
-      toast.error(message);
-    },
-  });
+  const resetRequest = useForgotPassword();
+  const showLoading = isSubmitting || rhfSubmitting || resetRequest.isPending;
 
   const submitFn: SubmitHandler<ForgotPasswordInput> = (values, event) => {
-    forgotPasswordMutation.mutate(values);
+    if (onSubmit) return onSubmit(values, event);
+    resetRequest.mutate(values);
   };
+
+  if (resetRequest.isSuccess) {
+    return (
+      <div
+        role="status"
+        className="space-y-1 rounded-lg border border-border bg-background p-4"
+      >
+        <p className="font-semibold">Check your inbox</p>
+        <p className="text-sm text-muted-foreground">
+          If an account exists for that email, you’ll receive a password reset
+          link.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        handleSubmit(submitFn)(e);
+        if (!showLoading) void handleSubmit(submitFn)(e);
       }}
       className={`flex flex-col gap-5${className ? ` ${className}` : ""}`}
       noValidate
@@ -71,23 +74,28 @@ function ForgotPasswordForm({
             {...field}
             label="Email"
             type="email"
-            placeholder="m@example.com"
+            placeholder="you@example.com"
             autoComplete="email"
+            spellCheck={false}
+            prefixIcon={<Mail className="size-4" aria-hidden="true" />}
             required
             error={errors.email?.message}
           />
         )}
       />
+      {resetRequest.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          We couldn’t send a reset link right now. Please try again.
+        </p>
+      )}
       <AppButton
         type="submit"
         size="lg"
         className="h-11 w-full font-semibold"
-        isLoading={forgotPasswordMutation.isPending}
-        disabled={forgotPasswordMutation.isPending}
+        isLoading={showLoading}
+        disabled={showLoading}
       >
-        {forgotPasswordMutation.isPending
-          ? "Sending reset link…"
-          : "Send reset link"}
+        {showLoading ? "Sending reset link…" : "Send reset link"}
       </AppButton>
     </form>
   );

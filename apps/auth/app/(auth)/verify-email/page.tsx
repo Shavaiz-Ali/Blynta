@@ -2,8 +2,10 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AppButton, AppInput } from "@blynta/ui";
+import { Mail, ShieldCheck } from "lucide-react";
+import { AppButton, AppInput, AppSpinner } from "@blynta/ui";
 import { AuthCard } from "@/features/auth";
+import { AuthStepIcon } from "@/features/auth/components/AuthCard";
 import { useVerifyOtp, useResendOtp } from "@/features/auth/queries";
 
 function VerificationForm() {
@@ -24,43 +26,70 @@ function VerificationForm() {
   });
   return (
     <AuthCard
-      header={<h1 className="text-2xl font-bold">Verify your email</h1>}
+      backToSignIn
+      header={
+        <>
+          <AuthStepIcon>
+            <ShieldCheck />
+          </AuthStepIcon>
+          <h1>Verify your email</h1>
+          <p className="text-sm text-muted-foreground">
+            Enter the six-digit code from your email to verify your account.
+          </p>
+        </>
+      }
     >
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
+          if (verify.isPending || resend.isPending) return;
           setError("");
+          setNotice("");
           verify.mutate({ email, otp });
         }}
       >
         <AppInput
           label="Email"
           type="email"
+          name="email"
+          autoComplete="email"
+          spellCheck={false}
+          prefixIcon={<Mail className="size-4" aria-hidden="true" />}
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
         <AppInput
           label="Verification code"
+          name="otp"
           autoComplete="one-time-code"
           inputMode="numeric"
+          maxLength={6}
           pattern="[0-9]{6}"
+          className="font-mono tracking-[0.25em]"
           required
           value={otp}
           onChange={(event) => setOtp(event.target.value)}
           error={error}
         />
         {notice && <p role="status">{notice}</p>}
-        <AppButton type="submit" isLoading={verify.isPending}>
-          Verify email
+        <AppButton
+          type="submit"
+          isLoading={verify.isPending}
+          disabled={resend.isPending}
+        >
+          {verify.isPending ? "Verifying email…" : "Verify email"}
         </AppButton>
         <AppButton
           type="button"
           variant="outline"
-          disabled={!email || resend.isPending}
+          className="min-h-11"
+          disabled={!email || verify.isPending}
+          isLoading={resend.isPending}
           onClick={() => {
             setError("");
+            setNotice("");
             resend.mutate(email);
           }}
         >
@@ -73,7 +102,7 @@ function VerificationForm() {
 
 export default function Page() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AppSpinner label="Loading email verification" />}>
       <VerificationForm />
     </Suspense>
   );
