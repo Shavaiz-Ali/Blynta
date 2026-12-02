@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import { AppButton as Button, AppSpinner } from "@blynta/ui";
 import { StudioVideoPlayer } from "@blynta/ui/player";
 import { Video } from "lucide-react";
@@ -6,6 +7,8 @@ import { renderPollInterval } from "./presentation";
 import type { EditingPlan, EditingVersion } from "./contracts";
 import rendering from "./rendering.module.css";
 export function StudioPreviewPanel({
+  toolbar,
+  preventUpscaling,
   mode,
   setPlaybackFailed,
   url,
@@ -28,6 +31,8 @@ export function StudioPreviewPanel({
   onTimeChange,
   captionsUrl,
 }: {
+  toolbar: ReactNode;
+  preventUpscaling: boolean;
   mode: "original" | "preview";
   setPlaybackFailed: (v: boolean) => void;
   url?: string;
@@ -61,6 +66,7 @@ export function StudioPreviewPanel({
       className="flex h-full min-h-0 min-w-0 flex-col"
       aria-label="Video preview"
     >
+      {toolbar}
       <div
         aria-busy={renderRunning}
         className={`studio-canvas flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-black ${renderRunning ? rendering.rendering : ""}`}
@@ -73,6 +79,7 @@ export function StudioPreviewPanel({
             captionsUrl={captionsUrl}
             dockedControls
             fillWorkspace
+            preventUpscaling={preventUpscaling}
             editorControls
             showTopBar={false}
             onError={onPlaybackError}

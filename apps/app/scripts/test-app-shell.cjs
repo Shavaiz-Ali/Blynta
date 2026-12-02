@@ -180,7 +180,7 @@ test("notifications still open through the existing controlled component", () =>
   assert.equal(NotificationBell({}).props.open, false);
 });
 
-test("editor toolbar remains contextual and History, Media, Changes and preview switching work", () => {
+test("Studio places history in the project menu, media with editing tools and changes in the Edits tab", () => {
   const fixture = workspaceMocks();
   const state = [];
   let cursor = 0;
@@ -215,9 +215,8 @@ test("editor toolbar remains contextual and History, Media, Changes and preview 
   let tree = render();
   assert.equal(tree[0].props.workspace, true);
   const titleRow = tree.find((el) => el.props["aria-label"] === "Clip tools");
-  const toolbar = tree.find(
-    (el) => el.props.value === "original" && el.props.onValueChange,
-  );
+  const preview = tree.find((el) => el.type === Preview);
+  const toolbar = preview.props.toolbar;
   const byText = (surface, label) =>
     elements(surface).find(
       (el) =>
@@ -226,21 +225,20 @@ test("editor toolbar remains contextual and History, Media, Changes and preview 
         ) && el.props.onClick,
     );
   assert.ok(byText(titleRow, "Export"));
-  for (const [label, tab] of [
-    ["History", "history"],
-    ["Media", "media"],
-  ]) {
-    assert.equal(byText(titleRow, label), undefined);
-    byText(toolbar, label).props.onClick();
-    tree = render();
-    assert.equal(tree.find((el) => el.type === Library).props.open, true);
-    assert.equal(tree.find((el) => el.type === Library).props.tab, tab);
-  }
-  byText(toolbar, "Changes").props.onClick();
+  byText(titleRow, "History").props.onClick();
+  tree = render();
+  assert.equal(tree.find((el) => el.type === Library).props.open, true);
+  assert.equal(tree.find((el) => el.type === Library).props.tab, "history");
+  const timeline = tree.find((el) => el.props.renderTools);
+  timeline.props.renderTools(null, null).props.onMedia();
+  tree = render();
+  assert.equal(tree.find((el) => el.type === Library).props.tab, "media");
+  tree
+    .find((el) => el.props.value === "assistant" && el.props.onValueChange)
+    .props.onValueChange("edits");
   assert.ok(
     render().some((el) => el.props.value === "edits" && el.props.onValueChange),
   );
-  const preview = tree.find((el) => el.type === Preview);
   assert.equal(preview.props.mode, "original");
   toolbar.props.onValueChange("preview");
   assert.equal(

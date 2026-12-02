@@ -141,7 +141,7 @@ export function StudioPromptComposer({
         rows={1}
         maxLength={4000}
         disabled={disabled}
-        placeholder="Describe the edit you want to make..."
+        placeholder="Describe your edit..."
         className={`${scrollbars.slim} block max-h-28 min-h-9 resize-none overflow-y-auto border-0 bg-transparent px-1.5 py-1 text-base leading-5 shadow-none focus-visible:ring-0 sm:text-sm`}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

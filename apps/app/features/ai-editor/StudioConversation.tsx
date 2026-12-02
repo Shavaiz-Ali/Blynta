@@ -1,6 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUpRight, Sparkles } from "lucide-react";
+import {
+  ArrowDown,
+  ChevronRight,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
 import scrollbars from "./studio-scrollbars.module.css";
 import { AppButton, AppSpinner, AppSkeleton } from "@blynta/ui";
 import { AI_EDIT_STAGE_LABEL } from "@blynta/types/contracts";
@@ -41,7 +46,7 @@ export function StudioConversation({
   busy: boolean;
   onApprove: (id: string, action: "apply" | "reject") => void;
   onSuggest: (text: string) => void;
-  examples?: readonly string[];
+  examples?: readonly { label: string; prompt: string; Icon: LucideIcon }[];
   onCancelGeneration?: (id: string) => void;
   children?: React.ReactNode;
   renderApplied?: (proposal: Proposal) => React.ReactNode;
@@ -126,33 +131,34 @@ export function StudioConversation({
             </div>
           </div>
         ) : empty ? (
-          <div className="mx-auto my-auto w-full max-w-sm space-y-3 py-3 text-center">
-            <span className="inline-grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
-              <Sparkles aria-hidden="true" className="size-4" />
+          <div className="mx-auto my-auto w-full max-w-sm space-y-4 py-3 text-center">
+            <span className="inline-grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+              <Sparkles aria-hidden="true" className="size-5" />
             </span>
             <div className="space-y-1">
               <h2 className="text-lg font-semibold tracking-tight">
-                Make it your own.
+                What should we change?
               </h2>
               <p className="text-sm text-muted-foreground">
-                Describe how you want to edit your video.
+                Direct your edit using natural language.
               </p>
             </div>
             {!!examples.length && (
               <ul className="space-y-1">
-                {examples.map((example) => (
-                  <li key={example}>
+                {examples.map(({ label, prompt, Icon }) => (
+                  <li key={prompt}>
                     <AppButton
                       type="button"
                       size="sm"
                       variant="ghost"
                       disabled={busy}
-                      className="h-auto min-h-8 w-full justify-start bg-muted/45 px-2 py-1.5 text-start text-xs [&>span]:w-full"
-                      contentClassName="w-full justify-between whitespace-normal"
-                      onClick={() => onSuggest(example)}
+                      className="h-auto min-h-9 w-full justify-start bg-muted/45 px-2.5 py-1.5 text-start text-xs [&>span]:w-full"
+                      contentClassName="w-full whitespace-normal"
+                      onClick={() => onSuggest(prompt)}
                     >
-                      <span>{example}</span>
-                      <ArrowUpRight
+                      <Icon aria-hidden="true" className="size-4 shrink-0" />
+                      <span className="flex-1">{label}</span>
+                      <ChevronRight
                         aria-hidden="true"
                         className="size-3.5 shrink-0 text-muted-foreground"
                       />

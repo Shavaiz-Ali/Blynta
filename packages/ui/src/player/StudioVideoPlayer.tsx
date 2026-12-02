@@ -27,6 +27,7 @@ export function StudioVideoPlayer({
   badgeText = "9:16 Shorts",
   dockedControls = false,
   fillWorkspace = false,
+  preventUpscaling = false,
   editorControls = false,
   showTopBar = true,
   optionsInControls = false,
@@ -197,7 +198,8 @@ export function StudioVideoPlayer({
             onCurrentTimeChange?.(video.currentTime);
           }}
           className={cn(
-            "w-full h-full object-contain cursor-pointer transition-transform duration-300",
+            "w-full h-full cursor-pointer transition-transform duration-300",
+            preventUpscaling ? "object-scale-down" : "object-contain",
             player.isFullscreen ? "max-h-screen" : "h-full",
           )}
         >

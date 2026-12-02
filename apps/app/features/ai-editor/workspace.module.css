@@ -11,7 +11,7 @@
 }
 
 .clipHeader,
-.toolbar,
+.previewToolbar,
 .mobileToolbar {
   display: flex;
   flex: none;
@@ -25,13 +25,12 @@
 }
 
 .clipHeader {
-  border-radius: 0.75rem 0.75rem 0 0;
-  min-height: 2.65rem;
+  border-radius: 0.75rem;
+  min-height: 3rem;
 }
 
 .clipTitle {
   overflow: hidden;
-  font-family: var(--workspace-editorial);
   font-weight: 600;
   font-size: clamp(1rem, 0.94rem + 0.32vw, 1.32rem);
   line-height: 1.12;
@@ -49,32 +48,16 @@
   background: var(--workspace-action-hover);
 }
 
-.toolbar {
+.previewToolbar {
   flex-wrap: wrap;
-  border-radius: 0 0 0.75rem 0.75rem;
-  margin-top: -0.4375rem;
-  padding-block: 0.23rem;
+  border-width: 0 0 1px;
 }
 
-.toolbarEnd,
-.sideTabs,
-.mobileTabs {
+.previewOptions {
   display: flex;
-  align-items: center;
   gap: 0.35rem;
-}
-
-.toolbarEnd {
+  align-items: center;
   margin-inline-start: auto;
-}
-
-.toolbarEnd button {
-  border-color: var(--glass-edge);
-  background-color: var(--glass-control-fill);
-}
-
-.toolbarEnd button:hover {
-  background-color: var(--muted);
 }
 
 .count {
@@ -133,21 +116,13 @@
 
 .editor {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "rail" "preview" "timeline";
-  grid-template-rows: max-content max(14rem, 42dvh) max-content;
-  gap: 0.5rem;
-  overflow: auto;
+  grid-template-rows: max(14rem, 42dvh) max-content;
+  gap: 0.65rem;
+  overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 
-.editor[data-inspector="true"] {
-  grid-template-areas: "rail" "inspector" "preview" "timeline";
-  grid-template-rows: max-content max-content max(14rem, 42dvh) max-content;
-}
-
-.toolRail,
-.editTools,
 .preview,
 .timeline,
 .chat {
@@ -158,35 +133,28 @@
 }
 
 .preview {
-  grid-area: preview;
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
 }
 
-.toolRail {
-  grid-area: rail;
-  display: flex;
+.toolTabs {
+  justify-content: start;
   width: auto;
   height: auto;
-  justify-content: start;
-  align-items: stretch;
-  gap: 0.15rem;
-  padding: 0.3rem;
-  overflow: auto;
+  min-width: 0;
+  padding-block: 0.25rem;
+  padding-inline: 0.15rem;
+  overflow-x: auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
   scrollbar-width: thin;
 }
 
 .railButton {
-  flex-direction: column;
-  flex: 0 0 auto;
-  justify-content: center;
-  gap: 0.25rem;
-  min-width: 3.125rem;
-  height: 2.65rem;
-  padding-inline: 0.25rem;
+  flex: none;
+  padding-inline: 0.4rem;
   border-radius: var(--workspace-control-radius);
-  font-size: 0.625rem;
-  line-height: 1;
 }
 
 .railButton[aria-selected="true"] {
@@ -204,11 +172,12 @@
 }
 
 .editTools {
-  grid-area: inspector;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden;
+  max-height: 14rem;
+  order: 1;
+  border-inline-start: 1px solid var(--glass-edge);
 }
 
 .inspectorHeading {
@@ -238,13 +207,14 @@
 .sideTabs {
   width: 100%;
   flex: none;
-  padding-inline: 0.55rem;
-  justify-content: flex-start;
+  padding-inline: 0.4rem;
+  justify-content: stretch;
 }
 
 .sideTabs button {
   height: 100%;
-  padding-inline: 0.7rem;
+  flex: 1;
+  padding-inline: 0.5rem;
   border-width: 0 0 2px;
 }
 
@@ -253,8 +223,6 @@
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  overflow: auto;
-  scrollbar-width: thin;
 }
 
 .promptComposer {
@@ -301,39 +269,56 @@
   border-color: var(--workspace-action);
 }
 
-.suggestions {
-  order: 4;
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  padding: 0 0.65rem 0.65rem;
-}
-
-.suggestions button {
-  border-radius: 999px;
-}
-
 .timeline {
-  grid-area: timeline;
-  max-height: min(22rem, 56dvh);
+  display: flex;
   min-height: 0;
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--muted-foreground) 36%, transparent)
-    transparent;
+}
+
+.timelineTabs {
+  min-height: 0;
+  flex: 1;
+  gap: 0;
 }
 
 .timelineTools {
   display: flex;
+  flex-wrap: wrap;
+  flex: none;
   align-items: center;
-  gap: 0.12rem;
-  padding: 0.125rem 0.45rem;
+  justify-content: space-between;
+  gap: 0.2rem 0.45rem;
+  padding: 0.25rem 0.45rem;
   border-block-end: 1px solid var(--glass-edge);
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 5;
-  background: var(--card);
+}
+
+.timelineActions,
+.selectionActions,
+.zoomControls {
+  display: flex;
+  align-items: center;
+}
+
+.timelineActions {
+  margin-inline-start: auto;
+  gap: 0.35rem;
+}
+
+.selectionActions {
+  padding-inline-end: 0.35rem;
+  border-inline-end: 1px solid var(--glass-edge);
+}
+
+.timelineBody {
+  display: grid;
+  min-height: 0;
+}
+
+.timelineTracks {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
 }
 
 .timelineLanes {
@@ -355,18 +340,19 @@
 .trackContent {
   position: relative;
   min-width: 100%;
+  overflow: clip;
 }
 
 .track,
 .trackLabel {
-  --lane-height: 2.1rem;
+  --lane-height: 2.35rem;
   height: calc(var(--lane-count) * var(--lane-height));
   border-block-end: 1px solid var(--glass-edge);
 }
 
 .track[data-track="video"],
 .trackLabel[data-track="video"] {
-  --lane-height: 3.25rem;
+  --lane-height: 3.45rem;
 }
 
 .trackLabel {
@@ -460,7 +446,7 @@
   left: 0;
 }
 .ticks span:last-child::after {
-  left: 100%;
+  left: calc(100% - 1px);
 }
 
 .ticks i {
@@ -561,6 +547,7 @@
 .playhead {
   position: absolute;
   top: 1.32rem;
+  left: clamp(1px, var(--playhead-position), calc(100% - 1px));
   bottom: 0;
   z-index: 3;
   width: 2px;
@@ -592,28 +579,40 @@
 
   .split {
     --studio-columns: 2;
-    grid-template-columns: minmax(0, 1fr) clamp(18rem, 28.5cqi, 26.25rem);
+    grid-template-columns: minmax(0, 1fr) clamp(17rem, 30cqi, 32rem);
   }
 
   .editor {
-    grid-template-areas: "rail preview" "timeline timeline";
-    grid-template-columns: 4.25rem minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
-    overflow: hidden;
-  }
-
-  .editor[data-inspector="true"] {
-    grid-template-areas: "rail inspector preview" "timeline timeline timeline";
-    grid-template-columns: 4.25rem clamp(12rem, 18cqi, 17.5rem) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-
-  .toolRail {
-    flex-direction: column;
+    overflow: clip;
   }
 
   .timeline {
-    max-height: clamp(11rem, 30dvh, 16rem);
+    max-height: min(21rem, 43dvh);
+  }
+
+  .timelineBody[data-inspector="true"] {
+    grid-template-columns: minmax(0, 1fr) clamp(13rem, 24cqi, 20rem);
+  }
+}
+
+@container studio (width < 55rem) {
+  .toolTabs {
+    min-height: 2.75rem;
+  }
+
+  .toolTabs button {
+    min-height: 2.25rem;
+  }
+
+  .editTools {
+    order: 0;
+    border-inline-start: 0;
+    border-block-end: 1px solid var(--glass-edge);
+  }
+
+  .timelineTracks {
+    max-height: 16rem;
   }
 }
 

@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AppButton as Button,
+  AppCheckbox,
   AppInput,
   AppSelect,
   AppTabs,
@@ -11,7 +12,8 @@ import {
   AppTabsTrigger,
 } from "@blynta/ui";
 import {
-  SlidersHorizontal,
+  ListVideo,
+  Library,
   Captions,
   X,
   Crop,
@@ -72,6 +74,7 @@ const kinds: Record<StudioTool, { value: string; label: string }[]> = {
   audio: [
     { value: "original-audio", label: "Original audio" },
     { value: "music_track", label: "Background music" },
+    { value: "sound_effect", label: "Sound effect" },
   ],
   captions: [],
   transform: [
@@ -283,7 +286,9 @@ function ToolForm({
         return invalid("Choose a shorter interval for this asset.");
       const track: AudioTrack = {
         id: audio?.id ?? crypto.randomUUID(),
-        role: audio?.role ?? "music_track",
+        role:
+          audio?.role ??
+          (kind === "sound_effect" ? "sound_effect" : "music_track"),
         assetId,
         start,
         sourceStart,
@@ -336,7 +341,12 @@ function ToolForm({
         return invalid("Use an interval that does not overlap another cue.");
       const cues = [...otherCues, cue].sort((a, b) => a.start - b.start);
       const updated = track
-        ? { ...track, cues, style }
+        ? {
+            ...track,
+            cues,
+            style,
+            visible: caption ? fields.has("captionVisible") : track.visible,
+          }
         : {
             id: crypto.randomUUID(),
             language: "und",
@@ -517,6 +527,13 @@ function ToolForm({
           defaultValue={String(
             operation?.params.text ?? caption?.cues[item?.cue ?? 0]?.text ?? "",
           )}
+        />
+      )}
+      {caption && (
+        <AppCheckbox
+          name="captionVisible"
+          defaultChecked={caption.visible}
+          label="Show caption track"
         />
       )}
       {!isOriginalAudio && (
@@ -711,7 +728,9 @@ function ToolForm({
 
 export function StudioEditTools({
   tool,
-  orientation,
+  actions,
+  children,
+  onMedia,
   onTool,
   plan,
   selected,
@@ -724,7 +743,9 @@ export function StudioEditTools({
   onSuggest,
 }: {
   tool: StudioTool | null;
-  orientation: "horizontal" | "vertical";
+  actions: ReactNode;
+  children: ReactNode;
+  onMedia: () => void;
   onTool: (tool: StudioTool | null) => void;
   plan?: EditComposition;
   selected?: TimelineItem;
@@ -738,97 +759,108 @@ export function StudioEditTools({
 }) {
   const category = tools.find((entry) => entry.id === tool);
   const editButton = useRef<HTMLButtonElement>(null);
-  const video = plan?.video;
   return (
     <AppTabs
-      className="contents"
-      value={tool ?? "edit"}
-      orientation={orientation}
+      className={styles.timelineTabs}
+      value={tool ?? "timeline"}
       onValueChange={(value) =>
         onTool(tools.find((entry) => entry.id === value)?.id ?? null)
       }
     >
-      <AppTabsList className={styles.toolRail} aria-label="Editing tools">
-        <AppTabsTrigger
-          ref={editButton}
-          value="edit"
-          className={styles.railButton}
+      <div className={styles.timelineTools}>
+        <AppTabsList
+          size="sm"
+          className={styles.toolTabs}
+          aria-label="Editing tools"
         >
-          <SlidersHorizontal aria-hidden="true" /> Edit
-        </AppTabsTrigger>
-        {tools.map(({ id, name, Icon }) => (
           <AppTabsTrigger
-            key={id}
-            value={id}
-            disabled={!plan}
+            ref={editButton}
+            value="timeline"
             className={styles.railButton}
           >
-            <Icon aria-hidden="true" /> {name}
+            <ListVideo aria-hidden="true" /> Timeline
           </AppTabsTrigger>
-        ))}
-      </AppTabsList>
-      <AppTabsContent value="edit" className="sr-only" tabIndex={-1}>
-        Select an editing tool to open its controls.
-      </AppTabsContent>
-      {plan && tool && category && (
-        <AppTabsContent key={tool} value={tool} className={styles.editTools}>
-          <div className={styles.inspectorHeading}>
-            <h2 className="text-sm font-semibold">{category.name}</h2>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={`Close ${category.name} panel`}
-              onClick={() => {
-                onTool(null);
-                editButton.current?.focus();
-              }}
+          {tools.map(({ id, name, Icon }) => (
+            <AppTabsTrigger
+              key={id}
+              value={id}
+              disabled={!plan}
+              className={styles.railButton}
             >
-              <X aria-hidden="true" />
-            </Button>
-          </div>
-          <div className={styles.inspectorBody}>
-            {tool === "transform" && video && (
-              <AppSelect
-                label="Output aspect ratio"
-                size="sm"
-                value={video.aspectRatio}
+              <Icon aria-hidden="true" /> {name}
+            </AppTabsTrigger>
+          ))}
+        </AppTabsList>
+        {actions}
+      </div>
+      <div className={styles.timelineBody} data-inspector={!!(plan && tool)}>
+        {plan && tool && category && (
+          <AppTabsContent key={tool} value={tool} className={styles.editTools}>
+            <div className={styles.inspectorHeading}>
+              <h2 className="text-sm font-semibold">{category.name}</h2>
+              <div className="flex items-center gap-1">
+                {(tool === "elements" || tool === "audio") && (
+                  <Button size="xs" variant="ghost" onClick={onMedia}>
+                    <Library /> Media
+                  </Button>
+                )}
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={`Close ${category.name} panel`}
+                  onClick={() => {
+                    onTool(null);
+                    editButton.current?.focus();
+                  }}
+                >
+                  <X aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+            <div className={styles.inspectorBody}>
+              {tool === "elements" && !selected && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={disabled}
+                  onClick={() =>
+                    onSuggest("Add a 😎 emoji to the center of the video.")
+                  }
+                >
+                  Add an emoji with AI
+                </Button>
+              )}
+              <ToolForm
+                key={`${tool}:${selected?.id ?? ""}:${selected?.cue ?? ""}`}
+                tool={tool}
+                plan={plan}
+                item={selected}
+                duration={duration}
+                sourceDuration={sourceDuration}
+                playhead={playhead}
+                assets={assets}
                 disabled={disabled}
-                options={[
-                  { value: "preserve", label: "Original" },
-                  ...options(["16:9", "9:16", "1:1", "4:5"]),
-                ]}
-                onValueChange={(aspectRatio) =>
-                  onEdit({ ...plan, video: { ...video, aspectRatio } })
-                }
+                onEdit={onEdit}
               />
-            )}
-            {tool === "elements" && !selected && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={disabled}
-                onClick={() =>
-                  onSuggest("Add a 😎 emoji to the center of the video.")
-                }
-              >
-                Add an emoji with AI
-              </Button>
-            )}
-            <ToolForm
-              key={`${tool}:${selected?.id ?? ""}:${selected?.cue ?? ""}`}
-              tool={tool}
-              plan={plan}
-              item={selected}
-              duration={duration}
-              sourceDuration={sourceDuration}
-              playhead={playhead}
-              assets={assets}
-              disabled={disabled}
-              onEdit={onEdit}
-            />
-          </div>
+            </div>
+          </AppTabsContent>
+        )}
+        <AppTabsContent
+          keepMounted
+          value="timeline"
+          className={styles.timelineTracks}
+          {...(tool && {
+            hidden: false,
+            inert: false,
+            role: "region",
+            "aria-label": "Timeline tracks",
+            "aria-labelledby": undefined,
+            tabIndex: undefined,
+          })}
+        >
+          {children}
         </AppTabsContent>
-      )}
+      </div>
     </AppTabs>
   );
 }

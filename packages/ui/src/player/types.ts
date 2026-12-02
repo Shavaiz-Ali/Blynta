@@ -24,6 +24,7 @@ export interface StudioVideoPlayerProps extends PlayerMenuActions {
   dockedControls?: boolean;
   /** Fill an editor pane with centered, contained media and full-width docked controls. */
   fillWorkspace?: boolean;
+  preventUpscaling?: boolean;
   /** Use compact, single-row playback controls in the editing workspace. */
   editorControls?: boolean;
   showTopBar?: boolean;

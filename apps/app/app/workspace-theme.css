@@ -271,7 +271,7 @@ body:has(.production-shell) {
 }
 
 .workspace-header[data-studio-editor] + .workspace-breadcrumb ol {
-  min-height: 1.75rem;
+  min-height: 1.45rem;
 }
 
 @media (width >= 80rem) {

@@ -3,20 +3,22 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Captions,
-  Crop,
+  Maximize,
+  Ellipsis,
+  Smile,
+  Volume2,
   Music2,
   Sparkles,
   Upload,
   ZoomIn,
   History,
-  Library,
-  ListChecks,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
   AppButton as Button,
   AppDialog,
+  AppDropdown,
+  AppSelect,
   AppQueryState,
   AppSpinner,
   AppTabs,
@@ -24,6 +26,7 @@ import {
   AppTabsList,
   AppTabsTrigger,
 } from "@blynta/ui";
+import { DropdownMenuItem } from "@blynta/ui/primitives/dropdown-menu";
 import { useCurrentUser } from "@/features/auth/queries";
 import layout from "./workspace.module.css";
 import { useStudioPreferences } from "./useStudioPreferences";
@@ -50,7 +53,6 @@ import { StudioEditCard } from "./StudioEditCard";
 import {
   StudioSaveControls,
   StudioCount,
-  StudioToolbarEnd,
   StudioExportDialog,
 } from "./StudioEditorControls";
 import { useCompositionDraft } from "./useCompositionDraft";
@@ -231,6 +233,7 @@ export function StudioWorkspace({
   const [mode, setPlayerMode] = useState<"original" | "preview">("original");
   const [downloading, setDownloading] = useState(false);
   const [playbackFailed, setPlaybackFailed] = useState(false);
+  const [fitPreview, setFitPreview] = useState(true);
   const refreshedUrls = useRef(new Set<string>());
   const sendLock = useRef(false);
   const approvalLock = useRef(false);
@@ -282,14 +285,34 @@ export function StudioWorkspace({
     (asset) => asset.kind === "audio" && asset.duration,
   );
   const examplePrompts = [
-    "Lower the original audio to 70%.",
-    ...(hasMusic && duration > 3
-      ? ["Add background music from 00:03 to the end."]
-      : []),
-    "Add a 😎 emoji to the center of the video.",
     ...(duration >= 3
-      ? ["Add a smooth zoom during the first three seconds."]
+      ? [
+          {
+            label: "Add a smooth zoom",
+            prompt: "Add a smooth zoom during the first three seconds.",
+            Icon: ZoomIn,
+          },
+        ]
       : []),
+    ...(hasMusic && duration > 3
+      ? [
+          {
+            label: "Add background music",
+            prompt: "Add background music from 00:03 to the end.",
+            Icon: Music2,
+          },
+        ]
+      : []),
+    {
+      label: "Add an emoji",
+      prompt: "Add a 😎 emoji to the center of the video.",
+      Icon: Smile,
+    },
+    {
+      label: "Lower the original audio",
+      prompt: "Lower the original audio to 70%.",
+      Icon: Volume2,
+    },
   ];
   const items = timelineItems(composition, duration);
   const selected = items.find((item) => itemKey(item) === selection);
@@ -718,61 +741,37 @@ export function StudioWorkspace({
               {clipTitle}
             </h1>
           </div>
-          <Button
-            size="sm"
-            className={layout.export}
-            disabled={!plan.data || draft.saving || apply.isPending}
-            onClick={openExport}
-          >
-            <Upload /> Export
-          </Button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <AppDropdown
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="More editor actions"
+                >
+                  <Ellipsis />
+                </Button>
+              }
+            >
+              <DropdownMenuItem
+                onClick={() => {
+                  setToolsTab("history");
+                  setToolsOpen(true);
+                }}
+              >
+                <History /> History
+              </DropdownMenuItem>
+            </AppDropdown>
+            <Button
+              size="sm"
+              className={layout.export}
+              disabled={!plan.data || draft.saving || apply.isPending}
+              onClick={openExport}
+            >
+              <Upload /> Export
+            </Button>
+          </div>
         </header>
-        <AppTabs
-          value={mode}
-          onValueChange={(value) => setMode(value as "original" | "preview")}
-          className={layout.toolbar}
-        >
-          <AppTabsList size="sm" aria-label="Video version">
-            <AppTabsTrigger size="sm" value="original">
-              Original
-            </AppTabsTrigger>
-            <AppTabsTrigger size="sm" value="preview">
-              Edited preview
-            </AppTabsTrigger>
-          </AppTabsList>
-          <StudioToolbarEnd>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setToolsTab("history");
-                setToolsOpen(true);
-              }}
-            >
-              <History /> History
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setToolsTab("media");
-                setToolsOpen(true);
-              }}
-            >
-              <Library /> Media
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setSideTab("edits");
-                preferences.setTab("chat");
-              }}
-            >
-              <ListChecks /> Changes <StudioCount count={changeCount} />
-            </Button>
-          </StudioToolbarEnd>
-        </AppTabs>
         <AppTabs
           value={preferences.tab}
           onValueChange={preferences.setTab}
@@ -809,7 +808,6 @@ export function StudioWorkspace({
               keepMounted
               value="preview"
               className={layout.editor}
-              data-inspector={!!(editTool && composition)}
               {...(wideWorkspace && {
                 hidden: false,
                 inert: false,
@@ -819,25 +817,62 @@ export function StudioWorkspace({
                 tabIndex: undefined,
               })}
             >
-              <StudioEditTools
-                tool={editTool}
-                orientation={wideWorkspace ? "vertical" : "horizontal"}
-                onTool={(tool) => {
-                  setSelection("");
-                  setEditTool(tool);
-                }}
-                selected={selected}
-                plan={composition}
-                duration={duration}
-                sourceDuration={sourceDuration}
-                playhead={playhead}
-                assets={assets.data?.items ?? []}
-                disabled={editingBusy}
-                onEdit={(value) => draft.edit(() => value)}
-                onSuggest={focusPrompt}
-              />
               <div className={layout.preview}>
                 <StudioPreviewPanel
+                  preventUpscaling={!fitPreview}
+                  toolbar={
+                    <AppTabs
+                      value={mode}
+                      onValueChange={(value) =>
+                        setMode(value as "original" | "preview")
+                      }
+                      className={layout.previewToolbar}
+                    >
+                      <AppTabsList size="sm" aria-label="Video version">
+                        <AppTabsTrigger size="sm" value="original">
+                          Original
+                        </AppTabsTrigger>
+                        <AppTabsTrigger size="sm" value="preview">
+                          Edited preview
+                        </AppTabsTrigger>
+                      </AppTabsList>
+                      <div className={layout.previewOptions}>
+                        {composition?.video && (
+                          <AppSelect
+                            aria-label="Output aspect ratio"
+                            size="sm"
+                            value={composition.video.aspectRatio}
+                            disabled={editingBusy}
+                            options={[
+                              { value: "preserve", label: "Source" },
+                              ...["9:16", "16:9", "1:1", "4:5"].map(
+                                (ratio) => ({ value: ratio, label: ratio }),
+                              ),
+                            ]}
+                            onValueChange={(aspectRatio) =>
+                              draft.edit((value) =>
+                                value.video
+                                  ? {
+                                      ...value,
+                                      video: { ...value.video, aspectRatio },
+                                    }
+                                  : value,
+                              )
+                            }
+                          />
+                        )}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          aria-label="Fit preview"
+                          aria-pressed={fitPreview}
+                          onClick={() => setFitPreview((previous) => !previous)}
+                        >
+                          <Maximize /> {fitPreview ? "Fit" : "Actual size"}
+                        </Button>
+                      </div>
+                    </AppTabs>
+                  }
                   mode={mode}
                   seekRequest={seekRequest}
                   onTimeChange={onPlaybackTime}
@@ -910,6 +945,31 @@ export function StudioWorkspace({
                 />
               </div>
               <StudioTimeline
+                renderTools={(actions, tracks) => (
+                  <StudioEditTools
+                    tool={editTool}
+                    actions={actions}
+                    onTool={(tool) => {
+                      setSelection("");
+                      setEditTool(tool);
+                    }}
+                    onMedia={() => {
+                      setToolsTab("media");
+                      setToolsOpen(true);
+                    }}
+                    selected={selected}
+                    plan={composition}
+                    duration={duration}
+                    sourceDuration={sourceDuration}
+                    playhead={playhead}
+                    assets={assets.data?.items ?? []}
+                    disabled={editingBusy}
+                    onEdit={(value) => draft.edit(() => value)}
+                    onSuggest={focusPrompt}
+                  >
+                    {tracks}
+                  </StudioEditTools>
+                )}
                 items={items}
                 duration={duration}
                 playhead={playhead}
@@ -1214,63 +1274,6 @@ export function StudioWorkspace({
                       Save your draft before applying or requesting an AI edit.
                     </p>
                   )}
-                  <div className={layout.suggestions}>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      onClick={() => {
-                        setSelection("");
-                        setEditTool("captions");
-                        preferences.setTab("preview");
-                      }}
-                    >
-                      <Captions /> Add captions
-                    </Button>
-                    {!!composition?.video?.segments.some(
-                      (item) => item.type === "video",
-                    ) && (
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        onClick={() => {
-                          const item = items.find(
-                            (item) => item.track === "video",
-                          );
-                          if (item) selectItem(item);
-                        }}
-                      >
-                        <Crop /> Trim video
-                      </Button>
-                    )}
-                    {duration >= 0.5 && (
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={editingBusy || draft.dirty}
-                        onClick={() =>
-                          focusPrompt(
-                            `Add a smooth zoom from 0 to ${Math.min(3, duration).toFixed(2)} seconds.`,
-                          )
-                        }
-                      >
-                        <ZoomIn /> Add zoom
-                      </Button>
-                    )}
-                    {hasMusic && (
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={editingBusy || draft.dirty}
-                        onClick={() =>
-                          focusPrompt(
-                            "Add background music using an attached audio asset.",
-                          )
-                        }
-                      >
-                        <Music2 /> Add background music
-                      </Button>
-                    )}
-                  </div>
                 </AppTabsContent>
                 <AppTabsContent value="edits" className={layout.editsPane}>
                   {pending.map((item) => (

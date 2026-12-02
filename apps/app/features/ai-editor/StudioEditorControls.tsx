@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { AppButton as Button, AppDialog, AppSpinner } from "@blynta/ui";
 import { Download, Redo2, Undo2, Upload } from "lucide-react";
@@ -187,8 +187,4 @@ export function StudioExportDialog({
 
 export function StudioCount({ count }: { count: number }) {
   return <span className={styles.count}>{count}</span>;
-}
-
-export function StudioToolbarEnd({ children }: { children: ReactNode }) {
-  return <div className={styles.toolbarEnd}>{children}</div>;
 }
