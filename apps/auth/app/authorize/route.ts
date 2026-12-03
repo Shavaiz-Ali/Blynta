@@ -18,11 +18,10 @@ async function startProvider(
 ) {
   const redirectTo = `/continue?${new URLSearchParams({ transaction: state })}`;
   try {
-    const location: unknown = await signIn(
-      provider,
-      { redirect: false, redirectTo },
-      provider === "google" ? { prompt: "select_account" } : undefined,
-    );
+    const location: unknown = await signIn(provider, {
+      redirect: false,
+      redirectTo,
+    });
     if (typeof location !== "string") return;
     const target = new URL(location);
     if (
