@@ -21,9 +21,12 @@ type Identity = {
   root?: string;
   expiresAt: number;
   kind?: SessionKind;
+  productOnly?: true;
 };
+const mobileClient = 'blynta-mobile';
+const mobileCallback = 'blynta://oauth-callback';
 const consumerClient = (client: string) =>
-  ['blynta-main', 'blynta-studio'].includes(client);
+  ['blynta-main', 'blynta-studio', mobileClient].includes(client);
 export type AuthorizationRequest = {
   client_id: string;
   redirect_uri: string;
@@ -63,12 +66,15 @@ export class SsoService {
       throw new BadRequestException('Invalid authorization request');
     const url = new URL(request.redirect_uri);
     const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+    const native = request.client_id === mobileClient;
     if (
+      (native && request.redirect_uri !== mobileCallback) ||
       url.username ||
       url.password ||
       url.hash ||
       url.search ||
-      (url.protocol !== 'https:' &&
+      (!native &&
+        url.protocol !== 'https:' &&
         !(
           local &&
           url.protocol === 'http:' &&
@@ -90,9 +96,10 @@ export class SsoService {
     root?: string,
     expiresAt = Date.now() + SESSION_TTL * 1000,
     kind: SessionKind = 'consumer',
+    productOnly?: true,
   ) {
     const secret = randomBytes(32).toString('base64url');
-    const identity: Identity = { userId, root, expiresAt, kind };
+    const identity: Identity = { userId, root, expiresAt, kind, productOnly };
     await this.redis.set(
       `sso:session:${digest(secret)}`,
       JSON.stringify(identity),
@@ -100,6 +107,17 @@ export class SsoService {
       Math.max(1, Math.floor((expiresAt - Date.now()) / 1000)),
     );
     return { sessionToken: secret, expiresAt };
+  }
+
+  async createProductSession(userId: string) {
+    const session = await this.createIdentity(
+      userId,
+      undefined,
+      undefined,
+      'consumer',
+      true,
+    );
+    return { ...session, ...(await this.token(session.sessionToken)) };
   }
 
   async identity(secret: string): Promise<Identity> {
@@ -123,7 +141,7 @@ export class SsoService {
   async authorize(secret: string, request: AuthorizationRequest) {
     this.validateRequest(request);
     const identity = await this.identity(secret);
-    if (identity.root || identity.kind === 'admin')
+    if (identity.root || identity.productOnly || identity.kind === 'admin')
       throw new UnauthorizedException('Central identity required');
     const code = randomBytes(32).toString('base64url');
     await this.redis.set(

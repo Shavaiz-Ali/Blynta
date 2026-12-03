@@ -156,6 +156,59 @@ describe('Blynta centralized identity security', () => {
     });
     expect(second.code).toHaveLength(43);
   });
+  it('issues revocable API access to a native credential session without central authorization', async () => {
+    const product = await service.createProductSession('existing-user');
+    const jwt = new JwtService({ secret: 'test-only-key' }).verify<{
+      sid: string;
+    }>(product.accessToken);
+    expect(jwt.sid).toBe(digest(product.sessionToken));
+    await expect(
+      service.authorize(product.sessionToken, request),
+    ).rejects.toThrow('Central identity required');
+    await expect(service.token(product.sessionToken)).resolves.toMatchObject({
+      id: 'existing-user',
+    });
+    await service.revoke(product.sessionToken);
+    await expect(service.token(product.sessionToken)).rejects.toThrow(
+      'Session expired',
+    );
+  });
+  it('requires exact registration and S256 proof for the mobile callback', async () => {
+    const redirect_uri = 'blynta://oauth-callback';
+    const mobile = { ...request, client_id: 'blynta-mobile', redirect_uri };
+    expect(() => service.validateRequest(mobile)).toThrow();
+    config.set(
+      'SSO_CLIENTS',
+      JSON.stringify({
+        'blynta-mobile': [redirect_uri, 'blynta://other'],
+        'blynta-main': [redirect_uri],
+      }),
+    );
+    expect(() =>
+      service.validateRequest({ ...mobile, redirect_uri: 'blynta://other' }),
+    ).toThrow();
+    expect(() =>
+      service.validateRequest({ ...mobile, client_id: 'blynta-main' }),
+    ).toThrow();
+    const identity = await service.createIdentity('existing-user');
+    const { code } = await service.authorize(identity.sessionToken, mobile);
+    const exchange = {
+      code,
+      client_id: mobile.client_id,
+      redirect_uri,
+      code_verifier: verifier,
+      grant_type: 'authorization_code',
+    };
+    await expect(
+      service.exchange({ ...exchange, code_verifier: 'b'.repeat(43) }),
+    ).rejects.toThrow('Invalid grant');
+    const product = await service.exchange(exchange);
+    await expect(service.exchange(exchange)).rejects.toThrow('Invalid grant');
+    await service.revoke(identity.sessionToken, true);
+    await expect(service.token(product.sessionToken)).rejects.toThrow(
+      'Session expired',
+    );
+  });
   it('revokes only the product on product logout', async () => {
     const { exchange, identity } = await grant();
     const product = await service.exchange(exchange);
