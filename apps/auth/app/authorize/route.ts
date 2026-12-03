@@ -4,14 +4,51 @@ import { pendingName, pendingOptions, recovery } from "@/lib/authorization";
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { authSecret } from "@blynta/auth/backend";
-import { auth, identityCookieName } from "@/auth";
+import { auth, identityCookieName, signIn } from "@/auth";
 import { callIdentity, IdentityRequestError } from "@blynta/auth/server";
+
+const providerOrigins = {
+  google: "https://accounts.google.com",
+  facebook: "https://www.facebook.com",
+};
+
+async function startProvider(
+  provider: keyof typeof providerOrigins,
+  state: string,
+) {
+  const redirectTo = `/continue?${new URLSearchParams({ transaction: state })}`;
+  try {
+    const location: unknown = await signIn(
+      provider,
+      { redirect: false, redirectTo },
+      provider === "google" ? { prompt: "select_account" } : undefined,
+    );
+    if (typeof location !== "string") return;
+    const target = new URL(location);
+    if (
+      target.origin === providerOrigins[provider] &&
+      !target.username &&
+      !target.password
+    )
+      return target;
+  } catch {
+    // The regular sign-in page remains available if the provider cannot start.
+  }
+}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const parameters = Object.fromEntries(url.searchParams);
+  const authorization = {
+    client_id: parameters.client_id,
+    redirect_uri: parameters.redirect_uri,
+    response_type: parameters.response_type,
+    state: parameters.state,
+    code_challenge: parameters.code_challenge,
+    code_challenge_method: parameters.code_challenge_method,
+  };
   try {
-    await callIdentity("sso/validate-request", parameters);
+    await callIdentity("sso/validate-request", authorization);
   } catch (error) {
     return recovery(
       request,
@@ -22,7 +59,16 @@ export async function GET(request: Request) {
   }
   // Keep the authorization request in a host-only HttpOnly cookie across signup and provider callbacks.
   // Backend validation happens before any product redirect; invalid requests never redirect to the supplied URI.
-  const session = await auth();
+  const requested = parameters.provider;
+  const provider =
+    parameters.client_id === "blynta-mobile" &&
+    /^[A-Za-z0-9_-]{43}$/.test(parameters.state) &&
+    (requested === "google" || requested === "facebook")
+      ? requested
+      : undefined;
+  // The provider choice applies to the first hop only. /continue resumes
+  // authorization with the signed-in identity and the validated transaction.
+  const session = provider ? null : await auth();
   if (session?.authError)
     return recovery(
       request,
@@ -39,15 +85,9 @@ export async function GET(request: Request) {
     login.searchParams.set("client", parameters.client_id);
     if (parameters.ref)
       login.searchParams.set("ref", parameters.ref.slice(0, 128));
-    const pending = {
-      client_id: parameters.client_id,
-      redirect_uri: parameters.redirect_uri,
-      response_type: parameters.response_type,
-      state: parameters.state,
-      code_challenge: parameters.code_challenge,
-      code_challenge_method: parameters.code_challenge_method,
-    };
-    const response = NextResponse.redirect(login);
+    const providerUrl =
+      provider && (await startProvider(provider, parameters.state));
+    const response = NextResponse.redirect(providerUrl || login);
     const existing = (await cookies())
       .getAll()
       .filter((cookie) => cookie.name.startsWith(pendingName() + "-"));
@@ -67,7 +107,7 @@ export async function GET(request: Request) {
     response.cookies.set(
       pendingName(parameters.state),
       await encode({
-        token: pending,
+        token: authorization,
         secret: authSecret("blynta-identity")!,
         salt: pendingName(parameters.state),
         maxAge: 600,
@@ -96,7 +136,7 @@ export async function GET(request: Request) {
       code: string;
       state: string;
       redirect_uri: string;
-    }>("sso/authorize", { ...parameters, sessionToken: token.sessionToken });
+    }>("sso/authorize", { ...authorization, sessionToken: token.sessionToken });
     const destination = new URL(result.redirect_uri);
     destination.search = new URLSearchParams({
       code: result.code,
