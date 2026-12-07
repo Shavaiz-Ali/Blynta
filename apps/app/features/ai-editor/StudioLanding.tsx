@@ -1,4 +1,5 @@
 "use client";
+import { PageHeading } from "@/components/layout/PageHeading";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -41,14 +42,16 @@ export function StudioLanding() {
       className={styles.library}
       aria-labelledby="studio-library-heading"
     >
-      <div className={styles.heading}>
-        <div>
-          <h1 id="studio-library-heading">AI Studio</h1>
-          <p>Choose a clip to open its editing workspace.</p>
-        </div>
-      </div>
+      <PageHeading
+        id="studio-library-heading"
+        className={styles.heading}
+        titleClassName=""
+        title="AI Studio"
+        description="Choose a clip to open its editing workspace."
+      />
+
       <div
-        className="workspace-glass-panel mb-6 flex flex-wrap items-center gap-3 rounded-2xl p-3 [--toolbar-height:2.75rem] sm:p-4"
+        className="workspace-glass-panel mb-6 flex flex-wrap items-center gap-3 rounded-2xl p-3 [--toolbar-height:var(--control-size-md)] sm:p-4"
         aria-label="Clip filters"
       >
         <AppTabs
@@ -79,7 +82,7 @@ export function StudioLanding() {
             onChange={(event) => setSearch(event.target.value)}
             maxLength={100}
             prefixIcon={<Search className="size-4" />}
-            className="workspace-glass-control h-11"
+            className="workspace-glass-control"
           />
         </div>
         <div className="min-w-36 flex-1 md:max-w-44 md:flex-none">
@@ -91,7 +94,7 @@ export function StudioLanding() {
             }}
             aria-label="Sort clips"
             prefixIcon={<ArrowDownUp className="size-4" />}
-            className="workspace-glass-control h-11"
+            className="workspace-glass-control"
             options={[
               { value: "newest", label: "Newest" },
               { value: "oldest", label: "Oldest" },

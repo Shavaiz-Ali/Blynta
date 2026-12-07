@@ -50,6 +50,7 @@ import {
 } from "@/features/dashboard/navigation";
 import { studioHomeUrl } from "@/features/jobs/studio-navigation";
 import { AppHeader } from "./AppHeader";
+import { PageBreadcrumbs } from "./PageBreadcrumbs";
 import { WorkspaceBrand } from "./WorkspaceBrand";
 import { getAppRoute } from "./routes";
 
@@ -204,7 +205,12 @@ function SidebarContent({
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { workspace } = getAppRoute(usePathname());
+  const { workspace, breadcrumb } = getAppRoute(usePathname());
+  const breadcrumbs = breadcrumb && (
+    <div className="workspace-breadcrumb-frame">
+      <PageBreadcrumbs {...breadcrumb} />
+    </div>
+  );
   const { data: profile, isError } = useCurrentUser();
   const credits = useCreditBalance();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -302,12 +308,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             profile={profile}
             plan={plan}
           />
+          {workspace && breadcrumbs}
           <main
             id="workspace-content"
             tabIndex={-1}
             className="workspace-main"
             data-editor={workspace || undefined}
           >
+            {!workspace && breadcrumbs}
             {children}
           </main>
         </div>

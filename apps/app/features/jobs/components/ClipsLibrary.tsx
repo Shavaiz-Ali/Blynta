@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/layout/PageHeading";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -138,13 +139,14 @@ export function ClipsLibrary() {
       data-workspace-library=""
       aria-labelledby="my-clips-title"
     >
-      <div className={styles.heading}>
-        <div>
-          <h1 id="my-clips-title">My Clips</h1>
-          <p>Manage and revisit your video projects.</p>
-        </div>
-        <CreateProjectLink />
-      </div>
+      <PageHeading
+        id="my-clips-title"
+        className={styles.heading}
+        titleClassName=""
+        title="My Clips"
+        description="Manage and revisit your video projects."
+        actions={<CreateProjectLink />}
+      />
 
       <div
         className={"workspace-glass-panel " + styles.toolbar}

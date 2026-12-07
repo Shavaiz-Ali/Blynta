@@ -14,6 +14,14 @@
   --workspace-action: var(--brand-action);
   --workspace-action-ink: var(--brand-action-foreground);
   --workspace-action-hover: var(--brand-action-hover);
+  --button-primary: var(--workspace-action);
+  --button-primary-ink: var(--workspace-action-ink);
+  --button-primary-hover: var(--workspace-action-hover);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --ring: var(--focus);
   --brand-ink: var(--brand-action-icon);
   --brand-mark: #9a7800;
   --selected: #f3ebc9;
@@ -121,72 +129,29 @@
   outline-offset: 2px;
 }
 
-:root:has(
-    .production-shell
-      :is(
-        [data-workspace-dashboard],
-        [data-workspace-library],
-        [data-workspace-project],
-        [data-workspace-clip],
-        [data-workspace-pricing]
-      )
-  )
+:root:has(.production-shell)
   :is(
     [data-slot="select-content"],
     [data-slot="dropdown-menu-content"],
     [data-slot="dropdown-menu-sub-content"],
+    [data-slot="context-menu-content"],
+    [data-slot="context-menu-sub-content"],
     [data-slot="popover-content"],
     [data-slot="dialog-content"]:not([data-feedback-dialog]),
     [data-slot="sheet-content"]
   ) {
-  border-color: var(--glass-edge);
+  border: 1px solid var(--glass-edge);
   background-color: var(--glass-overlay-fill);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     var(--glass-overlay-shadow);
+  backdrop-filter: blur(10px);
 }
 
-:root:has(
-    .production-shell
-      :is(
-        [data-workspace-dashboard],
-        [data-workspace-library],
-        [data-workspace-project],
-        [data-workspace-clip],
-        [data-workspace-pricing]
-      )
-  )
-  [data-slot="dialog-content"]:not([data-feedback-dialog]) {
-  border: 1px solid var(--glass-edge);
-}
-
-:root:has(.production-shell [data-workspace-dashboard])
+:root:has(.production-shell)
   [data-slot="popover-content"]
   [data-slot="notification-dropdown"] {
   background-color: transparent;
-}
-
-@supports (backdrop-filter: blur(1px)) {
-  :root:has(
-      .production-shell
-        :is(
-          [data-workspace-dashboard],
-          [data-workspace-library],
-          [data-workspace-project],
-          [data-workspace-clip],
-          [data-workspace-pricing]
-        )
-    )
-    :is(
-      [data-slot="select-content"],
-      [data-slot="dropdown-menu-content"],
-      [data-slot="dropdown-menu-sub-content"],
-      [data-slot="popover-content"],
-      [data-slot="dialog-content"]:not([data-feedback-dialog]),
-      [data-slot="sheet-content"]
-    ) {
-    backdrop-filter: blur(10px);
-  }
 }
 
 :root:has(.production-shell)
@@ -265,15 +230,6 @@ body:has(.production-shell) {
   margin-inline-start: auto;
 }
 
-.workspace-header[data-studio-editor] + .workspace-breadcrumb {
-  padding-inline-start: clamp(0.5rem, 1.15vw, 1.125rem);
-  border-block-end: 0;
-}
-
-.workspace-header[data-studio-editor] + .workspace-breadcrumb ol {
-  min-height: 1.45rem;
-}
-
 @media (width >= 80rem) {
   .workspace-header[data-studio-editor] .workspace-header-actions {
     margin-inline-start: 0.75rem;
@@ -346,59 +302,36 @@ body:has(.production-shell) {
   height: 2.65rem;
 }
 
-.workspace-breadcrumb {
+.workspace-breadcrumb-frame {
   flex: none;
-  padding-inline: var(--workspace-edge);
-  border-block-end: 1px solid var(--border);
+  width: min(90rem, calc(100% - var(--workspace-edge)));
+  margin-inline: auto;
+  padding-block-start: 0.25rem;
 }
 
-.workspace-header:is([data-project-details], [data-clip-details])
-  .workspace-header-title {
+.workspace-header[data-studio-editor] + .workspace-breadcrumb-frame {
+  width: 100%;
+  padding-inline-start: clamp(0.5rem, 1.15vw, 1.125rem);
+}
+
+.workspace-header[data-studio-editor] + .workspace-breadcrumb-frame ol {
+  min-height: 1.45rem;
+}
+
+.workspace-breadcrumb [aria-current="page"] {
+  font-weight: 600;
+}
+
+.workspace-header[data-project-details] .workspace-header-title {
   font-family: var(--workspace-editorial);
   font-size: clamp(1.15rem, 0.85rem + 1.15vw, 2.25rem);
   font-weight: 600;
   letter-spacing: -0.035em;
 }
 
-.workspace-breadcrumb:is(
-  [data-project-details],
-  [data-clip-details],
-  [data-page-breadcrumb]
-) {
-  border-block-end: 0;
-}
-
-.workspace-breadcrumb:is([data-project-details], [data-clip-details])
-  [aria-current="page"] {
-  font-weight: 600;
-}
-
-@media (width >= 48rem) {
-  :is(.workspace-header, .workspace-breadcrumb):is(
-    [data-project-details],
-    [data-clip-details],
-    [data-page-breadcrumb]
-  ) {
-    padding-inline-start: max(
-      calc(var(--workspace-edge) / 2),
-      calc((100% - 90rem - var(--workspace-edge)) / 2)
-    );
-  }
-}
-
 @media (width < 48rem) {
-  .workspace-breadcrumb[data-page-breadcrumb] {
-    padding-inline-start: calc(var(--workspace-edge) / 2);
-  }
-
-  .workspace-header[data-clip-details] {
-    gap: 0.3rem;
-  }
-
-  .workspace-header[data-clip-details] .workspace-header-title {
-    font-size: clamp(1rem, 4.5vw, 1.25rem);
-    line-height: 1.1;
-    white-space: normal;
+  .workspace-main > .workspace-breadcrumb-frame {
+    width: calc(100% - 2 * var(--workspace-edge));
   }
 }
 
@@ -430,6 +363,46 @@ body:has(.production-shell) {
 
 .workspace-main:focus {
   outline: none;
+}
+
+@layer base {
+  .production-shell
+    :where(
+      a[href],
+      button,
+      select,
+      summary,
+      input:is([type="checkbox"], [type="radio"], [type="file"])
+    ) {
+    cursor: pointer;
+  }
+
+  .production-shell
+    :where(
+      textarea,
+      input:not([type]),
+      input:is(
+        [type="text"],
+        [type="search"],
+        [type="email"],
+        [type="password"],
+        [type="url"],
+        [type="number"],
+        [type="tel"]
+      )
+    ) {
+    cursor: text;
+  }
+
+  .production-shell :where(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: not-allowed;
+  }
+
+  .production-shell
+    :where(a[href], button, select, summary, [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--control-focus);
+    outline-offset: 2px;
+  }
 }
 
 .workspace-main[data-editor] {

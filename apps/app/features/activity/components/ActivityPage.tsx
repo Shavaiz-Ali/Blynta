@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/layout/PageHeading";
 import Link from "next/link";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -289,22 +290,22 @@ export function ActivityPage() {
   return (
     <PageContent>
       <div className={styles.page}>
-        <div className={styles.heading}>
-          <div>
-            <h1>Activity Log</h1>
-            <p>
-              Track your video processing jobs, account activity, credit usage,
-              and billing events.
-            </p>
-          </div>
-          <AppButton
-            nativeButton={false}
-            render={<Link href="/dashboard" role="link" />}
-            icon={<PlusIcon className="size-4" aria-hidden="true" />}
-          >
-            Create New Clips
-          </AppButton>
-        </div>
+        <PageHeading
+          className={styles.heading}
+          titleClassName=""
+          title="Activity Log"
+          description="Track your video processing jobs, account activity, credit usage, and billing events."
+          actions={
+            <AppButton
+              nativeButton={false}
+              role="link"
+              render={<Link href="/dashboard" />}
+              icon={<PlusIcon aria-hidden="true" />}
+            >
+              Create New Clips
+            </AppButton>
+          }
+        />
 
         <ActivitySummary />
 

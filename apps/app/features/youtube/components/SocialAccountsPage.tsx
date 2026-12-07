@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/layout/PageHeading";
 import * as React from "react";
 import { PageContent } from "@/components/layout/PageContent";
 
@@ -22,16 +23,11 @@ export function SocialAccountsPage() {
 
   return (
     <PageContent>
-      <div className="w-full space-y-6 pb-16">
-        {/* ── Page Header ── */}
-        <div className="space-y-1">
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            Connected accounts
-          </h1>
-          <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
-            Manage the YouTube channel Blynta uses for publishing.
-          </p>
-        </div>
+      <div className="max-w-3xl space-y-6 pb-16">
+        <PageHeading
+          title="Connected accounts"
+          description="Manage the YouTube channel Blynta uses for publishing."
+        />
 
         {/* ── Section: Connected Accounts / Available Channel Hero ── */}
         <div className="space-y-2.5 w-full">

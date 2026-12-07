@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppButton, AppDialog, AppQueryState, AppSpinner } from "@blynta/ui";
 import { toast } from "@blynta/ui/primitives/sonner";
-import { Sparkles } from "lucide-react";
 import type { Project, ProjectClip } from "@blynta/api-client";
 import { ApiError, projectsApi } from "@/config/axiosClient";
 import { useCurrentUser } from "@/features/auth/queries";
@@ -209,31 +208,14 @@ function ClipDetails({
   return (
     <div data-workspace-clip="" className={styles.page}>
       <ClipHeader
-        studioAction={
-          integrate && (
-            <>
-              <AppButton
-                size="sm"
-                nativeButton={false}
-                role="link"
-                render={
-                  <Link
-                    href={`/studio/${encodeURIComponent(id)}?jobId=${encodeURIComponent(projectId)}`}
-                  />
-                }
-                icon={<Sparkles aria-hidden="true" />}
-              >
-                Edit with AI
-              </AppButton>
-              <EditInStudioButton
-                jobId={projectId}
-                clipId={id}
-                className="workspace-glass-control"
-              />
-            </>
-          )
+        aiEditorHref={
+          integrate
+            ? `/studio/${encodeURIComponent(id)}?jobId=${encodeURIComponent(projectId)}`
+            : undefined
         }
-        backHref={sourceHref}
+        studioAction={
+          integrate && <EditInStudioButton jobId={projectId} clipId={id} />
+        }
         title={title}
         position={position}
         onDownload={delivered ? () => void download.download() : undefined}
@@ -263,7 +245,6 @@ function ClipDetails({
           <ClipPreview {...preview} pausePlayback={dialog === "player"} />
         )}
         <ClipOverview
-          clipTitle={title}
           typeLabel={
             short
               ? "AI generated short"

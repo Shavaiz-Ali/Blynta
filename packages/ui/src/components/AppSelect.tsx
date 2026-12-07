@@ -46,9 +46,9 @@ export interface AppSelectProps {
 }
 
 const sizeTriggerClasses: Record<AppSelectSize, string> = {
-  sm: "h-8 text-xs px-2.5 rounded-md",
-  default: "h-9 text-sm px-3 rounded-md",
-  lg: "h-10 text-sm px-3.5 rounded-md",
+  sm: "h-(--control-size-sm) text-xs px-2.5 rounded-(--control-radius)",
+  default: "h-(--control-size-md) text-sm px-3 rounded-(--control-radius)",
+  lg: "h-(--control-size-lg) text-sm px-3.5 rounded-(--control-radius)",
 };
 
 export function AppSelect({
@@ -183,12 +183,7 @@ export function AppSelect({
             displayValue
           )}
         </SelectTrigger>
-        <SelectContent
-          className={cn(
-            "w-[var(--anchor-width)] min-w-[var(--anchor-width)] rounded-md border-border bg-popover text-popover-foreground shadow-md",
-            contentClassName,
-          )}
-        >
+        <SelectContent className={contentClassName}>
           {children
             ? children
             : options?.map((opt) => (
@@ -196,7 +191,6 @@ export function AppSelect({
                   key={opt.value}
                   value={opt.value}
                   disabled={opt.disabled}
-                  className="rounded-sm"
                 >
                   <div className="flex flex-col text-left py-0.5">
                     <span className="text-sm font-medium text-foreground">

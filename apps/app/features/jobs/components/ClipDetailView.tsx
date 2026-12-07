@@ -15,7 +15,7 @@ import { axiosClient } from "@/config/axiosClient";
 import { useCurrentUser } from "@/features/auth/queries";
 
 import { AppButton, AppDialog, AppLinkButton } from "@blynta/ui";
-import { AlertTriangleIcon, SparklesIcon } from "@/features/dashboard/icons";
+import { AlertTriangleIcon } from "@/features/dashboard/icons";
 import {
   TranscriptDialog,
   downloadTranscriptAsSrt,
@@ -342,27 +342,14 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
   return (
     <div data-workspace-clip="" className={styles.page}>
       <ClipHeader
+        aiEditorHref={`/studio/${encodeURIComponent(activeClipId)}?jobId=${encodeURIComponent(jobId)}`}
         studioAction={
-          <>
-            <Link
-              href={`/studio/${encodeURIComponent(activeClipId)}?jobId=${encodeURIComponent(jobId)}`}
-              className={
-                styles.primaryAction +
-                " inline-flex h-9 items-center gap-1.5 px-2.5 text-xs font-semibold"
-              }
-            >
-              <SparklesIcon className="size-4" aria-hidden="true" /> Edit with
-              AI
-            </Link>
-            <EditInStudioButton
-              jobId={jobId}
-              clipId={activeClipId}
-              ready={clipReady}
-              className="workspace-glass-control"
-            />
-          </>
+          <EditInStudioButton
+            jobId={jobId}
+            clipId={activeClipId}
+            ready={clipReady}
+          />
         }
-        backHref={sourceHref}
         title={clipTitle}
         position={position}
         onDownload={handleDownload}
@@ -395,7 +382,6 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
           job={job}
           clip={activeClip}
           highlight={activeHighlight}
-          clipTitle={clipTitle}
           position={position}
           duration={durationSec}
           sourceHref={sourceHref}

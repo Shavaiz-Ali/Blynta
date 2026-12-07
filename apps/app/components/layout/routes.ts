@@ -8,7 +8,6 @@ type AppRoute = {
   breadcrumb?: {
     parents: { title: string; href: string }[];
     current: string;
-    alignToContent?: boolean;
   };
 };
 
@@ -42,7 +41,7 @@ const sections = {
     title: "AI Studio",
     pageHeading: true,
     showHeaderTitle: false,
-    breadcrumb: { parents: [], current: "AI Studio", alignToContent: true },
+    breadcrumb: { parents: [], current: "AI Studio" },
   },
   publications: {
     title: "Publications",
@@ -50,7 +49,11 @@ const sections = {
     showHeaderTitle: false,
   },
   calendar: { title: "Calendar", pageHeading: true, showHeaderTitle: false },
-  "social-accounts": { title: "Social Accounts", pageHeading: true },
+  "social-accounts": {
+    title: "Social Accounts",
+    pageHeading: true,
+    showHeaderTitle: false,
+  },
   billing: { title: "Pricing", pageHeading: true, showHeaderTitle: false },
   profile: { title: "Profile", pageHeading: true, showHeaderTitle: false },
   activity: { title: "Activity", pageHeading: true, showHeaderTitle: false },
@@ -79,7 +82,6 @@ export function getAppRoute(pathname: string): AppRoute {
             breadcrumb: {
               parents: [{ title: "Pricing", href: "/billing?tab=plans" }],
               current: "Credit Usage",
-              alignToContent: true,
             },
           }
         : { ...route, workspace: false };
@@ -92,6 +94,7 @@ export function getAppRoute(pathname: string): AppRoute {
         title,
         projectDetails: !generatedClip,
         clipDetails: generatedClip,
+        showHeaderTitle: !generatedClip,
         pageHeading: true,
         workspace: false,
         breadcrumb: {

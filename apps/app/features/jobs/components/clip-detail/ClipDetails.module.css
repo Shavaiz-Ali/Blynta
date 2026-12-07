@@ -6,18 +6,8 @@
 }
 
 .toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem 1.25rem;
-  padding-block: 0.8rem;
-  border-block: 1px solid var(--glass-edge);
-}
-
-.identity {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  min-width: 0;
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--glass-edge);
 }
 
 .actions {
@@ -25,21 +15,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem;
-}
-
-.actions button,
-.actions a {
-  border-radius: 0.6rem;
-}
-
-.primaryAction {
-  background-color: var(--workspace-action);
-  color: var(--workspace-action-ink);
-}
-
-.primaryAction:hover {
-  background-color: var(--workspace-action-hover);
-  color: var(--workspace-action-ink);
 }
 
 .actions .wideAction,
@@ -277,7 +252,7 @@
   }
 }
 
-@container clip-details (width >= 36rem) {
+@container clip-details (width >= 40rem) {
   .actions .standardAction {
     display: inline-flex;
   }
@@ -288,10 +263,6 @@
     grid-template-columns: minmax(0, 0.46fr) minmax(0, 0.54fr);
     align-items: stretch;
   }
-
-  .actions .wideAction {
-    display: inline-flex;
-  }
 }
 
 @container clip-details (width >= 56rem) {
@@ -300,15 +271,9 @@
   }
 }
 
-@container clip-details (width >= 62rem) {
-  .toolbar {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .actions {
-    flex: none;
+@container clip-details (width >= 57rem) {
+  .actions .wideAction {
+    display: inline-flex;
   }
 }
 
@@ -323,7 +288,6 @@
 }
 
 @media (pointer: coarse) {
-  .identity > a,
   .actions button,
   .actions a,
   .field button,
@@ -331,7 +295,7 @@
     min-height: 2.75rem;
   }
 
-  .identity > a,
+  .actions button[aria-label="More clip actions"],
   .field button,
   .stage .player > div:last-child button {
     min-width: 2.75rem;

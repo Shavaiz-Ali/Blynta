@@ -13,7 +13,7 @@ import {
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const control =
-  "inline-flex size-9 items-center justify-center rounded-lg border border-[var(--glass-edge,var(--border))] bg-[var(--glass-control-fill,var(--muted))] text-sm font-medium text-foreground hover:not-aria-[current=page]:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-default aria-disabled:opacity-45 aria-[current=page]:border-transparent aria-[current=page]:bg-[var(--workspace-action,var(--primary))] aria-[current=page]:font-bold aria-[current=page]:text-[var(--workspace-action-ink,var(--primary-foreground))]";
+  "inline-flex size-(--control-size-md) cursor-pointer items-center justify-center rounded-(--control-radius) border border-border bg-(--button-secondary) text-sm font-medium text-foreground hover:not-aria-[current=page]:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--control-focus) aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-[current=page]:border-transparent aria-[current=page]:bg-(--button-primary) aria-[current=page]:font-bold aria-[current=page]:text-(--button-primary-ink)";
 
 export function AppPagination({
   page,
@@ -114,7 +114,7 @@ export function AppPagination({
                         className={control}
                       />
                     ) : (
-                      <PaginationEllipsis className="inline-flex h-9 w-5 items-center justify-center text-muted-foreground" />
+                      <PaginationEllipsis className="inline-flex h-(--control-size-md) w-5 items-center justify-center text-muted-foreground" />
                     )}
                   </PaginationItem>
                 ))

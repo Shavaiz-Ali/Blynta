@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/layout/PageHeading";
 import { useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
@@ -410,17 +411,18 @@ export function ProjectsList({
   );
   return (
     <div className={libraryStyles.library} data-workspace-library="">
-      <header className={libraryStyles.heading}>
-        <div>
-          <h1>{title}</h1>
-          <p>
-            {rendered
-              ? "Manage and revisit your generated clips."
-              : "Manage and revisit your video projects."}
-          </p>
-        </div>
-        <CreateLink appearance="library" />
-      </header>
+      <PageHeading
+        className={libraryStyles.heading}
+        titleClassName=""
+        title={title}
+        description={
+          rendered
+            ? "Manage and revisit your generated clips."
+            : "Manage and revisit your video projects."
+        }
+        actions={<CreateLink appearance="library" />}
+      />
+
       <div className={`workspace-glass-panel ${libraryStyles.toolbar}`}>
         <AppInput
           type="search"

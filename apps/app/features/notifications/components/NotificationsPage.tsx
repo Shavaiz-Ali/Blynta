@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/layout/PageHeading";
 import * as React from "react";
 import { PageContent } from "@/components/layout/PageContent";
 
@@ -84,33 +85,26 @@ export function NotificationsPage() {
 
   return (
     <PageContent>
-      <div className="space-y-6 max-w-5xl mx-auto">
-        {/* ── Page Header & Quick Actions ── */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">
-              Notifications
-            </h1>
-            {hasUnread && (
-              <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-                {unreadCount} unread
-              </p>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
+      <div className="space-y-6 max-w-4xl">
+        <PageHeading
+          title="Notifications"
+          description={
+            hasUnread ? (
+              <span className="tabular-nums">{unreadCount} unread</span>
+            ) : undefined
+          }
+          actions={
             <AppButton
               variant="outline"
-              size="sm"
               onClick={handleMarkAll}
-              disabled={!hasUnread || markAllAsRead.isPending}
-              icon={<CheckCheckIcon className="h-3.5 w-3.5" />}
-              className="text-xs font-medium border-border/70 hover:bg-muted/60"
+              disabled={!hasUnread}
+              isLoading={markAllAsRead.isPending}
+              icon={<CheckCheckIcon aria-hidden="true" />}
             >
               Mark all as read
             </AppButton>
-          </div>
-        </div>
+          }
+        />
 
         {/* ── Filters & Category Bar ── */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-1 border-b border-border/60">

@@ -1,3 +1,4 @@
+import { PageHeading } from "@/components/layout/PageHeading";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppButton, AppSkeleton } from "@blynta/ui";
@@ -13,10 +14,12 @@ export function PricingHeading({
   children: ReactNode;
 }) {
   return (
-    <div className={styles.heading}>
-      <h1>{title}</h1>
-      <p>{children}</p>
-    </div>
+    <PageHeading
+      className={styles.heading}
+      titleClassName=""
+      title={title}
+      description={children}
+    />
   );
 }
 

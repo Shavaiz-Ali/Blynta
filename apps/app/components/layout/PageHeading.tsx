@@ -4,24 +4,35 @@ export function PageHeading({
   title,
   description,
   actions,
+  id,
+  className,
+  titleClassName = "mineral-heading",
 }: {
-  title: string;
-  description?: string;
+  title: ReactNode;
+  description?: ReactNode;
   actions?: ReactNode;
+  id?: string;
+  className?: string;
+  titleClassName?: string;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
+    <header
+      className={`flex flex-wrap items-center justify-between gap-x-5 gap-y-3 ${className ?? ""}`}
+    >
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[2rem]">
+        <h1
+          id={id}
+          className={`text-balance wrap-break-word ${titleClassName}`}
+        >
           {title}
         </h1>
-        {description && (
+        {description != null && description !== false && (
           <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
             {description}
           </p>
         )}
       </div>
       {actions}
-    </div>
+    </header>
   );
 }

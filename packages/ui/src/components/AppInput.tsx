@@ -24,9 +24,9 @@ export interface AppInputProps extends Omit<
 }
 
 const sizeClasses: Record<AppInputSize, string> = {
-  sm: "h-8 text-xs px-2.5 rounded-md",
-  default: "h-9 text-sm px-3 rounded-md",
-  lg: "h-10 text-sm px-3.5 rounded-md",
+  sm: "h-(--control-size-sm) text-xs px-2.5 rounded-(--control-radius)",
+  default: "h-(--control-size-md) text-sm px-3 rounded-(--control-radius)",
+  lg: "h-(--control-size-lg) text-sm px-3.5 rounded-(--control-radius)",
 };
 
 const AppInput = React.forwardRef<HTMLInputElement, AppInputProps>(
@@ -106,7 +106,7 @@ const AppInput = React.forwardRef<HTMLInputElement, AppInputProps>(
                 "border-destructive focus-visible:ring-destructive focus-visible:border-destructive",
               success &&
                 !error &&
-                "border-emerald-500/80 focus-visible:ring-emerald-500 focus-visible:border-emerald-500",
+                "border-success/80 focus-visible:ring-success focus-visible:border-success",
               className,
             )}
             {...props}
@@ -118,7 +118,7 @@ const AppInput = React.forwardRef<HTMLInputElement, AppInputProps>(
               type="button"
               disabled={props.disabled}
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-2.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors p-1 rounded-md disabled:opacity-50"
+              className="absolute right-2.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors grid size-6 cursor-pointer place-items-center rounded-md disabled:cursor-not-allowed disabled:opacity-50"
               aria-label={showPassword ? "Hide password" : "Show password"}
               aria-pressed={showPassword}
             >
@@ -132,7 +132,7 @@ const AppInput = React.forwardRef<HTMLInputElement, AppInputProps>(
 
           {/* Success Checkmark */}
           {success && !isPassword && (
-            <Check className="pointer-events-none absolute right-2.5 h-4 w-4 text-emerald-500 stroke-[2.5]" />
+            <Check className="pointer-events-none absolute right-2.5 h-4 w-4 text-success stroke-[2.5]" />
           )}
         </div>
         {error ? (

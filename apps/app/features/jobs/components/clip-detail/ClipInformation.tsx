@@ -25,7 +25,6 @@ export interface ClipInformationProps {
   job: Job;
   clip: Clip;
   highlight?: Highlight;
-  clipTitle: string;
   position: string;
   duration?: number;
   sourceHref: string;
@@ -50,7 +49,6 @@ export function ClipInformation({
   job,
   clip,
   highlight,
-  clipTitle,
   position,
   duration,
   sourceHref,
@@ -58,7 +56,6 @@ export function ClipInformation({
 }: ClipInformationProps) {
   return (
     <ClipOverview
-      clipTitle={clipTitle}
       typeLabel="AI generated short"
       position={position}
       description={highlight?.clipDescription?.trim()}
@@ -74,7 +71,6 @@ export function ClipInformation({
 }
 
 export function ClipOverview({
-  clipTitle,
   typeLabel,
   position,
   description,
@@ -87,7 +83,6 @@ export function ClipOverview({
   watchLabel = "Preview clip",
   children,
 }: {
-  clipTitle: string;
   typeLabel: string;
   position?: string;
   description?: string;
@@ -129,21 +124,19 @@ export function ClipOverview({
           </span>
         )}
       </div>
-      <div className="space-y-2">
-        <h1 className={styles.clipTitle} id="clip-overview-title">
-          {clipTitle}
-        </h1>
-        {description && (
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {description}
-          </p>
-        )}
-      </div>
+      <h2 className="sr-only" id="clip-overview-title">
+        Clip overview
+      </h2>
+      {description && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {description}
+        </p>
+      )}
       <dl className={styles.metrics}>
         <div>
           <dt>
             <FilmIcon
-              className={styles.metricIcon + " size-4 text-primary"}
+              className={styles.metricIcon + " size-4 text-(--brand-ink)"}
               aria-hidden="true"
             />
             Source
@@ -161,7 +154,7 @@ export function ClipOverview({
         <div>
           <dt>
             <ClockIcon
-              className={styles.metricIcon + " size-4 text-primary"}
+              className={styles.metricIcon + " size-4 text-(--brand-ink)"}
               aria-hidden="true"
             />
             Duration
@@ -189,8 +182,8 @@ export function ClipOverview({
       </dl>
       {onWatch && (
         <AppButton
-          className={styles.primaryAction + " min-w-36 self-start"}
-          variant="default"
+          className="min-w-36 self-start"
+          variant="outline"
           size="lg"
           onClick={onWatch}
           icon={<PlayIcon className="fill-current" aria-hidden="true" />}

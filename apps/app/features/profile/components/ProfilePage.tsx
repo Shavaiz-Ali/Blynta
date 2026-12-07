@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/layout/PageHeading";
 import * as React from "react";
 import { PageContent } from "@/components/layout/PageContent";
 
@@ -44,12 +45,11 @@ export function ProfilePage() {
         />
       ) : (
         <div className="space-y-5">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">Profile</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Manage your identity and account access.
-            </p>
-          </div>
+          <PageHeading
+            title="Profile"
+            description="Manage your identity and account access."
+          />
+
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
             <div className="space-y-5">
               <ProfileIdentityCard profile={profile} />

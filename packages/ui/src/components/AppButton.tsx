@@ -16,7 +16,7 @@ const appButtonVariants = cva("", {
       ghost: "",
       link: "",
       social:
-        "w-full justify-center items-center gap-2 bg-card/60 hover:bg-accent text-foreground font-semibold border border-border/80 hover:border-border/90 shadow-sm h-10 px-4 rounded-xl transition-all",
+        "w-full justify-center items-center gap-2 bg-card/60 hover:bg-accent text-foreground font-semibold border border-border/80 hover:border-border/90 shadow-sm",
     },
   },
   defaultVariants: {
@@ -145,7 +145,7 @@ const AppButton = React.forwardRef<HTMLButtonElement, AppButtonProps>(
         aria-busy={showSpinner || undefined}
         className={cn(
           appButtonVariants({ variant }),
-          "relative cursor-pointer whitespace-nowrap",
+          "relative whitespace-nowrap",
           className,
         )}
         {...props}
@@ -160,7 +160,7 @@ const AppButton = React.forwardRef<HTMLButtonElement, AppButtonProps>(
         )}
         <span
           className={cn(
-            "inline-flex min-w-0 max-w-full items-center justify-center gap-1.5 whitespace-nowrap",
+            "inline-flex min-w-0 max-w-full items-center justify-center gap-2 whitespace-nowrap",
             showSpinner && "opacity-0",
           )}
         >

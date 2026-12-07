@@ -196,7 +196,11 @@ for (const pathname of [
   test(`rendered desktop and mobile sidebar highlights at ${pathname}`, () => {
     currentPath = pathname;
     const html = renderToStaticMarkup(React.createElement(AppShell));
-    const navs = [...html.matchAll(/<nav\b[^>]*>(.*?)<\/nav>/gs)];
+    const navs = [
+      ...html.matchAll(
+        /<nav\b[^>]*aria-label="Workspace navigation"[^>]*>(.*?)<\/nav>/gs,
+      ),
+    ];
     assert.equal(navs.length, 2);
     assert.match(
       navs[0][1],

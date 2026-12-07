@@ -68,6 +68,7 @@ const AppTextarea = React.forwardRef<HTMLTextAreaElement, AppTextareaProps>(
         )}
 
         <textarea
+          data-slot="textarea"
           ref={ref}
           id={inputId}
           value={value}
@@ -75,7 +76,7 @@ const AppTextarea = React.forwardRef<HTMLTextAreaElement, AppTextareaProps>(
           aria-invalid={!!error}
           aria-describedby={error ? errorId : helperText ? helperId : undefined}
           className={cn(
-            "w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y transition-colors",
+            "w-full cursor-text rounded-(--control-radius) border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y transition-colors",
             error && "border-destructive focus-visible:ring-destructive",
             className,
           )}

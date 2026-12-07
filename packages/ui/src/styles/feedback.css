@@ -103,13 +103,6 @@
   padding: 0.875rem 1.375rem 1rem;
 }
 
-.blynta-action-footer > button {
-  min-height: 2.625rem;
-  padding-inline: 0.875rem;
-  border-radius: 0.7rem;
-  font-weight: 600;
-}
-
 .blynta-action-footer > button:first-child {
   border-color: var(--feedback-edge);
   background-color: var(--glass-control-fill, var(--muted));
@@ -125,6 +118,24 @@
 .blynta-feedback-primary:hover:enabled:not([aria-disabled="true"]),
 .blynta-toaster [data-button][data-action]:hover {
   background-color: var(--feedback-primary-hover);
+}
+
+[data-feedback-dialog]:is(
+    [data-feedback-dialog="destructive"],
+    [data-feedback-dialog="discard"]
+  )
+  .blynta-feedback-primary {
+  border-color: color-mix(in srgb, var(--destructive) 35%, transparent);
+  background-color: color-mix(in srgb, var(--destructive) 12%, var(--card));
+  color: var(--destructive);
+}
+
+[data-feedback-dialog]:is(
+    [data-feedback-dialog="destructive"],
+    [data-feedback-dialog="discard"]
+  )
+  .blynta-feedback-primary:hover:enabled:not([aria-disabled="true"]) {
+  background-color: color-mix(in srgb, var(--destructive) 22%, var(--card));
 }
 
 .blynta-toaster [data-sonner-toast]:not([data-custom="true"]) {

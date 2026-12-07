@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/layout/PageHeading";
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -451,24 +452,19 @@ export function SchedulingCalendarPage() {
   return (
     <PageContent>
       <div className="w-full space-y-6 pb-14">
-        <div className="flex flex-col gap-4 border-b border-border/60 pb-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              Content Calendar<span className="text-primary">.</span>
-            </h1>
-            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-              Plan, review, and manage your scheduled YouTube Shorts.
-            </p>
-          </div>
-          <AppButton
-            onClick={openCreateSchedule}
-            size="sm"
-            icon={<PlusIcon className="h-4 w-4" />}
-            className="h-9 self-start font-semibold shadow-sm md:self-auto"
-          >
-            Schedule post
-          </AppButton>
-        </div>
+        <PageHeading
+          className="border-b border-border/60 pb-4"
+          title="Content Calendar"
+          description="Plan, review, and manage your scheduled YouTube Shorts."
+          actions={
+            <AppButton
+              onClick={openCreateSchedule}
+              icon={<PlusIcon aria-hidden="true" />}
+            >
+              Schedule post
+            </AppButton>
+          }
+        />
 
         {!youtubeStatus?.connected && (
           <div className="flex flex-col gap-3 rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 sm:flex-row sm:items-center sm:justify-between">

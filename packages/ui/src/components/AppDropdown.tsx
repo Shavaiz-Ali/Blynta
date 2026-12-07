@@ -62,10 +62,7 @@ export function AppDropdown({
         align={align}
         side={side}
         sideOffset={sideOffset}
-        className={cn(
-          "w-52 rounded-xl bg-card/95 backdrop-blur-xl border border-border/80 shadow-2xl p-1 z-50 text-xs",
-          contentClassName,
-        )}
+        className={cn("min-w-48", contentClassName)}
       >
         {items ? (
           <>
@@ -85,11 +82,6 @@ export function AppDropdown({
                     disabled={item.disabled}
                     variant={item.destructive ? "destructive" : "default"}
                     onClick={item.onClick}
-                    className={cn(
-                      "flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer text-xs",
-                      item.destructive &&
-                        "text-destructive focus:bg-destructive/10 focus:text-destructive",
-                    )}
                   >
                     {item.icon && (
                       <span
@@ -97,14 +89,14 @@ export function AppDropdown({
                           "shrink-0",
                           item.destructive
                             ? "text-destructive"
-                            : "text-primary",
+                            : "text-current",
                         )}
                       >
                         {item.icon}
                       </span>
                     )}
                     <div className="min-w-0 flex-1 text-left">
-                      <span className="font-medium block leading-tight">
+                      <span className="block break-words font-medium leading-tight">
                         {item.label}
                       </span>
                       {item.description && (
@@ -113,7 +105,7 @@ export function AppDropdown({
                             "text-[10px] block mt-0.5",
                             item.destructive
                               ? "text-destructive/70"
-                              : "text-muted-foreground font-mono",
+                              : "text-muted-foreground",
                           )}
                         >
                           {item.description}

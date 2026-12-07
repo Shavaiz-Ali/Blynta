@@ -16,6 +16,19 @@
 }
 
 :root {
+  --control-size-sm: 2rem;
+  --control-size-md: 2.5rem;
+  --control-size-lg: 3rem;
+  --control-radius: var(--radius-md);
+  --control-focus: var(--focus, var(--ring));
+  --button-primary: var(--primary);
+  --button-primary-ink: var(--primary-foreground);
+  --button-primary-hover: color-mix(
+    in srgb,
+    var(--button-primary) 86%,
+    var(--foreground)
+  );
+  --button-secondary: var(--surface-elevated, var(--secondary));
   --brand-action: #f5df4d;
   --brand-action-foreground: #141414;
   --brand-action-hover: #e9cc2c;

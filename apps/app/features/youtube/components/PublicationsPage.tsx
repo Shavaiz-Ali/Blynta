@@ -1,15 +1,20 @@
 "use client";
 
+import { PageHeading } from "@/components/layout/PageHeading";
 import * as React from "react";
 import Link from "next/link";
 import { PageContent } from "@/components/layout/PageContent";
 
 import { useUserPublications, useRetryPublication } from "../queries";
 import { ClipPublication, PublicationStatus } from "../types";
-import { AppCard, AppDialog } from "@blynta/ui";
-import { AppButton } from "@blynta/ui";
-import { AppTabs } from "@blynta/ui";
-import { Badge } from "@/components/ui/badge";
+import {
+  AppButton,
+  AppCard,
+  AppDialog,
+  AppInput,
+  AppStatusBadge,
+  AppTabs,
+} from "@blynta/ui";
 import { toast } from "sonner";
 import {
   Search,
@@ -34,47 +39,34 @@ function PublicationStatusBadge({ status }: { status: PublicationStatus }) {
   switch (status) {
     case "published":
       return (
-        <Badge
-          variant="outline"
-          className="text-[11px] font-semibold tracking-wide bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25 gap-1.5 py-0.5 px-2 rounded-md"
+        <AppStatusBadge
+          tone="success"
+          icon={<CheckCircle2 aria-hidden="true" />}
         >
-          <CheckCircle2 className="h-3 w-3 text-emerald-500" />
           Published
-        </Badge>
+        </AppStatusBadge>
       );
     case "uploading":
     case "processing":
       return (
-        <Badge
-          variant="outline"
-          className="text-[11px] font-semibold tracking-wide bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25 gap-1.5 py-0.5 px-2 rounded-md"
-        >
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
-          </span>
+        <AppStatusBadge tone="warning">
           <span className="capitalize">{status}</span>
-        </Badge>
+        </AppStatusBadge>
       );
     case "queued":
       return (
-        <Badge
-          variant="outline"
-          className="text-[11px] font-semibold tracking-wide bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25 gap-1.5 py-0.5 px-2 rounded-md"
-        >
-          <Clock className="h-3 w-3 text-blue-500" />
+        <AppStatusBadge tone="info" icon={<Clock aria-hidden="true" />}>
           Queued
-        </Badge>
+        </AppStatusBadge>
       );
     case "failed":
       return (
-        <Badge
-          variant="outline"
-          className="text-[11px] font-semibold tracking-wide bg-destructive/10 text-destructive border-destructive/25 gap-1.5 py-0.5 px-2 rounded-md"
+        <AppStatusBadge
+          tone="destructive"
+          icon={<AlertTriangle aria-hidden="true" />}
         >
-          <AlertTriangle className="h-3 w-3 text-destructive" />
           Failed
-        </Badge>
+        </AppStatusBadge>
       );
     default:
       return null;
@@ -228,41 +220,33 @@ export function PublicationsPage() {
 
   return (
     <PageContent>
-      <div className="w-full space-y-6 pb-16">
-        {/* ── Page Header ── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-              Publications
-            </h1>
-            <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
-              Review your YouTube publishing activity.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Link href="/my-clips">
+      <div className="max-w-3xl space-y-6 pb-16">
+        <PageHeading
+          title="Publications"
+          description="Review your YouTube publishing activity."
+          actions={
+            <div className="flex flex-wrap gap-2">
               <AppButton
+                nativeButton={false}
+                role="link"
+                render={<Link href="/my-clips" />}
                 variant="outline"
-                size="sm"
-                icon={<Film className="h-3.5 w-3.5" />}
-                className="rounded-lg h-8 text-xs font-semibold"
+                icon={<Film aria-hidden="true" />}
               >
                 My Clips
               </AppButton>
-            </Link>
-            <Link href="/social-accounts">
               <AppButton
+                nativeButton={false}
+                role="link"
+                render={<Link href="/social-accounts" />}
                 variant="outline"
-                size="sm"
-                icon={<Share2 className="h-3.5 w-3.5" />}
-                className="rounded-lg h-8 text-xs font-semibold"
+                icon={<Share2 aria-hidden="true" />}
               >
                 Social Accounts
               </AppButton>
-            </Link>
-          </div>
-        </div>
+            </div>
+          }
+        />
 
         {/* ── Filter Bar ── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
@@ -280,16 +264,15 @@ export function PublicationsPage() {
           />
 
           {/* Search */}
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search publications..."
-              className="w-full h-8 pl-8 pr-3 rounded-lg border border-border/70 bg-background text-xs text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-primary transition-colors"
-            />
-          </div>
+          <AppInput
+            type="search"
+            aria-label="Search publications"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search publications..."
+            prefixIcon={<Search className="size-4" aria-hidden="true" />}
+            wrapperClassName="sm:w-64"
+          />
         </div>
 
         {/* ── Content ── */}
