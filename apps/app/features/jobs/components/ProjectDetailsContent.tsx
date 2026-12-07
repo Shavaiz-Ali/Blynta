@@ -32,7 +32,7 @@ import styles from "./ProjectDetails.module.css";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
-function getSourceLink(value: string) {
+export function getSourceLink(value: string) {
   try {
     const url = new URL(value);
     if (url.protocol === "https:" || url.protocol === "http:") return url.href;
@@ -41,14 +41,18 @@ function getSourceLink(value: string) {
   }
 }
 
-function SourcePoster({
+export function SourcePoster({
   thumbnail,
   source,
   duration,
+  badge,
+  className,
 }: {
   thumbnail: string | null;
   source: string | undefined;
   duration: string | undefined;
+  badge?: ReactNode;
+  className?: string;
 }) {
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const image =
@@ -61,6 +65,7 @@ function SourcePoster({
   const poster = (
     <>
       {image}
+      {badge}
       {duration && <span className={styles.duration}>{duration}</span>}
     </>
   );
@@ -69,7 +74,7 @@ function SourcePoster({
       href={source}
       target="_blank"
       rel="noreferrer"
-      className={styles.poster}
+      className={`${styles.poster} ${className ?? ""}`}
       aria-label="Open original video in a new tab"
     >
       {poster}
@@ -78,7 +83,7 @@ function SourcePoster({
       </span>
     </a>
   ) : (
-    <div className={styles.poster}>{poster}</div>
+    <div className={`${styles.poster} ${className ?? ""}`}>{poster}</div>
   );
 }
 
@@ -245,7 +250,9 @@ export function ProjectDetailsPage({ children }: { children: ReactNode }) {
   );
 }
 
-export function ProjectDetailsSkeleton() {
+export function ProjectDetailsSkeleton({
+  showClips = true,
+}: { showClips?: boolean } = {}) {
   return (
     <ProjectDetailsPage>
       <div className={`workspace-glass-panel ${styles.summary}`} role="status">
@@ -257,25 +264,27 @@ export function ProjectDetailsSkeleton() {
           <Skeleton className="min-h-18 w-full rounded-xl" />
         </div>
       </div>
-      <div aria-hidden="true">
-        <div className={styles.clipsHeading}>
-          <Skeleton className="h-8 w-40" />
-        </div>
-        <div className={styles.clipList} data-view="grid">
-          {Array.from({ length: 4 }, (_, index) => (
-            <div
-              key={index}
-              className={`workspace-glass-card ${styles.clipCard}`}
-            >
-              <Skeleton className={styles.clipMedia} />
-              <div className="space-y-2 p-3">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-3 w-1/3" />
+      {showClips && (
+        <div aria-hidden="true">
+          <div className={styles.clipsHeading}>
+            <Skeleton className="h-8 w-40" />
+          </div>
+          <div className={styles.clipList} data-view="grid">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div
+                key={index}
+                className={`workspace-glass-card ${styles.clipCard}`}
+              >
+                <Skeleton className={styles.clipMedia} />
+                <div className="space-y-2 p-3">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </ProjectDetailsPage>
   );
 }

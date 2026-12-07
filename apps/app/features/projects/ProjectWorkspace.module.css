@@ -1,0 +1,370 @@
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-areas: "media" "info" "controls";
+  gap: clamp(0.75rem, 1.8cqi, 1.5rem);
+  padding: clamp(0.85rem, 1.5cqi, 1.3rem);
+  align-items: center;
+}
+
+.hero[data-processing-panel] {
+  grid-template-areas: "media" "info" "controls" "processing";
+}
+
+.hero .poster {
+  grid-area: media;
+  aspect-ratio: 16 / 10;
+  align-self: center;
+}
+
+.info {
+  grid-area: info;
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.info h1,
+.sectionHeading {
+  font-size: clamp(1.4rem, 1.1rem + 0.85cqi, 1.9rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.created,
+.metrics dt,
+.progressLine,
+.stepStatus,
+.compactStatus > span:last-child:not(:first-child) {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.platform,
+.duration {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: max-content;
+  background: rgb(0 0 0 / 78%);
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 650;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.4rem;
+}
+
+.platform {
+  inset: 0.55rem auto auto 0.55rem;
+}
+
+.platform svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-block-start: 0.45rem;
+}
+
+.metrics > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--workspace-control-radius);
+  background: var(--card);
+}
+
+.metrics svg {
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.metrics dd {
+  grid-column: 2;
+  font-size: 0.925rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.heroActions {
+  grid-area: controls;
+  display: flex;
+  align-items: start;
+  gap: 0.65rem;
+}
+
+.compactStatus {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+
+.processingPanel {
+  grid-area: processing;
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  align-self: stretch;
+  padding: clamp(0.8rem, 1.5cqi, 1.25rem);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--workspace-control-radius);
+  background: var(--card);
+}
+
+.processingPanel h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.processingPanel > button {
+  justify-self: start;
+}
+
+.progressLine {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.progressLine strong {
+  color: var(--foreground);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress {
+  display: block;
+  width: 100%;
+  height: 0.65rem;
+  accent-color: var(--workspace-action);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress::-webkit-progress-bar {
+  background: var(--muted);
+}
+.progress::-webkit-progress-value {
+  background: var(--workspace-action);
+  border-radius: 999px;
+}
+.progress::-moz-progress-bar {
+  background: var(--workspace-action);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress:indeterminate {
+    appearance: none;
+    background: var(--muted);
+  }
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.1rem;
+  position: relative;
+  font-size: 0.875rem;
+}
+
+.steps li + li {
+  border-block-start: 1px solid var(--glass-edge);
+}
+
+.stepIcon {
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  border: 2px solid var(--muted-foreground);
+  opacity: 0.65;
+}
+
+.stepIcon svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+[data-step="active"] .stepIcon {
+  border-color: var(--workspace-action);
+  opacity: 1;
+}
+[data-step="done"] .stepIcon {
+  color: var(--workspace-action-ink);
+  border-color: var(--workspace-action);
+  background: var(--workspace-action);
+  opacity: 1;
+}
+
+.sectionHeading {
+  margin-block-end: 1.1rem;
+}
+
+.clipList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+}
+
+.clipList > li {
+  min-width: 0;
+}
+
+.clipCard {
+  position: relative;
+  height: 100%;
+}
+
+.clipCard:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.clipBody {
+  display: grid;
+  grid-template-columns: minmax(4.4rem, 34%) minmax(0, 1fr);
+  gap: 0.8rem;
+  height: 100%;
+  padding: clamp(0.6rem, 1cqi, 0.95rem);
+}
+
+.clipMedia {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  aspect-ratio: 1;
+  overflow: clip;
+  border-radius: 0.5rem;
+  background: var(--surface-elevated);
+}
+
+.duration {
+  inset: auto 0.3rem 0.3rem auto;
+}
+
+.clipCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.36rem;
+}
+
+.clipCopy h3,
+.clipCopy p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.clipCopy h3 {
+  padding-inline-end: 1.6rem;
+  -webkit-line-clamp: 2;
+  font-size: 0.98rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.clipCopy p {
+  -webkit-line-clamp: 3;
+  font-size: 0.82rem;
+  line-height: 1.32;
+  color: var(--muted-foreground);
+}
+
+.clipLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.clipStatus {
+  margin-block-start: auto;
+  padding-block-start: 0.35rem;
+}
+
+.clipActions {
+  position: absolute;
+  inset: 0.45rem 0.35rem auto auto;
+  z-index: 1;
+}
+.clipActions > button {
+  width: 1.85rem;
+  height: 1.85rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .clipCard {
+    animation: appear 160ms ease-out both;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@container project-details (width >= 38rem) {
+  .hero,
+  .hero[data-processing-panel] {
+    grid-template-columns: minmax(0, 26%) minmax(0, 1fr) auto;
+    grid-template-areas: "media info controls";
+  }
+
+  .hero[data-processing-panel] {
+    grid-template-areas: "media info controls" "processing processing processing";
+  }
+  .heroActions {
+    align-self: start;
+    justify-self: end;
+  }
+  .compactStatus {
+    justify-items: end;
+    text-align: end;
+  }
+  .clipList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container project-details (width >= 61rem) {
+  .hero[data-processing-panel] {
+    grid-template-columns: minmax(0, 26%) minmax(0, 1fr) minmax(0, 35%);
+    grid-template-areas: "media info processing";
+  }
+
+  .hero[data-processing-panel] .heroActions {
+    grid-area: info;
+    position: relative;
+    z-index: 1;
+    align-self: start;
+  }
+
+  .hero[data-processing-panel] .info {
+    padding-inline-end: 2.75rem;
+  }
+
+  .clipList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

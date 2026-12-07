@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppButton, AppDialog } from "@blynta/ui";
 import { toast } from "@blynta/ui/primitives/sonner";
@@ -16,9 +16,15 @@ import {
 export function WorkActions({
   work,
   item,
+  renderControls,
 }: {
   work: Project | ProjectClip;
   item: string;
+  renderControls?: (controls: {
+    retry?: () => void;
+    cancel?: () => void;
+    pending: boolean;
+  }) => ReactNode;
 }) {
   const cache = useQueryClient();
   const [intent, setIntent] = useState<"retry" | "cancel">();
@@ -53,39 +59,44 @@ export function WorkActions({
       }
     },
   });
+  const request = (next: "retry" | "cancel") => {
+    action.reset();
+    setIntent(next);
+  };
+  const isProject = !("projectId" in work);
   return (
     <>
-      {(work.actions.retry || work.actions.cancel) && (
-        <div className="flex flex-wrap gap-2">
-          {work.actions.retry && (
-            <AppButton
-              variant="outline"
-              size="sm"
-              disabled={action.isPending}
-              isLoading={action.isPending && action.variables === "retry"}
-              onClick={() => {
-                action.reset();
-                setIntent("retry");
-              }}
-            >
-              Retry {item}
-            </AppButton>
+      {renderControls
+        ? renderControls({
+            retry: work.actions.retry ? () => request("retry") : undefined,
+            cancel: work.actions.cancel ? () => request("cancel") : undefined,
+            pending: action.isPending,
+          })
+        : (work.actions.retry || work.actions.cancel) && (
+            <div className="flex flex-wrap gap-2">
+              {work.actions.retry && (
+                <AppButton
+                  variant="outline"
+                  size="sm"
+                  disabled={action.isPending}
+                  isLoading={action.isPending && action.variables === "retry"}
+                  onClick={() => request("retry")}
+                >
+                  Retry {item}
+                </AppButton>
+              )}
+              {work.actions.cancel && (
+                <AppButton
+                  variant="ghost"
+                  size="sm"
+                  disabled={action.isPending}
+                  onClick={() => request("cancel")}
+                >
+                  Cancel {item}
+                </AppButton>
+              )}
+            </div>
           )}
-          {work.actions.cancel && (
-            <AppButton
-              variant="ghost"
-              size="sm"
-              disabled={action.isPending}
-              onClick={() => {
-                action.reset();
-                setIntent("cancel");
-              }}
-            >
-              Cancel {item}
-            </AppButton>
-          )}
-        </div>
-      )}
       {!intent && action.error && (
         <p role="alert" className="text-sm text-destructive">
           {action.error.message}
@@ -97,20 +108,33 @@ export function WorkActions({
           if (!open && !action.isPending) setIntent(undefined);
         }}
         title={
-          intent === "retry" ? `Retry this ${item}?` : `Cancel this ${item}?`
+          intent === "retry"
+            ? `Retry this ${item}?`
+            : isProject
+              ? "Cancel processing?"
+              : `Cancel this ${item}?`
         }
         description={
           intent === "retry"
             ? "This requests another processing attempt for the same source."
-            : "Processing will stop and unused reserved credits will be released."
+            : isProject && work.durationRange === "short"
+              ? "Blynta will stop the remaining work. Completed clips stay available. Used credits are settled and any unused reserved credits are released."
+              : "Processing will stop and unused reserved credits will be released."
         }
         pending={action.isPending}
         confirmation={{
           variant: intent === "retry" ? "retry" : "stop",
-          label: intent === "retry" ? "Retry" : "Cancel process",
+          label:
+            intent === "retry"
+              ? "Retry"
+              : isProject
+                ? "Cancel Processing"
+                : "Cancel process",
           cancelLabel: intent === "cancel" ? "Keep processing" : undefined,
           disabled: !intent || !work.actions[intent],
-          onConfirm: () => intent && action.mutateAsync(intent),
+          onConfirm: async () => {
+            if (intent && !action.isPending) await action.mutateAsync(intent);
+          },
           closeOnSuccess: false,
         }}
       >
