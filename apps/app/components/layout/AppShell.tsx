@@ -205,10 +205,14 @@ function SidebarContent({
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { workspace, breadcrumb } = getAppRoute(usePathname());
+  const { workspace, breadcrumb, projectDetails, clipDetails } =
+    getAppRoute(usePathname());
   const breadcrumbs = breadcrumb && (
     <div className="workspace-breadcrumb-frame">
-      <PageBreadcrumbs {...breadcrumb} />
+      <PageBreadcrumbs
+        {...breadcrumb}
+        vertical={projectDetails || clipDetails}
+      />
     </div>
   );
   const { data: profile, isError } = useCurrentUser();

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { Play } from "lucide-react";
 import {
   AppButton,
@@ -10,19 +10,22 @@ import {
   AppListSkeleton,
   AppQueryState,
 } from "@blynta/ui";
-import type { Project, ProjectClip } from "@blynta/api-client";
+import type { Project, ProjectClip, ProjectsPage } from "@blynta/api-client";
 import { homeCreationHref } from "@/components/layout/routes";
 import { HeroInput } from "@/features/dashboard/components/HeroInput";
 import { formatTimestamp } from "@/features/dashboard/utils";
-import {
-  ProjectDetailsPage,
-  ProjectDetailsSkeleton,
-} from "@/features/jobs/components/ProjectDetailsContent";
+import { ProjectDetailsPage } from "@/features/jobs/components/ProjectDetailsContent";
 import {
   GeneratedProjectClips,
+  GeneratedProjectClipsSkeleton,
   ProjectClipCard,
 } from "./GeneratedProjectClips";
-import { ProjectDetailsHero } from "./ProjectDetailsHero";
+import {
+  ProjectDetailsHero,
+  ProjectProcessingPanel,
+  ProjectWorkspaceSkeleton,
+} from "./ProjectDetailsHero";
+import styles from "./ProjectWorkspace.module.css";
 import { ToolPanel } from "@/features/production/ToolPage";
 import { clipTitle } from "./presentation";
 import { ProjectMedia } from "./ProjectMedia";
@@ -45,9 +48,35 @@ export function ProjectWorkspace({
   suggestionId?: string;
 }) {
   const project = useProject(id);
-  if (project.isPending) return <ProjectDetailsSkeleton showClips={false} />;
+  const cache = useQueryClient();
+  const initialLoading = !project.data && project.isPending;
+  const feedProject = initialLoading
+    ? cache
+        .getQueriesData<InfiniteData<ProjectsPage<Project>>>({
+          queryKey: projectKeys.feeds,
+        })
+        .flatMap(([, feed]) => feed?.pages ?? [])
+        .flatMap(({ items }) => items)
+        .find((item) => item.id === id)
+    : undefined;
   return (
     <ProjectDetailsPage>
+      {initialLoading && (
+        <ProjectWorkspaceSkeleton
+          reservationExpected={
+            feedProject?.billing?.status === "reserved" &&
+            feedProject.billing.held > 0
+          }
+          processingExpected={
+            !feedProject ||
+            (activeProgress(feedProject.progress) &&
+              feedProject.progress.stage === "analysis")
+          }
+        />
+      )}
+      {project.data && (
+        <Workspace project={project.data} suggestionId={suggestionId} />
+      )}
       {project.error && (
         <AppQueryState
           title={
@@ -60,9 +89,6 @@ export function ProjectWorkspace({
           retrying={project.isFetching}
         />
       )}
-      {project.data ? (
-        <Workspace project={project.data} suggestionId={suggestionId} />
-      ) : null}
     </ProjectDetailsPage>
   );
 }
@@ -114,6 +140,16 @@ function Workspace({
   const exports = items.filter(
     ({ progress }) => progress.status !== "suggested",
   );
+  const generating =
+    progress.stage === "rendering" || progress.stage === "delivery";
+  const showProcessing = working && !generating && exports.length === 0;
+  const waitingForClips =
+    working && generating && exports.length === 0 && !clips.error;
+  const clipCount = clips.data
+    ? clips.hasNextPage
+      ? `${exports.length}+`
+      : exports.length
+    : undefined;
   const short = durationRange === "short";
   const trackedExports = startedExports.filter(
     (exportId) => !exports.some(({ id }) => id === exportId),
@@ -132,9 +168,10 @@ function Workspace({
     <>
       <ProjectDetailsHero
         project={project}
-        hasClips={exports.length > 0}
+        clipCount={clipCount}
         sourceSeconds={sourceSeconds}
       />
+      {showProcessing && <ProjectProcessingPanel project={project} />}
       {(progress.status === "failed" ||
         progress.status === "no_clips" ||
         (progress.status === "completed" &&
@@ -180,22 +217,20 @@ function Workspace({
           )}
         </ToolPanel>
       )}
-      {clips.error && (
-        <AppQueryState
-          title={
-            clips.data ? "Clip updates are unavailable" : "Couldn’t load clips"
-          }
-          description={clips.error.message}
-          onRetry={() =>
-            restartOrRetryPages(cache, projectKeys.clips(id), clips)
-          }
-          retrying={clips.isFetching}
-        />
-      )}
       {clips.isPending &&
-        (progress.status === "completed" || progress.status === "review") && (
-          <AppListSkeleton label="Loading project clips" />
+        (waitingForClips || progress.status === "completed") && (
+          <GeneratedProjectClipsSkeleton />
         )}
+      {waitingForClips && !clips.isPending && (
+        <section aria-labelledby="generated-clips-heading">
+          <h2 className={styles.sectionHeading} id="generated-clips-heading">
+            Generated Clips
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Clips will appear here as they become available.
+          </p>
+        </section>
+      )}
       {exports.length > 0 && (
         <GeneratedProjectClips clips={exports} short={short} />
       )}
@@ -286,6 +321,18 @@ function Workspace({
             ))}
           </ul>
         </ToolPanel>
+      )}
+      {clips.error && (
+        <AppQueryState
+          title={
+            clips.data ? "Clip updates are unavailable" : "Couldn’t load clips"
+          }
+          description={clips.error.message}
+          onRetry={() =>
+            restartOrRetryPages(cache, projectKeys.clips(id), clips)
+          }
+          retrying={clips.isFetching}
+        />
       )}
       {clips.hasNextPage && (
         <AppButton

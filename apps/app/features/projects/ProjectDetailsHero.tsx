@@ -1,22 +1,27 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   Check,
+  Clapperboard,
   Clock3,
-  Ellipsis,
+  EllipsisVertical,
   ExternalLink,
   FileText,
   Film,
   Layers,
+  Info,
+  Radio,
   RotateCcw,
   Square,
   Trash2,
 } from "lucide-react";
 import { AppButton, AppDialog, AppDropdown, AppStatusBadge } from "@blynta/ui";
 import type { AppDropdownItemConfig } from "@blynta/ui/components/AppDropdown";
+import { Skeleton } from "@blynta/ui/primitives/skeleton";
 import { toast } from "@blynta/ui/primitives/sonner";
 import type { Project, ProjectProgress } from "@blynta/api-client";
 import { homeCreationHref } from "@/components/layout/routes";
@@ -72,15 +77,7 @@ function knownPercent(progress: ProjectProgress) {
     : undefined;
 }
 
-function ProcessingPanel({
-  project,
-  cancel,
-  pending,
-}: {
-  project: Project;
-  cancel?: () => void;
-  pending: boolean;
-}) {
+export function ProjectProcessingPanel({ project }: { project: Project }) {
   const { progress, durationRange } = project;
   const working = progress.status === "processing";
   const current =
@@ -91,19 +88,17 @@ function ProcessingPanel({
       ? milestones
       : milestones.slice(0, 3);
   return (
-    <section className={styles.processingPanel} aria-label="Project processing">
-      <h2>Processing project</h2>
-      <div className={styles.progressLine} role="status">
-        <span>
-          {working
-            ? current === undefined
-              ? "Processing video"
-              : labels[current]
-            : progressLabels[progress.status]}
-        </span>
+    <section
+      className={`workspace-glass-panel ${styles.processingPanel}`}
+      aria-label="Project processing"
+    >
+      <h2>Creating your clips</h2>
+      <p className={styles.created}>{projectTitle(project)}</p>
+      <div className={styles.progressLine}>
+        <span>Overall progress</span>
         {percent !== undefined && <strong>{percent}%</strong>}
       </div>
-      {working && (
+      {progress.status !== "cancelling" && (
         <progress
           className={styles.progress}
           aria-label="Overall project progress"
@@ -111,6 +106,13 @@ function ProcessingPanel({
           value={percent}
         />
       )}
+      <p className={styles.progressStage} role="status">
+        {working
+          ? current === undefined
+            ? "Processing video"
+            : labels[current]
+          : progressLabels[progress.status]}
+      </p>
       <ol className={styles.steps}>
         {labels.map((label, index) => {
           const done = current !== undefined && index < current;
@@ -132,27 +134,21 @@ function ProcessingPanel({
           );
         })}
       </ol>
-      {cancel && (
-        <AppButton
-          size="sm"
-          variant="outline"
-          onClick={cancel}
-          disabled={pending}
-        >
-          Cancel Processing
-        </AppButton>
-      )}
+      <p className={styles.processingNote}>
+        <Info aria-hidden="true" /> You can leave this page while your video
+        processes. Finished clips will appear here automatically.
+      </p>
     </section>
   );
 }
 
 export function ProjectDetailsHero({
   project,
-  hasClips,
+  clipCount,
   sourceSeconds,
 }: {
   project: Project;
-  hasClips: boolean;
+  clipCount?: string | number;
   sourceSeconds?: number | null;
 }) {
   const router = useRouter();
@@ -163,7 +159,7 @@ export function ProjectDetailsHero({
   const { id, source, progress, billing } = project;
   const short = project.durationRange === "short";
   const active = activeProgress(progress);
-  const showPanel = active && !hasClips;
+  const showReservation = billing?.status === "reserved" && billing.held > 0;
   const canDelete =
     short &&
     ["cancelled", "failed", "completed", "no_clips"].includes(
@@ -188,22 +184,33 @@ export function ProjectDetailsHero({
         : undefined;
   const percent =
     progress.status === "processing" ? knownPercent(progress) : undefined;
-  const current = currentMilestone(progress);
-
   return (
     <>
+      {showReservation && (
+        <div
+          className={`workspace-glass-panel ${styles.creditBanner}`}
+          aria-label="Credit reservation"
+        >
+          <Layers aria-hidden="true" />
+          <div>
+            <p>
+              <strong>
+                {billing.held} credits reserved · {billing.authorized}{" "}
+                authorized maximum
+              </strong>
+            </p>
+            <p className={styles.created}>
+              Shared with Studio. Retries charge only newly delivered work
+              within this budget.
+            </p>
+          </div>
+        </div>
+      )}
       <WorkActions
         work={project}
         item="project"
         renderControls={({ cancel, retry, pending }) => {
           const menu: AppDropdownItemConfig[] = [];
-          if (sourceUrl)
-            menu.push({
-              label: "Open Original Video",
-              icon: <ExternalLink />,
-              onClick: () =>
-                window.open(sourceUrl, "_blank", "noopener,noreferrer"),
-            });
           if (short && progress.status === "completed")
             menu.push({
               label: "Open source transcript",
@@ -211,7 +218,7 @@ export function ProjectDetailsHero({
               onClick: () =>
                 router.push(`/transcription?job=${encodeURIComponent(id)}`),
             });
-          if (billing)
+          if (billing && !showReservation)
             menu.push({
               label: "View project credits",
               icon: <Layers />,
@@ -251,7 +258,6 @@ export function ProjectDetailsHero({
           return (
             <section
               className={`workspace-glass-panel ${styles.hero}`}
-              data-processing-panel={showPanel || undefined}
               aria-labelledby="project-source-title"
             >
               <SourcePoster
@@ -274,15 +280,35 @@ export function ProjectDetailsHero({
               />
               <div className={styles.info}>
                 <h1 id="project-source-title">{projectTitle(project)}</h1>
-                {Number.isFinite(Date.parse(project.createdAt)) && (
-                  <p className={styles.created}>
-                    Created on{" "}
-                    <time dateTime={project.createdAt}>
-                      {createdFormat.format(new Date(project.createdAt))}
-                    </time>
-                  </p>
-                )}
-                {(duration || source.uploader?.trim()) && (
+                <div className={styles.heroMeta}>
+                  <AppStatusBadge
+                    tone={
+                      progress.status === "completed"
+                        ? "success"
+                        : progress.status === "failed"
+                          ? "destructive"
+                          : active
+                            ? "warning"
+                            : "neutral"
+                    }
+                  >
+                    {progress.status === "completed"
+                      ? "Completed"
+                      : progressLabels[progress.status]}
+                    {percent !== undefined ? ` (${percent}%)` : ""}
+                  </AppStatusBadge>
+                  {Number.isFinite(Date.parse(project.createdAt)) && (
+                    <p className={styles.created}>
+                      Created on{" "}
+                      <time dateTime={project.createdAt}>
+                        {createdFormat.format(new Date(project.createdAt))}
+                      </time>
+                    </p>
+                  )}
+                </div>
+                {(duration ||
+                  clipCount !== undefined ||
+                  source.uploader?.trim()) && (
                   <dl className={styles.metrics}>
                     {duration && (
                       <div>
@@ -291,9 +317,16 @@ export function ProjectDetailsHero({
                         <dd>{duration}</dd>
                       </div>
                     )}
+                    {clipCount !== undefined && (
+                      <div>
+                        <Clapperboard aria-hidden="true" />
+                        <dt>Generated clips</dt>
+                        <dd>{clipCount}</dd>
+                      </div>
+                    )}
                     {source.uploader?.trim() && (
                       <div>
-                        <Layers aria-hidden="true" />
+                        <Radio aria-hidden="true" />
                         <dt>Channel</dt>
                         <dd>{source.uploader}</dd>
                       </div>
@@ -302,29 +335,18 @@ export function ProjectDetailsHero({
                 )}
               </div>
               <div className={styles.heroActions}>
-                {!showPanel && (
-                  <div className={styles.compactStatus} role="status">
-                    <AppStatusBadge
-                      tone={
-                        progress.status === "completed"
-                          ? "success"
-                          : progress.status === "failed"
-                            ? "destructive"
-                            : active
-                              ? "warning"
-                              : "neutral"
-                      }
-                    >
-                      {progress.status === "completed"
-                        ? "Completed"
-                        : progressLabels[progress.status]}
-                      {percent !== undefined ? ` · ${percent}%` : ""}
-                    </AppStatusBadge>
-                    {progress.status === "processing" &&
-                      current !== undefined && (
-                        <span>{milestones[current]}</span>
-                      )}
-                  </div>
+                {sourceUrl && (
+                  <AppButton
+                    variant="outline"
+                    nativeButton={false}
+                    role="link"
+                    render={
+                      <Link href={sourceUrl} target="_blank" rel="noreferrer" />
+                    }
+                    icon={<ExternalLink aria-hidden="true" />}
+                  >
+                    Open Original Video
+                  </AppButton>
                 )}
                 {menu.length > 0 && (
                   <AppDropdown
@@ -333,20 +355,13 @@ export function ProjectDetailsHero({
                         variant="outline"
                         size="icon"
                         aria-label="Project actions"
-                        icon={<Ellipsis aria-hidden="true" />}
+                        icon={<EllipsisVertical aria-hidden="true" />}
                       />
                     }
                     items={menu}
                   />
                 )}
               </div>
-              {showPanel && (
-                <ProcessingPanel
-                  project={project}
-                  cancel={cancel}
-                  pending={pending}
-                />
-              )}
             </section>
           );
         }}
@@ -398,7 +413,7 @@ export function ProjectDetailsHero({
           </p>
         )}
       </AppDialog>
-      {billing && (
+      {billing && !showReservation && (
         <AppDialog
           open={creditsOpen}
           onOpenChange={setCreditsOpen}
@@ -413,5 +428,62 @@ export function ProjectDetailsHero({
         </AppDialog>
       )}
     </>
+  );
+}
+
+export function ProjectWorkspaceSkeleton({
+  reservationExpected,
+  processingExpected,
+}: {
+  reservationExpected: boolean;
+  processingExpected: boolean;
+}) {
+  return (
+    <div role="status" aria-label="Loading project details">
+      <div className={styles.loadingLayout} aria-hidden="true">
+        {reservationExpected && (
+          <div className={`workspace-glass-panel ${styles.creditBanner}`}>
+            <Skeleton className="size-7 shrink-0" />
+            <div className="w-full space-y-2">
+              <Skeleton className="h-5 w-64 max-w-full" />
+              <Skeleton className="h-4 w-96 max-w-full" />
+            </div>
+          </div>
+        )}
+        <div className={`workspace-glass-panel ${styles.hero}`}>
+          <Skeleton className={styles.poster} />
+          <div className={styles.info}>
+            <Skeleton className="h-8 w-4/5" />
+            <Skeleton className="h-5 w-40 max-w-full" />
+            <div className={styles.metrics}>
+              <Skeleton className="h-12 w-28" />
+              <Skeleton className="h-12 w-32" />
+              <Skeleton className="h-12 w-28" />
+            </div>
+          </div>
+          <div className={styles.heroActions}>
+            <Skeleton className="h-9 w-36" />
+            <Skeleton className="size-9" />
+          </div>
+        </div>
+        {processingExpected && (
+          <div className={`workspace-glass-panel ${styles.processingPanel}`}>
+            <Skeleton className="h-7 w-44" />
+            <Skeleton className="h-4 w-52" />
+            <Skeleton className="mt-3 h-3 w-full" />
+            <Skeleton className="h-4 w-28" />
+            <ol className={styles.steps}>
+              {milestones.map((label) => (
+                <li key={label}>
+                  <Skeleton className="size-5 rounded-full" />
+                  <Skeleton className="h-4 w-40 max-w-full" />
+                </li>
+              ))}
+            </ol>
+            <Skeleton className="mt-2 h-4 w-96 max-w-full" />
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

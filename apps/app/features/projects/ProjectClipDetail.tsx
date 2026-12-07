@@ -15,11 +15,9 @@ import { ClipDetailsSkeleton } from "@/features/jobs/components/ClipDetailsSkele
 import {
   AIInsights,
   ClipHeader,
-  ClipPreview,
   PublishingPackage,
   VideoWorkspaceDialog,
 } from "@/features/jobs/components/clip-detail";
-import { EditInStudioButton } from "@/features/jobs/components/clip-detail/EditInStudioButton";
 import { ClipOverview } from "@/features/jobs/components/clip-detail/ClipInformation";
 import styles from "@/features/jobs/components/clip-detail/ClipDetails.module.css";
 import { ScheduleDialog } from "@/features/jobs/components/ScheduleDialog";
@@ -213,9 +211,6 @@ function ClipDetails({
             ? `/studio/${encodeURIComponent(id)}?jobId=${encodeURIComponent(projectId)}`
             : undefined
         }
-        studioAction={
-          integrate && <EditInStudioButton jobId={projectId} clipId={id} />
-        }
         title={title}
         position={position}
         onDownload={delivered ? () => void download.download() : undefined}
@@ -242,7 +237,14 @@ function ClipDetails({
       )}
       <div className={styles.mainGrid}>
         {delivered && (
-          <ClipPreview {...preview} pausePlayback={dialog === "player"} />
+          <VideoWorkspaceDialog
+            open={dialog === "player"}
+            onOpenChange={(open) => setDialog(open ? "player" : undefined)}
+            context={position}
+            preview={preview}
+            isDownloading={download.busy}
+            onDownload={() => void download.download()}
+          />
         )}
         <ClipOverview
           typeLabel={
@@ -259,8 +261,6 @@ function ClipDetails({
           sourceHref={sourceHref}
           sourceTitle={projectTitle(project)}
           status={status}
-          watchLabel={short ? "Preview short" : "Preview clip"}
-          onWatch={delivered ? () => setDialog("player") : undefined}
         >
           {activeProgress(progress) && (
             <ProjectWorkProgress progress={progress} />
@@ -324,16 +324,6 @@ function ClipDetails({
         </div>
       )}
 
-      {dialog === "player" && (
-        <VideoWorkspaceDialog
-          open
-          onOpenChange={close}
-          context={position}
-          preview={preview}
-          isDownloading={download.busy}
-          onDownload={() => void download.download()}
-        />
-      )}
       {dialog === "share" && (
         <ShareDialog
           open

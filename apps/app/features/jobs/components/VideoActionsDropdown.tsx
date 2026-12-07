@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Ellipsis,
   ExternalLink,
   MoreVertical,
   RefreshCw,
@@ -31,7 +30,6 @@ export function VideoActionsDropdown({
   onViewCredits?: () => void;
   projectAppearance?: boolean;
 }) {
-  const Icon = projectAppearance ? Ellipsis : MoreVertical;
   const hasViewActions = Boolean(sourceUrl || onViewCredits);
   return (
     <AppDropdown
@@ -45,7 +43,7 @@ export function VideoActionsDropdown({
           }
           aria-label={projectAppearance ? "Project actions" : "Video actions"}
         >
-          <Icon aria-hidden="true" className="size-4" />
+          <MoreVertical aria-hidden="true" className="size-4" />
         </button>
       }
       contentClassName="w-56 max-w-[calc(100vw-1rem)] [&_[data-slot=dropdown-menu-item]]:min-h-9 [&_[data-disabled]]:opacity-80 [&_[data-variant=destructive]]:text-red-400 [&_[data-variant=destructive]_span]:text-inherit"

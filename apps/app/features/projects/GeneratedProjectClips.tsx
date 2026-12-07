@@ -19,6 +19,7 @@ import {
   AppStatusBadge,
 } from "@blynta/ui";
 import type { AppDropdownItemConfig } from "@blynta/ui/components/AppDropdown";
+import { Skeleton } from "@blynta/ui/primitives/skeleton";
 import type { ProjectClip } from "@blynta/api-client";
 import { ClipFrame } from "@/features/jobs/components/ProjectGeneratedClips";
 import { formatClipTime } from "@/features/jobs/clip-time";
@@ -172,6 +173,31 @@ export function GeneratedProjectClips({
           <ProjectClipCard key={clip.id} clip={clip} short={short} />
         ))}
       </ul>
+    </section>
+  );
+}
+
+export function GeneratedProjectClipsSkeleton() {
+  return (
+    <section role="status" aria-label="Loading generated clips">
+      <h2 className={styles.sectionHeading}>Generated Clips</h2>
+      <div className={styles.clipList} aria-hidden="true">
+        {[0, 1, 2].map((item) => (
+          <AppMediaCard
+            key={item}
+            className="workspace-glass-card"
+            contentClassName={styles.clipBody}
+          >
+            <Skeleton className={styles.clipMedia} />
+            <div className="grid content-start gap-2 pt-1">
+              <Skeleton className="h-4 w-4/5" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-2/3" />
+              <Skeleton className="mt-1 h-5 w-20" />
+            </div>
+          </AppMediaCard>
+        ))}
+      </div>
     </section>
   );
 }

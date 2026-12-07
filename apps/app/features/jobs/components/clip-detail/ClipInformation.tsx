@@ -2,19 +2,13 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AppButton } from "@blynta/ui";
 import {
   JobStatus,
   type Clip,
   type Highlight,
   type Job,
 } from "@/features/jobs";
-import {
-  ClockIcon,
-  FilmIcon,
-  PlayIcon,
-  SparklesIcon,
-} from "@/features/dashboard/icons";
+import { ClockIcon, FilmIcon, SparklesIcon } from "@/features/dashboard/icons";
 import {
   formatTimestamp,
   getJobDisplayTitle,
@@ -28,7 +22,6 @@ export interface ClipInformationProps {
   position: string;
   duration?: number;
   sourceHref: string;
-  onWatch: () => void;
 }
 
 function clipStatus(status: JobStatus | undefined) {
@@ -52,7 +45,6 @@ export function ClipInformation({
   position,
   duration,
   sourceHref,
-  onWatch,
 }: ClipInformationProps) {
   return (
     <ClipOverview
@@ -64,8 +56,6 @@ export function ClipInformation({
       sourceTitle={getJobDisplayTitle(job) || "Source video"}
       sourceHref={sourceHref}
       status={clipStatus(clip.status)}
-      onWatch={onWatch}
-      watchLabel="Preview short"
     />
   );
 }
@@ -79,8 +69,6 @@ export function ClipOverview({
   sourceTitle,
   sourceHref,
   status,
-  onWatch,
-  watchLabel = "Preview clip",
   children,
 }: {
   typeLabel: string;
@@ -91,8 +79,6 @@ export function ClipOverview({
   sourceTitle: string;
   sourceHref: string;
   status: ReturnType<typeof clipStatus>;
-  onWatch?: () => void;
-  watchLabel?: string;
   children?: ReactNode;
 }) {
   const scorePercent =
@@ -180,17 +166,6 @@ export function ClipOverview({
           <dd>{status.label}</dd>
         </div>
       </dl>
-      {onWatch && (
-        <AppButton
-          className="min-w-36 self-start"
-          variant="outline"
-          size="lg"
-          onClick={onWatch}
-          icon={<PlayIcon className="fill-current" aria-hidden="true" />}
-        >
-          {watchLabel}
-        </AppButton>
-      )}
       {children}
     </section>
   );

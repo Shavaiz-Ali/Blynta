@@ -2,7 +2,12 @@
 
 import { AppButton, AppSpinner } from "@blynta/ui";
 import { StudioVideoPlayer } from "@blynta/ui/player";
-import { AlertTriangleIcon, RefreshCwIcon } from "@/features/dashboard/icons";
+import { DialogTrigger } from "@/components/ui/dialog";
+import {
+  AlertTriangleIcon,
+  PlayIcon,
+  RefreshCwIcon,
+} from "@/features/dashboard/icons";
 import styles from "./ClipDetails.module.css";
 
 export interface ClipPreviewProps {
@@ -18,8 +23,8 @@ export interface ClipPreviewProps {
   onDownloadTranscript: () => void;
   onDownloadSubtitles: () => void;
   onDurationChange?: (duration: number) => void;
-  pausePlayback?: boolean;
   large?: boolean;
+  launchDialog?: boolean;
 }
 
 export function ClipPreview({
@@ -35,12 +40,32 @@ export function ClipPreview({
   onDownloadTranscript,
   onDownloadSubtitles,
   onDurationChange,
-  pausePlayback,
   large = false,
+  launchDialog = false,
 }: ClipPreviewProps) {
   return (
     <div className={styles.stage + (large ? " " + styles.dialogStage : "")}>
-      {videoSrc ? (
+      {videoSrc && launchDialog ? (
+        <DialogTrigger
+          className={styles.previewTrigger}
+          aria-label={`Play ${title}`}
+        >
+          <video
+            src={videoSrc}
+            preload="metadata"
+            muted
+            playsInline
+            aria-hidden="true"
+            onLoadedMetadata={(event) => {
+              const { duration } = event.currentTarget;
+              if (Number.isFinite(duration)) onDurationChange?.(duration);
+            }}
+          />
+          <span className={styles.previewPlay} aria-hidden="true">
+            <PlayIcon fill="currentColor" />
+          </span>
+        </DialogTrigger>
+      ) : videoSrc ? (
         <StudioVideoPlayer
           key={videoSrc}
           src={videoSrc}
@@ -54,7 +79,6 @@ export function ClipPreview({
           hasTranscript={hasTranscript}
           onDownloadTranscript={onDownloadTranscript}
           onDownloadSubtitles={onDownloadSubtitles}
-          pausePlayback={pausePlayback}
           onDurationChange={onDurationChange}
           onRetryPlayback={onRetry}
           onError={onError}

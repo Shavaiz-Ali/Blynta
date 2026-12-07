@@ -27,7 +27,6 @@ import {
   AIInsights,
   ClipHeader,
   ClipInformation,
-  ClipPreview,
   PublishingPackage,
   VideoWorkspaceDialog,
 } from "./clip-detail";
@@ -35,7 +34,6 @@ import { ShareDialog } from "@/features/shares";
 import { PublishToYouTubeDialog } from "@/features/youtube";
 import { toast } from "sonner";
 import { ScheduleDialog } from "./ScheduleDialog";
-import { EditInStudioButton } from "./clip-detail/EditInStudioButton";
 import { cachedClipJob } from "../clip-details-cache";
 import { getClipId } from "./helpers";
 import styles from "./clip-detail/ClipDetails.module.css";
@@ -343,13 +341,6 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
     <div data-workspace-clip="" className={styles.page}>
       <ClipHeader
         aiEditorHref={`/studio/${encodeURIComponent(activeClipId)}?jobId=${encodeURIComponent(jobId)}`}
-        studioAction={
-          <EditInStudioButton
-            jobId={jobId}
-            clipId={activeClipId}
-            ready={clipReady}
-          />
-        }
         title={clipTitle}
         position={position}
         onDownload={handleDownload}
@@ -371,12 +362,18 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
         </p>
       )}
       <div className={styles.mainGrid}>
-        <ClipPreview
-          {...preview}
-          pausePlayback={videoPlayerOpen}
-          onDurationChange={(seconds) => {
-            if (seconds > 0) setMediaDuration(Math.round(seconds));
+        <VideoWorkspaceDialog
+          open={videoPlayerOpen}
+          onOpenChange={setVideoPlayerOpen}
+          context={contextLine}
+          preview={{
+            ...preview,
+            onDurationChange: (seconds) => {
+              if (seconds > 0) setMediaDuration(Math.round(seconds));
+            },
           }}
+          isDownloading={isDownloading}
+          onDownload={handleDownload}
         />
         <ClipInformation
           job={job}
@@ -385,7 +382,6 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
           position={position}
           duration={durationSec}
           sourceHref={sourceHref}
-          onWatch={() => setVideoPlayerOpen(true)}
         />
       </div>
 
@@ -402,15 +398,6 @@ export function ClipDetailView({ jobId, clipId }: ClipDetailViewProps) {
           hashtags={clipHashtags}
         />
       </div>
-
-      <VideoWorkspaceDialog
-        open={videoPlayerOpen}
-        onOpenChange={setVideoPlayerOpen}
-        context={contextLine}
-        preview={preview}
-        isDownloading={isDownloading}
-        onDownload={handleDownload}
-      />
 
       <ScheduleDialog
         open={scheduleOpen}

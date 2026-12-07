@@ -14,6 +14,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: end;
   gap: 0.45rem;
 }
 
@@ -111,6 +112,48 @@
 .stage > * {
   min-width: 0;
   min-height: 0;
+}
+
+.previewTrigger {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.previewTrigger:focus-visible {
+  outline: 2px solid var(--workspace-action);
+  outline-offset: -4px;
+}
+
+.previewTrigger video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.previewPlay {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--workspace-action-ink);
+  background: var(--workspace-action);
+}
+
+.previewPlay svg {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.previewTrigger:hover .previewPlay {
+  background: var(--workspace-action-hover);
 }
 
 .player {
@@ -253,6 +296,12 @@
 }
 
 @container clip-details (width >= 40rem) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
   .actions .standardAction {
     display: inline-flex;
   }

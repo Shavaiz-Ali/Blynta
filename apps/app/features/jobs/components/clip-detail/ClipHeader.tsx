@@ -1,7 +1,6 @@
 "use client";
 
 import { PageHeading } from "@/components/layout/PageHeading";
-import type { ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { AppButton, AppDropdown } from "@blynta/ui";
@@ -18,7 +17,6 @@ import {
 import styles from "./ClipDetails.module.css";
 
 export interface ClipHeaderProps {
-  studioAction: ReactNode;
   aiEditorHref?: string;
   title: string;
   position: string;
@@ -34,7 +32,6 @@ export interface ClipHeaderProps {
 }
 
 export function ClipHeader({
-  studioAction,
   aiEditorHref,
   title,
   position,
@@ -99,7 +96,6 @@ export function ClipHeader({
               Edit with AI
             </AppButton>
           )}
-          {studioAction}
           {onDownload && (
             <AppButton
               variant="outline"

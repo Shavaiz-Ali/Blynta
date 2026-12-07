@@ -31,6 +31,7 @@ export function VideoWorkspaceDialog({
 }: VideoWorkspaceDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      <ClipPreview {...preview} launchDialog />
       <DialogContent
         showCloseButton={false}
         className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-[min(52rem,calc(100vw-1rem))] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[min(52rem,calc(100vw-2rem))]"
