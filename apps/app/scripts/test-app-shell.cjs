@@ -71,6 +71,7 @@ for (const [route, title] of Object.entries({
       for (const { href } of breadcrumb.parents)
         assert.ok(trail.includes(`href="${href}"`));
       assert.ok(trail.includes(breadcrumb.current));
+      assert.doesNotMatch(trail, /<ol[^>]*\bflex-col\b/);
       assert.doesNotMatch(trail, />Workspace</);
     } else {
       assert.doesNotMatch(html, /aria-label="Breadcrumb"/);
