@@ -13,6 +13,7 @@ export interface VerifyOtpDialogProps {
   onVerify?: (code: string) => void;
   onResend?: () => void;
   verifying?: boolean;
+  resending?: boolean;
   resendCountdown?: number;
   error?: string;
   helperText?: string;
@@ -32,6 +33,7 @@ function VerifyOtpDialog({
   onVerify,
   onResend,
   verifying = false,
+  resending = false,
   resendCountdown = 0,
   error,
   helperText = "Didn't receive the code? Check your spam folder.",
@@ -69,9 +71,10 @@ function VerifyOtpDialog({
   const displayError = error ?? localError;
   const displayCountdown =
     resendCountdown > 0 ? resendCountdown : localCountdown;
-  const canResend = displayCountdown <= 0 && !verifying;
+  const canResend = displayCountdown <= 0 && !verifying && !resending;
 
   function handleVerify() {
+    if (verifying || resending) return;
     if (code.length < length) {
       setLocalError(`Please enter the ${length}-digit code`);
       return;
@@ -111,7 +114,12 @@ function VerifyOtpDialog({
           >
             Cancel
           </AppButton>
-          <AppButton type="button" isLoading={verifying} onClick={handleVerify}>
+          <AppButton
+            type="button"
+            isLoading={verifying}
+            disabled={resending}
+            onClick={handleVerify}
+          >
             Verify
           </AppButton>
         </>
@@ -129,7 +137,7 @@ function VerifyOtpDialog({
           error={displayError}
           helperText={helperText}
           required
-          disabled={verifying}
+          disabled={verifying || resending}
           containerClassName="max-sm:[&_[data-slot=input-otp-slot]]:w-[clamp(1.75rem,8vw,2.75rem)]"
         />
         <div className="flex justify-center">

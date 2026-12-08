@@ -3,22 +3,17 @@
 import * as React from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { LockKeyhole, Mail } from "lucide-react";
 import { useForm, Controller, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AppInput } from "@blynta/ui";
-import { AppButton } from "@blynta/ui";
-import { AppDialog, AppRedirectStatus } from "@blynta/ui";
-import { AuthDivider } from "@/features/auth/components/AuthDivider";
-import { SocialLoginButtons } from "@/features/auth/components/SocialLoginButtons";
-import { useEnabledProviders } from "@/features/auth/queries";
+import { AppButton, AppInput, AppRedirectStatus } from "@blynta/ui";
+import { LockKeyhole, Mail } from "lucide-react";
+import { AuthMethodCard } from "./AuthMethodCard";
 import type { AuthProvider } from "@/features/auth/types";
 import { loginSchema, type LoginInput } from "@/lib/validators/auth.schema";
 
-import { toast } from "sonner";
-
 export interface LoginFormProps {
-  showForgotPassword?: boolean;
+  signupHref: string;
+  notice?: string;
   className?: string;
   /** Enabled provider strings from GET /auth/providers (e.g. ["local","google","facebook"]) */
   enabledProviders?: AuthProvider[];
@@ -27,17 +22,13 @@ export interface LoginFormProps {
 }
 
 function LoginForm({
-  showForgotPassword = true,
+  signupHref,
+  notice,
   className,
   enabledProviders,
   redirectTo = "/continue",
 }: LoginFormProps) {
-  const [termsOpen, setTermsOpen] = React.useState(false);
-  const { data: fetchedProviders, isLoading: providersLoading } =
-    useEnabledProviders({
-      initialData: enabledProviders,
-    });
-
+  const submission = React.useRef(false);
   const {
     control,
     handleSubmit,
@@ -51,9 +42,6 @@ function LoginForm({
     reValidateMode: "onChange",
   });
 
-  const [socialLoading, setSocialLoading] = React.useState<
-    "facebook" | "google" | null
-  >(null);
   const [signedIn, setSignedIn] = React.useState(false);
 
   React.useEffect(() => {
@@ -65,26 +53,6 @@ function LoginForm({
     return () => window.clearTimeout(timer);
   }, [signedIn, redirectTo]);
 
-  // ------------------------------------------------------------------
-  // Social login — full-page OAuth redirect (no redirect:false needed)
-  // ------------------------------------------------------------------
-  async function handleSocial(provider: "facebook" | "google") {
-    setSocialLoading(provider);
-    toast.info(
-      `Connecting to ${provider.charAt(0).toUpperCase() + provider.slice(1)}...`,
-    );
-    try {
-      await signIn(provider, { redirectTo });
-    } catch {
-      // signIn() with OAuth redirects away; an error here is unexpected.
-      toast.error(`Failed to connect to ${provider}. Please try again.`);
-      setSocialLoading(null);
-    }
-  }
-
-  // ------------------------------------------------------------------
-  // Credentials login — redirect:false so we can handle errors in-page
-  // ------------------------------------------------------------------
   const submitFn: SubmitHandler<LoginInput> = async ({ email, password }) => {
     clearErrors();
     let result;
@@ -98,7 +66,6 @@ function LoginForm({
     } catch {
       const message = "Unable to reach the sign-in service. Please try again.";
       setError("root.server", { type: "server", message });
-      toast.error(message);
       return;
     }
     if (!result || result.error) {
@@ -125,36 +92,42 @@ function LoginForm({
           : result?.code === "incorrect_password"
             ? "password"
             : "root.server";
-      setError(field, {
-        type: "server",
-        message,
-      });
-      toast.error(message);
+      setError(
+        field,
+        {
+          type: "server",
+          message,
+        },
+        { shouldFocus: true },
+      );
       return;
     }
 
     setSignedIn(true);
   };
 
-  const activeProviders = fetchedProviders ?? enabledProviders ?? ["local"];
-  const showSocialSection =
-    providersLoading ||
-    activeProviders.includes("google") ||
-    activeProviders.includes("facebook");
-
   return (
-    <div className={className}>
-      <AppDialog
-        open={signedIn}
-        onOpenChange={() => {}}
-        title="You're signed in"
-        description="Welcome back. Your account is ready."
-        size="sm"
-        titleClassName="text-center"
-        descriptionClassName="text-center"
-        dismissible={false}
-        showCloseButton={false}
-      >
+    <AuthMethodCard
+      title="Log in to your account"
+      description="Welcome back! Continue with your preferred method."
+      emailDescription="Enter your email and password to continue."
+      redirectTo={redirectTo}
+      enabledProviders={enabledProviders}
+      notice={notice}
+      emailPending={isSubmitting || signedIn}
+      footer={
+        <p className="text-sm text-muted-foreground">
+          Don&apos;t have an account?{" "}
+          <Link
+            href={signupHref}
+            className="font-semibold text-primary hover:underline"
+          >
+            Sign up
+          </Link>
+        </p>
+      }
+    >
+      {signedIn ? (
         <AppRedirectStatus
           message={
             redirectTo.startsWith("/login")
@@ -162,53 +135,57 @@ function LoginForm({
               : "Opening your Blynta workspace…"
           }
         />
-      </AppDialog>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!signedIn && !isSubmitting) void handleSubmit(submitFn)(e);
-        }}
-        className="flex flex-col gap-4"
-        noValidate
-      >
-        <Controller
-          name="email"
-          control={control}
-          render={({ field }) => (
-            <AppInput
-              {...field}
-              label="Email"
-              type="email"
-              placeholder="you@example.com"
-              autoComplete="username"
-              spellCheck={false}
-              prefixIcon={<Mail className="size-4" aria-hidden="true" />}
-              required
-              error={errors.email?.message}
-            />
-          )}
-        />
-
-        <div className="flex flex-col gap-1.5">
+      ) : (
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (signedIn || isSubmitting || submission.current) return;
+            submission.current = true;
+            try {
+              await handleSubmit(submitFn)(event);
+            } finally {
+              submission.current = false;
+            }
+          }}
+          className={className ?? "flex flex-col gap-4"}
+          noValidate
+        >
           <Controller
-            name="password"
+            name="email"
             control={control}
             render={({ field }) => (
               <AppInput
                 {...field}
-                label="Password"
-                type="password"
-                placeholder="Enter your password"
-                autoComplete="current-password"
-                prefixIcon={
-                  <LockKeyhole className="size-4" aria-hidden="true" />
-                }
+                label="Email"
+                type="email"
+                placeholder="you@example.com"
+                prefixIcon={<Mail className="size-4" aria-hidden="true" />}
+                spellCheck={false}
+                autoComplete="username"
                 required
-                error={errors.password?.message}
+                error={errors.email?.message}
               />
             )}
           />
-          {showForgotPassword && (
+
+          <div className="flex flex-col gap-1.5">
+            <Controller
+              name="password"
+              control={control}
+              render={({ field }) => (
+                <AppInput
+                  {...field}
+                  label="Password"
+                  type="password"
+                  prefixIcon={
+                    <LockKeyhole className="size-4" aria-hidden="true" />
+                  }
+                  autoComplete="current-password"
+                  required
+                  error={errors.password?.message}
+                />
+              )}
+            />
             <div className="flex justify-end pt-0.5">
               <Link
                 href="/forgot-password"
@@ -217,128 +194,26 @@ function LoginForm({
                 Forgot password?
               </Link>
             </div>
-          )}
-        </div>
-
-        {errors.root?.server?.message && (
-          <p role="alert" className="text-sm text-destructive">
-            {errors.root.server.message}
-          </p>
-        )}
-
-        <AppButton
-          type="submit"
-          size="lg"
-          className="mt-1 h-11 w-full font-semibold"
-          isLoading={isSubmitting}
-          disabled={signedIn}
-        >
-          {isSubmitting ? "Logging in…" : "Log in"}
-        </AppButton>
-      </form>
-      {showSocialSection && (
-        <div className="mt-5 space-y-4">
-          <AuthDivider />
-          <SocialLoginButtons
-            onFacebookClick={() => handleSocial("facebook")}
-            onGoogleClick={() => handleSocial("google")}
-            facebookLoading={socialLoading === "facebook"}
-            googleLoading={socialLoading === "google"}
-            initialProviders={enabledProviders}
-            isLoading={providersLoading && !enabledProviders}
-          />
-        </div>
-      )}
-      <p className="mt-4 text-center text-xs text-muted-foreground">
-        By logging in, you agree to our{" "}
-        <button
-          type="button"
-          onClick={() => setTermsOpen(true)}
-          className="cursor-pointer font-medium text-primary underline-offset-4 hover:underline"
-        >
-          Terms and Conditions
-        </button>
-      </p>
-
-      <AppDialog
-        open={termsOpen}
-        onOpenChange={setTermsOpen}
-        title="Terms and Conditions"
-        description="Please read our Terms and Conditions for using Blynta."
-        size="2xl"
-        bodyClassName="max-h-[60vh] space-y-5 text-sm text-muted-foreground leading-relaxed pr-6"
-        footer={
-          <div className="flex items-center justify-end gap-2.5 w-full">
-            <AppButton
-              type="button"
-              variant="default"
-              size="sm"
-              onClick={() => setTermsOpen(false)}
-            >
-              Accept Terms & Conditions
-            </AppButton>
           </div>
-        }
-      >
-        <section className="space-y-1.5">
-          <h4 className="font-semibold text-foreground text-sm">
-            1. Acceptance of Terms
-          </h4>
-          <p>
-            By creating an account, accessing, or using Blynta
-            (&quot;Service&quot;), you agree to be bound by these Terms and
-            Conditions. If you do not agree, do not access or use our Service.
-          </p>
-        </section>
 
-        <section className="space-y-1.5">
-          <h4 className="font-semibold text-foreground text-sm">
-            2. Description of Service
-          </h4>
-          <p>
-            Blynta provides an AI-powered media processing platform that
-            generates highlight clips, captions, and audio-visual enhancements
-            from user-submitted videos.
-          </p>
-        </section>
+          {errors.root?.server?.message && (
+            <p role="alert" className="text-sm text-destructive">
+              {errors.root.server.message}
+            </p>
+          )}
 
-        <section className="space-y-1.5">
-          <h4 className="font-semibold text-foreground text-sm">
-            3. User Responsibilities & Content
-          </h4>
-          <p>
-            You represent and warrant that you own or have obtained all
-            necessary licenses, rights, and permissions to upload and process
-            any media submitted to Blynta. You agree not to upload content that
-            infringes upon third-party intellectual property or violates
-            applicable laws.
-          </p>
-        </section>
-
-        <section className="space-y-1.5">
-          <h4 className="font-semibold text-foreground text-sm">
-            4. Account Security & Billing
-          </h4>
-          <p>
-            You are responsible for maintaining the confidentiality of your
-            credentials. Subscription fees and credit usage are governed by our
-            posted billing terms.
-          </p>
-        </section>
-
-        <section className="space-y-1.5">
-          <h4 className="font-semibold text-foreground text-sm">
-            5. Limitation of Liability
-          </h4>
-          <p>
-            Blynta is provided &quot;as is&quot; without warranties of any kind.
-            Under no circumstances will Blynta be liable for any indirect,
-            incidental, or consequential damages resulting from the use of our
-            services.
-          </p>
-        </section>
-      </AppDialog>
-    </div>
+          <AppButton
+            type="submit"
+            size="lg"
+            className="w-full"
+            isLoading={isSubmitting}
+            disabled={signedIn}
+          >
+            Log in
+          </AppButton>
+        </form>
+      )}
+    </AuthMethodCard>
   );
 }
 

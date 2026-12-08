@@ -3,11 +3,6 @@ import { z } from "zod";
 const nonEmptyString = (msg: string) =>
   z.string().refine((v) => typeof v === "string" && v.trim().length > 0, msg);
 
-export const nameSchema = nonEmptyString("Name is required")
-  .trim()
-  .refine((v) => v.length >= 2, "Name must be at least 2 characters")
-  .refine((v) => v.length <= 80, "Name is too long");
-
 export const emailSchema = nonEmptyString("Email address is required")
   .trim()
   .refine(
@@ -46,15 +41,8 @@ export const loginSchema = z.object({
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export const registerSchema = z.object({
-  name: nameSchema,
   email: emailSchema,
-  password: passwordSchema,
-  acceptedTerms: z
-    .boolean()
-    .refine(
-      (v) => v === true,
-      "You must accept the Terms and Conditions to create an account",
-    ),
+  password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

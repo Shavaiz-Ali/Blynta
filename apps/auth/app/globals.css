@@ -3,18 +3,15 @@
 @import "@blynta/ui/styles/production";
 @source "../../../packages/ui/src";
 
-.identity-showcase {
+body:has(.identity-auth-content) {
   --primary: var(--brand-action-icon);
-  --primary-foreground: var(--card);
   --ring: var(--primary);
+  --button-primary: var(--brand-action);
+  --button-primary-ink: var(--brand-action-foreground);
+  --button-primary-hover: var(--brand-action-hover);
 }
 
-.dark .identity-showcase {
-  --primary: var(--brand-action);
-  --primary-foreground: var(--brand-action-foreground);
-}
-
-.identity-showcase-form h1 {
+.identity-auth-content h1 {
   font-family: var(--font-sans);
   font-size: clamp(1.875rem, 2.65vw, 2.375rem);
   font-weight: 700;
@@ -22,33 +19,33 @@
   line-height: 1.12;
 }
 
-.identity-showcase-form [data-slot="input"] {
+.identity-auth-content [data-slot="input"] {
   min-height: 2.75rem;
   border-radius: var(--radius);
   background: color-mix(in oklab, var(--card) 88%, var(--muted));
   box-shadow: none;
 }
 
-.identity-showcase-form [data-slot="input"]::placeholder {
+.identity-auth-content [data-slot="input"]::placeholder {
   color: var(--muted-foreground);
 }
 
-.identity-showcase-form [data-slot="label"] {
+.identity-auth-content [data-slot="label"] {
   font-size: 0.8125rem;
 }
 
-.identity-showcase-form form {
+.identity-auth-content form {
   row-gap: 1rem;
 }
 
-.identity-showcase-form [data-slot="button"][type="submit"] {
-  min-height: 2.875rem;
+.identity-auth-content [data-slot="button"][type="submit"] {
+  min-height: 3rem;
   border-radius: var(--radius);
   font-weight: 650;
   box-shadow: none;
 }
 
-.identity-showcase-form [data-slot="input"] + button[aria-pressed] {
+.identity-auth-content [data-slot="input"] + button[aria-pressed] {
   inset-inline-end: 0.125rem;
   display: grid;
   min-inline-size: 2rem;
@@ -57,25 +54,25 @@
 }
 
 @media (pointer: coarse) {
-  .identity-showcase-form [data-slot="input"] + button[aria-pressed] {
+  .identity-auth-content [data-slot="input"] + button[aria-pressed] {
     inset-inline-end: 0;
     min-inline-size: 2.75rem;
     min-block-size: 2.75rem;
   }
 
-  .identity-showcase-form [data-slot="input"]:has(+ button[aria-pressed]) {
+  .identity-auth-content [data-slot="input"]:has(+ button[aria-pressed]) {
     padding-inline-end: 3rem;
   }
 }
 
 @media (max-width: 47.99rem) {
-  .identity-showcase-form [data-slot="input"] {
+  .identity-auth-content [data-slot="input"] {
     font-size: 1rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .identity-showcase-form :is(input, button, a) {
+  .identity-auth-content :is(input, button, a) {
     transition: none;
   }
 }

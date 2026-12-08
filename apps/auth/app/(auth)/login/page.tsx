@@ -76,48 +76,18 @@ export default async function LoginPage({
       </AuthCard>
     );
   }
+  const signupHref = logoutMode
+    ? `/signup?mode=product-logout&from=${product}`
+    : landing.replace(/^\/continue/, "/signup");
   return (
-    <AuthCard
-      header={
-        <>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Welcome back
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Sign in to your Blynta account.
-          </p>
-        </>
+    <LoginForm
+      redirectTo={landing}
+      signupHref={signupHref}
+      notice={
+        typeof params.error === "string"
+          ? "We couldn’t complete sign-in. Please try again."
+          : undefined
       }
-      footer={
-        <p className="text-sm text-muted-foreground">
-          Don&apos;t have an account?{" "}
-          <Link
-            href={
-              logoutMode
-                ? `/signup?mode=product-logout&from=${product}`
-                : typeof params.transaction === "string"
-                  ? "/signup?transaction=" +
-                    encodeURIComponent(params.transaction) +
-                    (["blynta-main", "blynta-studio"].includes(
-                      String(params.client),
-                    )
-                      ? "&client=" + params.client
-                      : "")
-                  : "/signup"
-            }
-            className="font-medium text-primary underline-offset-4 hover:underline"
-          >
-            Sign up
-          </Link>
-        </p>
-      }
-    >
-      {typeof params.error === "string" && (
-        <p role="alert" className="text-sm text-destructive">
-          We couldn’t complete sign-in. Please try again.
-        </p>
-      )}
-      <LoginForm redirectTo={landing} />
-    </AuthCard>
+    />
   );
 }

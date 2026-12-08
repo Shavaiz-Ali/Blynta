@@ -3,21 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AuthCard } from "@/features/auth/components/AuthCard";
+import { AppSpinner } from "@blynta/ui";
+import { AuthMethodCard } from "./AuthMethodCard";
 import {
   SignupForm,
   type SignupFormValues,
 } from "@/features/auth/components/SignupForm";
 import { VerifyOtpDialog } from "@/features/auth/components/VerifyOtpDialog";
-import { AuthDivider } from "@/features/auth/components/AuthDivider";
-import { SocialLoginButtons } from "@/features/auth/components/SocialLoginButtons";
 import type { AuthProvider } from "@/features/auth/types";
-import {
-  useSignup,
-  useVerifyOtp,
-  useResendOtp,
-  useEnabledProviders,
-} from "@/features/auth/queries";
+import { useSignup, useVerifyOtp, useResendOtp } from "@/features/auth/queries";
 
 import { toast } from "sonner";
 import { signIn } from "next-auth/react";
@@ -51,16 +45,8 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
     : "/login" + continuation;
   const redirectTo = logoutMode ? loginUrl : "/continue" + continuation;
 
-  const { data: fetchedProviders, isLoading: providersLoading } =
-    useEnabledProviders({
-      initialData: enabledProviders,
-    });
-
   const [currentEmail, setCurrentEmail] = React.useState("");
   const [currentPassword, setCurrentPassword] = React.useState("");
-  const [socialLoading, setSocialLoading] = React.useState<
-    "facebook" | "google" | null
-  >(null);
   const [otpOpen, setOtpOpen] = React.useState(false);
 
   const signupMutation = useSignup({
@@ -109,36 +95,30 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
     },
   });
 
-  function handleSubmit(values: SignupFormValues) {
+  async function handleSubmit(values: SignupFormValues) {
     verifyOtpMutation.reset();
     setCurrentEmail(values.email);
     setCurrentPassword(values.password);
 
-    signupMutation.mutate({
-      name: values.name,
-      email: values.email,
-      password: values.password,
-      ref: refCode,
-      acceptedTerms: values.acceptedTerms,
-    });
-  }
-
-  async function handleSocial(provider: "facebook" | "google") {
-    setSocialLoading(provider);
-    toast.info(
-      `Connecting to ${provider.charAt(0).toUpperCase() + provider.slice(1)}...`,
-    );
     try {
-      await signIn(provider, { redirectTo });
+      await signupMutation.mutateAsync({
+        email: values.email,
+        password: values.password,
+        ref: refCode,
+        acceptedTerms: true,
+      });
     } catch {
-      // signIn() with OAuth redirects away; an error here is unexpected.
-      toast.error(`Failed to connect to ${provider}. Please try again.`);
-      setSocialLoading(null);
+      // The form shows the mutation error and retains the entered values.
     }
   }
 
   function handleOtpVerify(code: string) {
-    if (!currentEmail) return;
+    if (
+      !currentEmail ||
+      verifyOtpMutation.isPending ||
+      resendOtpMutation.isPending
+    )
+      return;
     verifyOtpMutation.mutate({
       email: currentEmail,
       otp: code,
@@ -146,29 +126,24 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
   }
 
   function handleOtpResend() {
-    if (!currentEmail) return;
+    if (
+      !currentEmail ||
+      verifyOtpMutation.isPending ||
+      resendOtpMutation.isPending
+    )
+      return;
     verifyOtpMutation.reset();
     resendOtpMutation.mutate(currentEmail);
   }
 
-  const activeProviders = fetchedProviders ?? enabledProviders ?? ["local"];
-  const showSocialSection =
-    providersLoading ||
-    activeProviders.includes("google") ||
-    activeProviders.includes("facebook");
-
   return (
-    <AuthCard
-      header={
-        <>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Create your account
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Get started with Blynta in seconds.
-          </p>
-        </>
-      }
+    <AuthMethodCard
+      title="Create your account"
+      description="Get started with Blynta in seconds."
+      emailDescription="Use your email and a password to get started."
+      redirectTo={redirectTo}
+      enabledProviders={enabledProviders}
+      emailPending={signupMutation.isPending || verifyOtpMutation.isPending}
       footer={
         <p className="text-sm text-muted-foreground">
           Already have an account?{" "}
@@ -191,19 +166,6 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
         onSubmit={handleSubmit}
         isSubmitting={signupMutation.isPending}
       />
-      {showSocialSection && (
-        <div className="space-y-4">
-          <AuthDivider />
-          <SocialLoginButtons
-            onFacebookClick={() => handleSocial("facebook")}
-            onGoogleClick={() => handleSocial("google")}
-            facebookLoading={socialLoading === "facebook"}
-            googleLoading={socialLoading === "google"}
-            initialProviders={enabledProviders}
-            isLoading={providersLoading && !enabledProviders}
-          />
-        </div>
-      )}
 
       <VerifyOtpDialog
         open={otpOpen}
@@ -212,15 +174,16 @@ function SignupContainerInner({ enabledProviders }: SignupContainerProps) {
         onVerify={handleOtpVerify}
         onResend={handleOtpResend}
         verifying={verifyOtpMutation.isPending}
+        resending={resendOtpMutation.isPending}
         error={verifyOtpMutation.error?.message}
       />
-    </AuthCard>
+    </AuthMethodCard>
   );
 }
 
 export function SignupContainer(props: SignupContainerProps) {
   return (
-    <React.Suspense fallback={null}>
+    <React.Suspense fallback={<AppSpinner label="Loading sign-up options" />}>
       <SignupContainerInner {...props} />
     </React.Suspense>
   );

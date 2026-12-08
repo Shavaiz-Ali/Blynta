@@ -173,7 +173,8 @@ function AppDialog({
               {title && (
                 <DialogTitle
                   className={cn(
-                    "font-serif text-xl font-semibold leading-none tracking-tight",
+                    "text-xl font-semibold leading-none tracking-tight",
+                    isAction && "font-serif",
                     titleClassName,
                   )}
                 >
@@ -209,10 +210,7 @@ function AppDialog({
         )}
         {hasBody && (
           <div
-            className={cn(
-              "min-h-0 overflow-y-auto px-6 py-6",
-              bodyClassName,
-            )}
+            className={cn("min-h-0 overflow-y-auto px-6 py-6", bodyClassName)}
           >
             {children}
           </div>

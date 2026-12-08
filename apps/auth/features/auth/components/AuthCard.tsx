@@ -14,7 +14,7 @@ export interface AuthCardProps {
 function AuthCard({ children, className, header, footer }: AuthCardProps) {
   return (
     <div className={cn("w-full space-y-6", className)}>
-      {header && <div className="space-y-2 text-left">{header}</div>}
+      {header && <div className="space-y-2 text-center">{header}</div>}
       {children}
       {footer && <div className="text-center">{footer}</div>}
     </div>

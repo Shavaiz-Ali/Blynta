@@ -173,7 +173,13 @@ function ResetFlow({ token }: { token: string }) {
           setConfirmError(
             password !== confirmPassword ? "Passwords do not match." : "",
           );
-          if (!result.success || password !== confirmPassword) return;
+          if (!result.success || password !== confirmPassword) {
+            const field = event.currentTarget.elements.namedItem(
+              result.success ? "confirmPassword" : "newPassword",
+            );
+            if (field instanceof HTMLInputElement) field.focus();
+            return;
+          }
           try {
             await reset.mutateAsync();
             setPassword("");

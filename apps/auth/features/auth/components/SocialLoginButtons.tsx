@@ -1,10 +1,8 @@
 "use client";
 
-import * as React from "react";
 import { AppButton } from "@blynta/ui";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AuthProvider } from "@/features/auth/types";
-import { useEnabledProviders } from "@/features/auth/queries";
 
 export interface SocialLoginButtonsProps {
   onFacebookClick?: () => void;
@@ -12,11 +10,7 @@ export interface SocialLoginButtonsProps {
   facebookLoading?: boolean;
   googleLoading?: boolean;
   className?: string;
-  /** Initial providers from SSR */
-  initialProviders?: AuthProvider[];
-  /** Controlled enabled providers if explicitly provided */
-  enabledProviders?: AuthProvider[];
-  /** Loading state override */
+  enabledProviders: AuthProvider[];
   isLoading?: boolean;
 }
 
@@ -27,11 +21,11 @@ export function SocialLoginButtonsSkeleton({
 }) {
   return (
     <div className={className ?? "grid gap-2.5"}>
-      <div className="h-10 w-full rounded-xl bg-card/60 border border-border/80 flex items-center justify-center gap-2 shadow-xs animate-pulse">
+      <div className="h-12 w-full rounded-lg bg-card/60 border border-border/80 flex items-center justify-center gap-2 shadow-xs motion-safe:animate-pulse">
         <Skeleton className="h-4 w-4 rounded-full bg-muted-foreground/20" />
         <Skeleton className="h-3.5 w-16 rounded-md bg-muted-foreground/20" />
       </div>
-      <div className="h-10 w-full rounded-xl bg-card/60 border border-border/80 flex items-center justify-center gap-2 shadow-xs animate-pulse">
+      <div className="h-12 w-full rounded-lg bg-card/60 border border-border/80 flex items-center justify-center gap-2 shadow-xs motion-safe:animate-pulse">
         <Skeleton className="h-4 w-4 rounded-full bg-muted-foreground/20" />
         <Skeleton className="h-3.5 w-14 rounded-md bg-muted-foreground/20" />
       </div>
@@ -45,25 +39,11 @@ function SocialLoginButtons({
   facebookLoading,
   googleLoading,
   className,
-  initialProviders,
-  enabledProviders: controlledProviders,
-  isLoading: forcedLoading,
+  enabledProviders,
+  isLoading,
 }: SocialLoginButtonsProps) {
-  const { data: fetchedProviders, isLoading: queryLoading } =
-    useEnabledProviders({
-      initialData: initialProviders,
-    });
-
-  const isLoading =
-    forcedLoading ??
-    (queryLoading && !initialProviders && !controlledProviders);
-
-  if (isLoading) {
-    return <SocialLoginButtonsSkeleton className={className} />;
-  }
-
-  const effectiveProviders = controlledProviders ??
-    fetchedProviders ?? ["local"];
+  if (isLoading) return <SocialLoginButtonsSkeleton className={className} />;
+  const effectiveProviders = enabledProviders;
   const showFacebook = effectiveProviders.includes("facebook");
   const showGoogle = effectiveProviders.includes("google");
 
