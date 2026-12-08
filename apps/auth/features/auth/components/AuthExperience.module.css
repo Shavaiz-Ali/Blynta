@@ -16,6 +16,17 @@
   min-inline-size: 0;
 }
 
+.content > [data-slot="spinner"] {
+  margin-inline: auto;
+  color: var(--brand-action-icon);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content > [data-slot="spinner"] {
+    animation-duration: 6s;
+  }
+}
+
 .theme {
   position: absolute;
   inset-block-start: max(1rem, env(safe-area-inset-top));
