@@ -8,6 +8,8 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ProcessRegistryService } from './common/services/process-registry.service';
 import * as dns from 'dns';
 import * as express from 'express';
+import { RequestSecurity } from './security/request-security';
+import { SecurityLimiter } from './security/limiter';
 dns.setDefaultResultOrder('ipv4first');
 
 async function bootstrap() {
@@ -38,6 +40,8 @@ async function bootstrap() {
 
   const adapter = app.getHttpAdapter();
   const instance = adapter.getInstance();
+  instance.set('trust proxy', app.get(SecurityLimiter).config.proxy);
+  instance.use(app.get(RequestSecurity).middleware);
 
   // 1) For the Paddle webhook — parse body as RAW Buffer, and let
   // Nest's rawBody flag + @nestjs/platform-express attach `req.rawBody`.
@@ -114,7 +118,15 @@ async function bootstrap() {
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Accept', 'Authorization'],
-    exposedHeaders: ['Content-Length', 'Content-Type'],
+    exposedHeaders: [
+      'Content-Length',
+      'Content-Type',
+      'X-Request-ID',
+      'Retry-After',
+      'RateLimit-Limit',
+      'RateLimit-Remaining',
+      'RateLimit-Reset',
+    ],
     preflightContinue: false,
     optionsSuccessStatus: HttpStatus.NO_CONTENT,
   });

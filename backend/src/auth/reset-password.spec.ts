@@ -1,13 +1,14 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ZodValidationPipe } from 'nestjs-zod';
+import { ConfigService } from '@nestjs/config';
+import { securityDigest } from '../security/security-config';
 import request from 'supertest';
 import * as bcrypt from 'bcrypt';
 import type { Server } from 'http';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AuthProviderConfigService } from './auth-provider-config.service';
-import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { SsoBridgeGuard } from './sso-bridge.guard';
 import { UsersService } from '../users/users.service';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
@@ -45,7 +46,7 @@ describe('Password reset HTTP flow', () => {
       Object.create(UsersService.prototype) as UsersService,
       {
         userModel: {
-          find,
+          findOne: find,
           updateOne: (
             filter: Record<string, unknown>,
             update: {
@@ -66,6 +67,7 @@ describe('Password reset HTTP flow', () => {
             return { modifiedCount: 1 };
           },
         },
+        configService: new ConfigService(),
       },
     );
     const service = Object.assign(
@@ -83,8 +85,7 @@ describe('Password reset HTTP flow', () => {
         { provide: AuthProviderConfigService, useValue: {} },
       ],
     })
-      .overrideGuard(AuthRateLimitGuard)
-      .useValue({ canActivate: () => true })
+
       .overrideGuard(SsoBridgeGuard)
       .useValue({ canActivate: () => true })
       .compile();
@@ -100,18 +101,19 @@ describe('Password reset HTTP flow', () => {
     failLookup = false;
     state = {
       _id: 'test-user',
-      passwordResetToken: await bcrypt.hash(token, 4),
+      passwordResetToken: 'v1:' + securityDigest('', 'credential.reset', token),
       passwordResetExpiresAt: new Date(Date.now() + 60000),
     };
-    find.mockImplementation(() => ({
+    find.mockImplementation((query: { passwordResetToken: string }) => ({
       select: () => ({
         exec: () => {
           if (failLookup) throw new Error('Database unavailable');
           return Promise.resolve(
-            state.passwordResetExpiresAt &&
+            query.passwordResetToken === state.passwordResetToken &&
+              state.passwordResetExpiresAt &&
               state.passwordResetExpiresAt > new Date()
-              ? [{ ...state }]
-              : [],
+              ? { ...state }
+              : null,
           );
         },
       }),

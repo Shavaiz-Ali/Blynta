@@ -9,7 +9,6 @@ import {
 import { CreditsService } from './credits.service';
 import { CreditsController } from './credits.controller';
 import { Customer, CustomerSchema } from './schemas/customer.schema';
-import { BillingRateLimitGuard } from './billing-rate-limit.guard';
 import { RedisModule } from '../redis/redis.module';
 
 @Module({
@@ -23,8 +22,8 @@ import { RedisModule } from '../redis/redis.module';
       { name: 'ProcessingUsage', schema: ProcessingUsageSchema },
     ]),
   ],
-  providers: [CreditsService, BillingRateLimitGuard],
+  providers: [CreditsService],
   controllers: [CreditsController],
-  exports: [CreditsService, BillingRateLimitGuard, MongooseModule],
+  exports: [CreditsService, MongooseModule],
 })
 export class CreditsModule {}

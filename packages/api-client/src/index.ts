@@ -24,16 +24,42 @@ function backendFailure(data: unknown) {
       "code" in error && typeof error.code === "string"
         ? error.code
         : "UNKNOWN",
+    retryAfter:
+      "retryAfter" in error ? validRetryAfter(error.retryAfter) : undefined,
+    requestId:
+      "requestId" in error && typeof error.requestId === "string"
+        ? error.requestId
+        : undefined,
   };
 }
+
+function validRetryAfter(value: unknown) {
+  const seconds =
+    typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
+  return typeof seconds === "number" &&
+    Number.isSafeInteger(seconds) &&
+    seconds > 0
+    ? seconds
+    : undefined;
+}
+
 export class ApiError extends Error {
   public readonly code: string;
   public readonly status?: number;
-  constructor(message: string, code: string, status?: number) {
+  readonly retryAfter?: number;
+  readonly requestId?: string;
+  constructor(
+    message: string,
+    code: string,
+    status?: number,
+    metadata?: { retryAfter?: number; requestId?: string },
+  ) {
     super(message);
     this.name = "ApiError";
     this.code = code;
     this.status = status;
+    this.retryAfter = metadata?.retryAfter;
+    this.requestId = metadata?.requestId;
   }
 }
 
@@ -89,12 +115,15 @@ export function createApiClient(
     (response) => {
       const envelope = response.data as ApiEnvelope<unknown>;
       if (envelope && typeof envelope === "object" && "success" in envelope) {
-        if (!envelope.success)
+        if (!envelope.success) {
+          const parsed = backendFailure(envelope);
           throw new ApiError(
-            backendFailure(envelope)?.message || "Request failed",
-            backendFailure(envelope)?.code || "UNKNOWN",
+            parsed?.message || "Request failed",
+            parsed?.code || "UNKNOWN",
             response.status,
+            parsed,
           );
+        }
         response.data = envelope.data;
       }
       return response;
@@ -129,9 +158,23 @@ export function createApiClient(
         session?.onExpired();
       const envelope = backendFailure(failure.response?.data);
       const message = envelope?.message || failure.message || "Network error";
+      const status = failure.response?.status;
       const code =
-        envelope?.code || (failure.response ? "HTTP_ERROR" : "NETWORK");
-      throw new ApiError(message, code, failure.response?.status);
+        envelope?.code ||
+        (status === 429
+          ? "RATE_LIMIT_EXCEEDED"
+          : failure.response
+            ? "HTTP_ERROR"
+            : "NETWORK");
+      const requestId = failure.response?.headers["x-request-id"];
+      throw new ApiError(message, code, status, {
+        retryAfter:
+          envelope?.retryAfter ??
+          validRetryAfter(failure.response?.headers["retry-after"]),
+        requestId:
+          envelope?.requestId ??
+          (typeof requestId === "string" ? requestId : undefined),
+      });
     },
   );
   return client;

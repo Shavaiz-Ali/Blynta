@@ -12,7 +12,6 @@ import type { App } from 'supertest/types';
 import { AdminAIController } from './registry.controllers';
 import { AIRegistryModule } from './ai-registry.module';
 import { AdminAIService } from './admin-ai.service';
-import { AIRateLimitGuard } from './ai-rate-limit.guard';
 import { AdminGuard } from '../admin/guards/admin.guard';
 import { JwtStrategy } from '../auth/jwt.strategy';
 import { UsersService } from '../users/users.service';
@@ -81,8 +80,7 @@ describe('Authenticated AI adapter route registration', () => {
         },
       ],
     })
-      .overrideGuard(AIRateLimitGuard)
-      .useValue({ canActivate: () => true })
+
       .compile();
     app = fixture.createNestApplication();
     app.useGlobalInterceptors(new ResponseInterceptor());

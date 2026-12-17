@@ -12,10 +12,9 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import type { Request } from 'express';
 import { EditPlansService } from './edit-plans.service';
-import { EditRateLimitGuard } from './edit-rate-limit.guard';
 type UserRequest = Request & { user: { userId: string } };
 @Controller('ai-editor')
-@UseGuards(AuthGuard('jwt'), EditRateLimitGuard)
+@UseGuards(AuthGuard('jwt'))
 export class EditPlansController {
   constructor(private service: EditPlansService) {}
   @Get('clips') clips(

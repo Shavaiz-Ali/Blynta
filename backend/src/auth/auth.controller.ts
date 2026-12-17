@@ -1,5 +1,4 @@
 import { Body, Controller, Get, Header, Post, UseGuards } from '@nestjs/common';
-import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { SsoBridgeGuard } from './sso-bridge.guard';
 import { AuthService } from './auth.service';
 import { AuthProviderConfigService } from './auth-provider-config.service';
@@ -15,7 +14,6 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { ValidateResetTokenDto } from './dto/validate-reset-token.dto';
 
 @Controller('auth')
-@UseGuards(AuthRateLimitGuard)
 export class AuthController {
   constructor(
     private authService: AuthService,

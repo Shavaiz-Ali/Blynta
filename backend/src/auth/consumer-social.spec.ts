@@ -1,4 +1,5 @@
 import { AuthService } from './auth.service';
+import { SecurityLimiter } from '../security/limiter';
 import { UsersService } from '../users/users.service';
 import { AuthProvider, UserRole } from '../users/schemas/user.schema';
 import { MailService } from '../mail/mail.service';
@@ -60,6 +61,7 @@ describe('Consumer social identities retain existing users and SSO', () => {
           queueCreate: jest.fn(() => Promise.resolve()),
         } as unknown as ActivitiesService,
         sessions,
+        {} as SecurityLimiter,
       );
       const social = await auth.validateSocialLogin(
         {

@@ -1,7 +1,6 @@
 import { SsoService } from './sso.service';
 import { AdminAuthController } from './admin-auth.controller';
 import { SsoController } from './sso.controller';
-import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { SsoBridgeGuard } from './sso-bridge.guard';
 import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
@@ -57,7 +56,7 @@ const DEFAULT_JWT_EXPIRES_IN = '7d';
     AuthService,
     AuthProviderConfigService,
     SsoService,
-    AuthRateLimitGuard,
+
     SsoBridgeGuard,
   ],
   exports: [PassportModule, JwtModule],

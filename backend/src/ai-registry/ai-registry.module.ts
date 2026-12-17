@@ -13,7 +13,6 @@ import { ProviderValidationService } from './provider-validation.service';
 import { ModelRegistry } from './model-registry.service';
 import { HighlightRouting } from './highlight-routing.service';
 import { AdminAIService } from './admin-ai.service';
-import { AIRateLimitGuard } from './ai-rate-limit.guard';
 import {
   AdminAIController,
   AvailableAIModelsController,
@@ -36,15 +35,10 @@ import {
     ModelRegistry,
     HighlightRouting,
     AdminAIService,
-    AIRateLimitGuard,
+
     AdminGuard,
   ],
   controllers: [AdminAIController, AvailableAIModelsController],
-  exports: [
-    ModelRegistry,
-    HighlightRouting,
-    ProviderAdapterRegistry,
-    AIRateLimitGuard,
-  ],
+  exports: [ModelRegistry, HighlightRouting, ProviderAdapterRegistry],
 })
 export class AIRegistryModule {}

@@ -1,3 +1,4 @@
+import { redisConnection } from '../redis/redis-connection';
 import { BatchRenderModule } from '../batch-render/batch-render.module';
 import { EDIT_QUEUE } from '../ai-editor/edit.constants';
 import { validateEnvironment } from '../common/configuration';
@@ -76,10 +77,7 @@ const logger = new Logger('JobsWorkerMongoose');
     BullModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
-        connection: {
-          host: configService.get<string>('REDIS_HOST', 'localhost'),
-          port: configService.get<number>('REDIS_PORT', 6379),
-        },
+        connection: redisConnection(configService),
       }),
       inject: [ConfigService],
     }),

@@ -16,7 +16,6 @@ import { clipFailure } from './clip-failure';
 import { jobFailure } from './job-failure';
 import { AuthGuard } from '@nestjs/passport';
 import { JobsService } from './jobs.service';
-import { BillingRateLimitGuard } from '../billing/billing-rate-limit.guard';
 import { CreditsService } from '../billing/credits.service';
 import { Optional } from '@nestjs/common';
 import { VideoDownloadService } from '../media/services/video-download.service';
@@ -138,7 +137,6 @@ export class JobsController {
   }
 
   @Post('estimate')
-  @UseGuards(BillingRateLimitGuard)
   async estimate(
     @Request() req: { user: { userId: string } },
     @Body() body: PreflightJobDto,
@@ -155,7 +153,6 @@ export class JobsController {
 
   // POST /jobs — create a new clip job
   @Post()
-  @UseGuards(BillingRateLimitGuard)
   async create(
     @Request() req: { user: { userId: string } },
     @Body() dto: CreateJobDto,

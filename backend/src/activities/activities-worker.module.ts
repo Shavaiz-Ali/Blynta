@@ -1,3 +1,4 @@
+import { redisConnection } from '../redis/redis-connection';
 import { validateEnvironment } from '../common/configuration';
 import { Module, Logger } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -41,10 +42,7 @@ const logger = new Logger('ActivitiesWorkerMongoose');
     BullModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
-        connection: {
-          host: configService.get<string>('REDIS_HOST', 'localhost'),
-          port: configService.get<number>('REDIS_PORT', 6379),
-        },
+        connection: redisConnection(configService),
       }),
       inject: [ConfigService],
     }),

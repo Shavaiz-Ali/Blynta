@@ -11,7 +11,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { BillingRateLimitGuard } from '../billing/billing-rate-limit.guard';
 import {
   LongClipEstimateDto,
   LongClipExportDto,
@@ -25,7 +24,7 @@ import { LongClipsService } from './long-clips.service';
 type OwnerRequest = { user: { userId: string } };
 
 @Controller('long-clips')
-@UseGuards(AuthGuard('jwt'), BillingRateLimitGuard)
+@UseGuards(AuthGuard('jwt'))
 export class LongClipsController {
   constructor(private readonly longClips: LongClipsService) {}
 

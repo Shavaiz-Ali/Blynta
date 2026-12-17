@@ -12,11 +12,10 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import { z } from 'zod';
 import { CreditsService } from './credits.service';
-import { BillingRateLimitGuard } from './billing-rate-limit.guard';
 import { parse } from '../studio/studio.contract';
 
 @Controller('billing/credits')
-@UseGuards(AuthGuard('jwt'), BillingRateLimitGuard)
+@UseGuards(AuthGuard('jwt'))
 export class CreditsController {
   constructor(private credits: CreditsService) {}
   @Get() balance(@Request() req: { user: { userId: string } }) {

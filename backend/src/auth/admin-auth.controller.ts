@@ -1,14 +1,7 @@
-import {
-  Body,
-  Controller,
-  Post,
-  UnauthorizedException,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Post, UnauthorizedException } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { AuthService } from './auth.service';
-import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { LoginDto } from './dto/login.dto';
 import { SsoService } from './sso.service';
 
@@ -18,7 +11,6 @@ class AdminSessionDto extends createZodDto(
 
 /** Uses existing Users, but never attaches an Admin session to a consumer root. */
 @Controller('auth/admin')
-@UseGuards(AuthRateLimitGuard)
 export class AdminAuthController {
   constructor(
     private auth: AuthService,

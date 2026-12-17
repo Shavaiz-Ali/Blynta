@@ -154,6 +154,7 @@ export class User {
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
+UserSchema.index({ passwordResetToken: 1 }, { sparse: true });
 
 // Ensures the same provider+providerId pair can't be linked to two different users,
 // while still allowing many different providers per user.

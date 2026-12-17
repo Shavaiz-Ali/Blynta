@@ -10,10 +10,9 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { AIRateLimitGuard } from '../../ai-registry/ai-rate-limit.guard';
 import { ProposalsService } from './proposals.service';
 @Controller('clips/:clipId/ai-edit')
-@UseGuards(AuthGuard('jwt'), AIRateLimitGuard)
+@UseGuards(AuthGuard('jwt'))
 export class AgentController {
   constructor(private service: ProposalsService) {}
   @Get('sessions') sessions(

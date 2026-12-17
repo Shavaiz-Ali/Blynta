@@ -1,7 +1,6 @@
 import { CreditsService } from '../billing/credits.service';
 import { VideoDownloadService } from '../media/services/video-download.service';
 import { INITIAL_PRICING, clipPrice } from '../billing/credit-pricing';
-import { BillingRateLimitGuard } from '../billing/billing-rate-limit.guard';
 import { Test } from '@nestjs/testing';
 import { INestApplication, NotFoundException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
@@ -77,8 +76,7 @@ describe('clip download HTTP intent and read endpoints', () => {
         },
       ],
     })
-      .overrideGuard(BillingRateLimitGuard)
-      .useValue({ canActivate: () => true })
+
       .overrideGuard(AuthGuard('jwt'))
       .useValue({ canActivate: () => true })
       .compile();

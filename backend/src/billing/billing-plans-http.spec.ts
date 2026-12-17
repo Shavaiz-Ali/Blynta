@@ -7,7 +7,6 @@ import { PassportModule } from '@nestjs/passport';
 import request from 'supertest';
 import { BillingController } from './billing.controller';
 import { BillingService } from './billing.service';
-import { BillingRateLimitGuard } from './billing-rate-limit.guard';
 import { UsersService } from '../users/users.service';
 import { PaddleService } from '../paddle/paddle.service';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
@@ -61,8 +60,7 @@ describe('GET /billing/plans HTTP contract', () => {
         { provide: PaddleService, useValue: {} },
       ],
     })
-      .overrideGuard(BillingRateLimitGuard)
-      .useValue({ canActivate: () => true })
+
       .compile();
     app = module.createNestApplication();
     app.useGlobalInterceptors(new ResponseInterceptor());

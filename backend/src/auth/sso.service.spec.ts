@@ -3,7 +3,6 @@ import { JwtService } from '@nestjs/jwt';
 import { SsoService, digest } from './sso.service';
 import { UsersService } from '../users/users.service';
 import { JwtStrategy } from './jwt.strategy';
-import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { SsoBridgeGuard } from './sso-bridge.guard';
 import { AdminGuard } from '../admin/guards/admin.guard';
 import Redis from 'ioredis';
@@ -297,21 +296,5 @@ describe('Blynta centralized identity security', () => {
         service,
       ).validate(payload),
     ).resolves.toMatchObject({ role: 'user' });
-  });
-  it('rate-limits repeated account attempts', async () => {
-    const guard = new AuthRateLimitGuard(redis as unknown as Redis);
-    const context = {
-      switchToHttp: () => ({
-        getRequest: () => ({
-          ip: '127.0.0.1',
-          path: '/auth/login',
-          body: { email: 'existing@example.test' },
-        }),
-      }),
-    } as unknown as ExecutionContext;
-    for (let i = 0; i < 10; i++) await guard.canActivate(context);
-    await expect(guard.canActivate(context)).rejects.toThrow(
-      'Too many attempts',
-    );
   });
 });

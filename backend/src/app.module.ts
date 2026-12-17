@@ -25,6 +25,8 @@ import { AiEditorModule } from './ai-editor/ai-editor.module';
 import { AIEditingAgentModule } from './ai-editor/agent/ai-editing-agent.module';
 import { LongClipsModule } from './long-clips/long-clips.module';
 import { ProjectsModule } from './projects/projects.module';
+import { SecurityHttpModule } from './security/security.module';
+import { redisConnection } from './redis/redis-connection';
 
 const logger = new Logger('MongooseModule');
 
@@ -36,6 +38,7 @@ const logger = new Logger('MongooseModule');
     }),
     ScheduleModule.forRoot(),
     CommonModule,
+    SecurityHttpModule,
     NotificationsModule,
     ActivitiesModule,
     MongooseModule.forRootAsync({
@@ -59,19 +62,9 @@ const logger = new Logger('MongooseModule');
     }),
     BullModule.forRootAsync({
       imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => {
-        console.log('REDIS CONFIG:', {
-          host: configService.get<string>('REDIS_HOST'),
-          port: configService.get<number>('REDIS_PORT'),
-        });
-
-        return {
-          connection: {
-            host: configService.get<string>('REDIS_HOST', 'localhost'),
-            port: configService.get<number>('REDIS_PORT', 6379),
-          },
-        };
-      },
+      useFactory: (configService: ConfigService) => ({
+        connection: redisConnection(configService),
+      }),
       inject: [ConfigService],
     }),
     MailModule,

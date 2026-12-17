@@ -13,12 +13,12 @@ import { LoginDto } from './dto/login.dto';
 import { SocialLoginDto } from './dto/social-login.dto';
 import { AuthProvider } from '../users/schemas/user.schema';
 import {
-  AccountInactiveException,
-  IncorrectEmailException,
-  IncorrectPasswordException,
+  DuplicateEmailException,
   InvalidCredentialsException,
-  PasswordSignInUnavailableException,
 } from '../common/exceptions';
+import { Types } from 'mongoose';
+import { SecurityLimiter } from '../security/limiter';
+import { requestTrace, SecurityThrottle } from '../security/request-security';
 import { randomBytes, randomInt } from 'crypto';
 import { MailService } from '../mail/mail.service';
 import { ActivitiesService } from '../activities/activities.service';
@@ -29,6 +29,13 @@ import {
   ActivityStatus,
   ActivityType,
 } from '../activities/schemas/activity.schema';
+
+const dummyPassword =
+  '$2b$10$ZDZrCyb88rdqCezKGaeuGOhh7UETN3iWHgNzdWWYV66O.aTmZt4ye';
+const neutralVerification =
+  'If this address can be verified, a code will be sent.';
+const neutralRecovery =
+  'If an account exists for that address, a reset link will be sent.';
 
 export interface AuthResult {
   id: string;
@@ -47,53 +54,70 @@ export class AuthService {
     private jwtService: JwtService,
     private activitiesService: ActivitiesService,
     private sso: SsoService,
+    private limiter: SecurityLimiter,
   ) {}
 
   async signup(dto: CreateUserDto) {
+    dto = { ...dto, email: dto.email.trim().toLowerCase() };
     const refCode = dto.ref || dto.referralCode;
-    const user = await this.usersService.create(dto, refCode);
+    // The legacy id field remains an opaque registration reference.
+    const result = { id: new Types.ObjectId().toHexString(), email: dto.email };
+    let user: Awaited<ReturnType<UsersService['create']>>;
+    try {
+      user = await this.usersService.create(dto, refCode);
+    } catch (error: unknown) {
+      if (
+        error instanceof DuplicateEmailException ||
+        (error &&
+          typeof error === 'object' &&
+          'code' in error &&
+          error.code === 11000 &&
+          'keyPattern' in error &&
+          error.keyPattern &&
+          typeof error.keyPattern === 'object' &&
+          'email' in error.keyPattern)
+      )
+        return result;
+      throw error;
+    }
 
-    this.logger.log(`Queueing OTP email for ${user.email}`);
-    // Automatically generate and queue verification OTP email upon signup
-    const otp = this.generateOtp();
-    await this.usersService.setOtp(user._id.toString(), otp);
-    await this.mailService.queueOtpEmail(user.email, otp);
-    this.logger.log(`OTP email queued for ${user.email}`);
+    await this.sendVerification(user);
 
-    await this.activitiesService.queueCreate({
-      userId: user._id,
-      type: ActivityType.AUTH_REGISTER,
-      category: ActivityCategory.AUTH,
-      title: 'Account created',
-      description: 'Your Blynta account was registered successfully.',
-      activityUrl: '/dashboard',
-      entityType: 'user',
-      entityId: user._id,
-      actorType: ActivityActorType.USER,
-      actorId: user._id,
-      status: ActivityStatus.SUCCESS,
-      severity: ActivitySeverity.SUCCESS,
-    });
+    await this.activitiesService
+      .queueCreate({
+        userId: user._id,
+        type: ActivityType.AUTH_REGISTER,
+        category: ActivityCategory.AUTH,
+        title: 'Account created',
+        description: 'Your Blynta account was registered successfully.',
+        activityUrl: '/dashboard',
+        entityType: 'user',
+        entityId: user._id,
+        actorType: ActivityActorType.USER,
+        actorId: user._id,
+        status: ActivityStatus.SUCCESS,
+        severity: ActivitySeverity.SUCCESS,
+      })
+      .catch(() => this.logSecurityFailure('auth.signup.activity_failed'));
 
-    return { id: user._id, email: user.email };
+    return result;
   }
 
   async validateLogin(dto: LoginDto): Promise<AuthResult> {
-    const user = await this.usersService.findByEmailWithPassword(dto.email);
-    if (!user) throw new IncorrectEmailException();
-    if (!user.isActive) throw new AccountInactiveException();
-    if (!user.password) throw new PasswordSignInUnavailableException();
+    const user = await this.usersService.findByEmailWithPassword(
+      dto.email.trim().toLowerCase(),
+    );
     const isValid = await this.usersService.validatePassword(
       dto.password,
-      user.password,
+      user?.password || dummyPassword,
     );
-    if (!isValid) {
-      throw new IncorrectPasswordException();
-    }
-
+    if (!user?.isActive || !user.password || !isValid)
+      throw new InvalidCredentialsException();
     await this.usersService.handleFirstLoginReferralCheck(user._id.toString());
 
     const id = user._id.toString();
+    const trace = requestTrace();
+    if (trace) trace.userId = id;
     const accessToken = await this.jwtService.signAsync({
       sub: id,
       email: user.email,
@@ -133,12 +157,16 @@ export class AuthService {
     if (!user.isActive) throw new InvalidCredentialsException();
 
     if (!user.hasLoggedInOnce) {
-      await this.mailService.queueWelcomeEmail(user.email, user.name);
+      await this.mailService
+        .queueWelcomeEmail(user.email, user.name)
+        .catch(() => this.logSecurityFailure('auth.welcome.queue_failed'));
     }
 
     await this.usersService.handleFirstLoginReferralCheck(user._id.toString());
 
     const id = user._id.toString();
+    const trace = requestTrace();
+    if (trace) trace.userId = id;
     const accessToken = await this.jwtService.signAsync({
       sub: id,
       email: user.email,
@@ -173,25 +201,42 @@ export class AuthService {
   }
 
   private generateOtp(): string {
-    return randomInt(100000, 999999).toString(); // 6-digit numeric code
+    return randomInt(100000, 1000000).toString();
   }
 
   async verifyOtp(email: string, otp: string) {
-    const user = await this.usersService.findByEmail(email);
-    if (!user) {
+    const user = await this.usersService.findByEmail(
+      email.trim().toLowerCase(),
+    );
+    if (!user?.isActive) {
+      await this.usersService.validatePassword(otp, dummyPassword);
       throw new BadRequestException('Invalid or expired code');
     }
 
     const isValid = await this.usersService.verifyOtpCode(
       user._id.toString(),
       otp,
+      async (artifact) => {
+        try {
+          const decision = await this.limiter.consume([['otp.code', artifact]]);
+          if (decision?.allowed) return true;
+          const trace = requestTrace();
+          if (trace) trace.policy = 'otp.code';
+          return false;
+        } catch {
+          throw new SecurityThrottle(503, 3);
+        }
+      },
     );
     if (!isValid) {
       throw new BadRequestException('Invalid or expired code');
     }
 
-    await this.usersService.markEmailVerified(user._id.toString());
-    await this.mailService.queueWelcomeEmail(user.email, user.name);
+    const trace = requestTrace();
+    if (trace) trace.userId = user._id.toString();
+    await this.mailService
+      .queueWelcomeEmail(user.email, user.name)
+      .catch(() => this.logSecurityFailure('auth.welcome.queue_failed'));
     await this.usersService.handleFirstLoginReferralCheck(user._id.toString());
 
     const accessToken = await this.jwtService.signAsync({
@@ -219,51 +264,64 @@ export class AuthService {
   }
 
   async resendOtp(email: string) {
-    const user = await this.usersService.findByEmail(email);
-    // Same "don't reveal if the email exists" principle as password reset
-    if (!user) {
-      return { message: 'If that email exists, a new code was sent' };
-    }
-    if (user.emailVerified) {
-      return { message: 'This email is already verified' };
-    }
+    const user = await this.usersService.findByEmail(
+      email.trim().toLowerCase(),
+    );
+    if (user?.isActive && !user.emailVerified)
+      await this.sendVerification(user);
+    return { message: neutralVerification };
+  }
 
-    const otp = this.generateOtp();
-    await this.usersService.setOtp(user._id.toString(), otp);
-    await this.mailService.queueOtpEmail(user.email, otp);
+  private async sendVerification(user: {
+    _id: { toString(): string };
+    email: string;
+  }) {
+    try {
+      const otp = this.generateOtp();
+      await this.usersService.setOtp(user._id.toString(), otp);
+      await this.mailService.queueOtpEmail(user.email, otp);
+    } catch {
+      this.logSecurityFailure('auth.verification.queue_failed');
+    }
+  }
 
-    return { message: 'If that email exists, a new code was sent' };
+  private logSecurityFailure(event: string) {
+    this.logger.warn(JSON.stringify({ event, requestId: requestTrace()?.id }));
   }
 
   async requestPasswordReset(email: string) {
-    const user = await this.usersService.findByEmail(email);
-    if (!user) {
-      return { message: 'If that email exists, a reset link was sent' };
-    }
-
-    const resetToken = randomBytes(32).toString('hex');
-    await this.usersService.setPasswordResetToken(
-      user._id.toString(),
-      resetToken,
+    const user = await this.usersService.findByEmail(
+      email.trim().toLowerCase(),
     );
-    await this.mailService.queuePasswordResetEmail(user.email, resetToken);
+    if (!user?.isActive) return { message: neutralRecovery };
 
-    await this.activitiesService.queueCreate({
-      userId: user._id,
-      type: ActivityType.AUTH_PASSWORD_RESET_REQUEST,
-      category: ActivityCategory.AUTH,
-      title: 'Password reset requested',
-      description: 'A password reset link was sent to your email address.',
-      activityUrl: '/login',
-      entityType: 'user',
-      entityId: user._id,
-      actorType: ActivityActorType.USER,
-      actorId: user._id,
-      status: ActivityStatus.SUCCESS,
-      severity: ActivitySeverity.INFO,
-    });
-
-    return { message: 'If that email exists, a reset link was sent' };
+    try {
+      const token = randomBytes(32).toString('hex');
+      await this.usersService.setPasswordResetToken(user._id.toString(), token);
+      await this.mailService.queuePasswordResetEmail(user.email, token);
+    } catch {
+      this.logSecurityFailure('auth.password_reset.queue_failed');
+      return { message: neutralRecovery };
+    }
+    await this.activitiesService
+      .queueCreate({
+        userId: user._id,
+        type: ActivityType.AUTH_PASSWORD_RESET_REQUEST,
+        category: ActivityCategory.AUTH,
+        title: 'Password reset requested',
+        description: 'A password reset was requested for your account.',
+        activityUrl: '/login',
+        entityType: 'user',
+        entityId: user._id,
+        actorType: ActivityActorType.USER,
+        actorId: user._id,
+        status: ActivityStatus.SUCCESS,
+        severity: ActivitySeverity.INFO,
+      })
+      .catch(() =>
+        this.logSecurityFailure('auth.password_reset.activity_failed'),
+      );
+    return { message: neutralRecovery };
   }
 
   async validateResetToken(token: string) {

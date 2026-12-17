@@ -11,7 +11,6 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ZodValidationPipe } from 'nestjs-zod';
-import { BillingRateLimitGuard } from '../billing/billing-rate-limit.guard';
 import { DownloadClipDto } from '../jobs/dto/download-clip.dto';
 import {
   createProject,
@@ -29,7 +28,7 @@ import { ProjectsService } from './projects.service';
 type OwnerRequest = { user: { userId: string } };
 
 @Controller('projects')
-@UseGuards(AuthGuard('jwt'), BillingRateLimitGuard)
+@UseGuards(AuthGuard('jwt'))
 export class ProjectsController {
   constructor(private readonly projects: ProjectsService) {}
 

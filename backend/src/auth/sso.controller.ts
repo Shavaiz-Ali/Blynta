@@ -4,7 +4,6 @@ import {
   Headers,
   Post,
   UnauthorizedException,
-  UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { timingSafeEqual } from 'crypto';
@@ -13,7 +12,6 @@ import { createZodDto } from 'nestjs-zod';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { SsoService } from './sso.service';
-import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 
 class SessionDto extends createZodDto(
   z.object({ sessionToken: z.string().length(43) }),
@@ -59,7 +57,6 @@ class ExchangeDto extends createZodDto(
 ) {}
 
 @Controller('auth/sso')
-@UseGuards(AuthRateLimitGuard)
 export class SsoController {
   constructor(
     private sso: SsoService,

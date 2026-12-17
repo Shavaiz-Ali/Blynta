@@ -14,7 +14,6 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import type { Request } from 'express';
 import { StudioService } from './studio.service';
-import { BillingRateLimitGuard } from '../billing/billing-rate-limit.guard';
 type UserRequest = Request & { user: { userId: string } };
 @Controller('studio')
 @UseGuards(AuthGuard('jwt'))
@@ -81,7 +80,7 @@ export class StudioController {
   ) {
     return this.studio.complete(req.user.userId, id, body);
   }
-  @UseGuards(BillingRateLimitGuard)
+
   @Post('projects/:id/ai/propose')
   propose(
     @Req() req: UserRequest,
@@ -90,7 +89,7 @@ export class StudioController {
   ) {
     return this.studio.propose(req.user.userId, id, body);
   }
-  @UseGuards(BillingRateLimitGuard)
+
   @Post('projects/:id/ai/estimate')
   aiEstimate(
     @Req() req: UserRequest,
@@ -99,7 +98,7 @@ export class StudioController {
   ) {
     return this.studio.aiEstimate(req.user.userId, id, body);
   }
-  @UseGuards(BillingRateLimitGuard)
+
   @Post('projects/:id/renders')
   render(
     @Req() req: UserRequest,
@@ -108,7 +107,7 @@ export class StudioController {
   ) {
     return this.studio.render(req.user.userId, id, body);
   }
-  @UseGuards(BillingRateLimitGuard)
+
   @Post('projects/:id/render-estimate')
   estimate(
     @Req() req: UserRequest,

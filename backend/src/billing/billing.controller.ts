@@ -23,7 +23,6 @@ import { BillingService } from './billing.service';
 import { PaddleService } from '../paddle/paddle.service';
 import { CreateCheckoutSessionDto } from './dto/create-checkout-session.dto';
 import { UsersService } from '../users/users.service';
-import { BillingRateLimitGuard } from './billing-rate-limit.guard';
 import { z } from 'zod';
 import { parse } from '../studio/studio.contract';
 
@@ -38,13 +37,13 @@ export class BillingController {
   ) {}
 
   @Get('checkout-config')
-  @UseGuards(AuthGuard('jwt'), BillingRateLimitGuard)
+  @UseGuards(AuthGuard('jwt'))
   checkoutConfig() {
     return { environment: this.paddleService.environment };
   }
 
   @Get('checkout-status/:id')
-  @UseGuards(AuthGuard('jwt'), BillingRateLimitGuard)
+  @UseGuards(AuthGuard('jwt'))
   checkoutStatus(
     @Request() req: { user: { userId: string } },
     @Param('id') id: string,
@@ -59,7 +58,7 @@ export class BillingController {
   /* -------------------------------------------------------------------------- */
 
   @Post('checkout-session')
-  @UseGuards(AuthGuard('jwt'), BillingRateLimitGuard)
+  @UseGuards(AuthGuard('jwt'))
   async createCheckoutSession(
     @Request() req,
     @Body(new ZodValidationPipe(CreateCheckoutSessionDto))
@@ -72,19 +71,19 @@ export class BillingController {
   }
 
   @Get('credit-packs')
-  @UseGuards(AuthGuard('jwt'), BillingRateLimitGuard)
+  @UseGuards(AuthGuard('jwt'))
   creditPacks() {
     return this.billingService.listCreditPacks();
   }
 
   @Get('plans')
-  @UseGuards(AuthGuard('jwt'), BillingRateLimitGuard)
+  @UseGuards(AuthGuard('jwt'))
   plans() {
     return this.billingService.listPlans();
   }
 
   @Post('credit-packs/checkout')
-  @UseGuards(AuthGuard('jwt'), BillingRateLimitGuard)
+  @UseGuards(AuthGuard('jwt'))
   async creditPackCheckout(@Request() req, @Body() body: unknown) {
     const dto = parse(
       z.object({ packId: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/) }).strict(),

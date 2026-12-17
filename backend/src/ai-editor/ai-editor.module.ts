@@ -17,7 +17,6 @@ import { EditPlanValidatorService } from './edit-plan-validator.service';
 import { EditRenderService } from './edit-render.service';
 import { RedisModule } from '../redis/redis.module';
 import { EditAdmissionService } from './edit-admission.service';
-import { EditRateLimitGuard } from './edit-rate-limit.guard';
 const database = MongooseModule.forFeature([
   { name: 'EditPlan', schema: EditPlanSchema },
   { name: 'EditVersion', schema: EditVersionSchema },
@@ -40,7 +39,6 @@ const database = MongooseModule.forFeature([
     EditPlansService,
     EditPlanValidatorService,
     EditRenderService,
-    EditRateLimitGuard,
   ],
   exports: [
     database,

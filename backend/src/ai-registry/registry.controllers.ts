@@ -12,14 +12,13 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { AdminGuard } from '../admin/guards/admin.guard';
-import { AIRateLimitGuard } from './ai-rate-limit.guard';
 import { AdminAIService } from './admin-ai.service';
 import { ModelRegistry } from './model-registry.service';
 import { aiTask, credentialValidationInput } from './registry.contract';
 import { parseEdit } from '../ai-editor/edit-plan.contract';
 type AIRequest = { user: { userId: string } };
 @Controller('admin/ai')
-@UseGuards(AuthGuard('jwt'), AdminGuard, AIRateLimitGuard)
+@UseGuards(AuthGuard('jwt'), AdminGuard)
 export class AdminAIController {
   @Get('adapters') adapters() {
     return this.service.adapterOptions();
@@ -102,7 +101,7 @@ export class AdminAIController {
   }
 }
 @Controller('ai/models')
-@UseGuards(AuthGuard('jwt'), AIRateLimitGuard)
+@UseGuards(AuthGuard('jwt'))
 export class AvailableAIModelsController {
   constructor(private registry: ModelRegistry) {}
   @Get('available') available(

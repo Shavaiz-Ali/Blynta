@@ -1,10 +1,11 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Logger } from '@nestjs/common';
+import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
+import { Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Job } from 'bullmq';
+import { Job, Queue, UnrecoverableError } from 'bullmq';
 import { Resend } from 'resend';
 import nodemailer, { Transporter } from 'nodemailer';
 import { MAIL_QUEUE, MAIL_JOBS } from './mail.constants';
+import { SecurityLimiter } from '../security/limiter';
 import {
   otpEmailTemplate,
   passwordResetEmailTemplate,
@@ -17,12 +18,12 @@ import {
 } from './templates/mail.templates';
 
 @Processor(MAIL_QUEUE, {
-  concurrency: 5,
+  concurrency: 2,
   lockDuration: 30_000,
   stalledInterval: 15_000,
   maxStalledCount: 3,
 })
-export class MailProcessor extends WorkerHost {
+export class MailProcessor extends WorkerHost implements OnModuleInit {
   private readonly logger = new Logger(MailProcessor.name);
   private resend?: Resend;
   private mailTransporter?: Transporter;
@@ -30,7 +31,11 @@ export class MailProcessor extends WorkerHost {
   private readonly fromAddress: string;
   private readonly frontendUrl: string;
 
-  constructor(private configService: ConfigService) {
+  constructor(
+    private configService: ConfigService,
+    private readonly security: SecurityLimiter,
+    @InjectQueue(MAIL_QUEUE) private readonly queue: Queue,
+  ) {
     super();
 
     this.mailProvider = this.configService.get<string>(
@@ -66,6 +71,9 @@ export class MailProcessor extends WorkerHost {
         host: mailHost,
         port: mailPort,
         secure: mailPort === 465,
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 30_000,
         auth: {
           user: mailUser,
           pass: mailPassword,
@@ -83,8 +91,14 @@ export class MailProcessor extends WorkerHost {
       this.resend = new Resend(apiKey);
       this.logger.log('Mail provider configured: Resend');
     } else {
-      throw new Error(`Unsupported MAIL_PROVIDER: ${this.mailProvider}`);
+      throw new Error('Unsupported MAIL_PROVIDER');
     }
+  }
+
+  async onModuleInit() {
+    await this.queue.setGlobalConcurrency(
+      this.configService.get<number>('MAIL_GLOBAL_CONCURRENCY', 2),
+    );
   }
 
   private async sendEmail(
@@ -92,63 +106,116 @@ export class MailProcessor extends WorkerHost {
     subject: string,
     html: string,
   ): Promise<void> {
-    this.logger.log(`Dispatching email to ${to} with subject: "${subject}"`);
-
-    try {
-      if (this.mailProvider === 'gmail') {
-        if (!this.mailTransporter) {
-          throw new Error('Gmail mail transporter is not initialized');
-        }
-
-        const response = await this.mailTransporter.sendMail({
-          from: this.fromAddress,
-          to,
-          subject,
-          html,
-        });
-
-        this.logger.log(
-          `Email delivered to ${to} (messageId: ${response.messageId})`,
-        );
-        return;
+    if (this.mailProvider === 'gmail') {
+      if (!this.mailTransporter) {
+        throw new Error('Gmail mail transporter is not initialized');
       }
 
-      if (this.mailProvider === 'resend') {
-        if (!this.resend) {
-          throw new Error('Resend client is not initialized');
-        }
+      const response = await this.mailTransporter.sendMail({
+        from: this.fromAddress,
+        to,
+        subject,
+        html,
+      });
 
-        const response = await this.resend.emails.send({
-          from: this.fromAddress,
-          to,
-          subject,
-          html,
-        });
-
-        if (response.error) {
-          this.logger.error(
-            `Resend API returned error for ${to}: ${response.error.message}`,
-            JSON.stringify(response.error),
-          );
-          throw new Error(`Resend error: ${response.error.message}`);
-        }
-
-        this.logger.log(`Email delivered to ${to} (id: ${response.data?.id})`);
-        return;
-      }
-
-      throw new Error(`Unsupported MAIL_PROVIDER: ${this.mailProvider}`);
-    } catch (err: any) {
-      this.logger.error(
-        `Failed to send email to ${to}: ${err?.message ?? err}`,
-      );
-      throw err;
+      if (!response.accepted?.length)
+        throw new Error('SMTP did not accept the recipient');
+      return;
     }
+
+    if (this.mailProvider === 'resend') {
+      if (!this.resend) {
+        throw new Error('Resend client is not initialized');
+      }
+
+      const response = await this.resend.emails.send({
+        from: this.fromAddress,
+        to,
+        subject,
+        html,
+      });
+
+      if (response.error) throw new Error('Mail provider rejected the request');
+      return;
+    }
+
+    throw new Error('Unsupported MAIL_PROVIDER');
   }
 
   async process(job: Job): Promise<void> {
-    this.logger.log(`Processing mail job "${job.name}" (Job ID: ${job.id})`);
+    if (!job.id || !Object.values(MAIL_JOBS).some((name) => name === job.name))
+      throw new UnrecoverableError('Invalid mail job');
+    const requestId: unknown = job.data.requestId;
+    const context = {
+      kind: job.name,
+      requestId:
+        typeof requestId === 'string' &&
+        /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(requestId)
+          ? requestId
+          : undefined,
+    };
+    const isOtp = job.name === MAIL_JOBS.SEND_OTP;
+    const isReset = job.name === MAIL_JOBS.SEND_PASSWORD_RESET;
+    const lifetime = isOtp ? 600_000 : isReset ? 3_600_000 : 86_400_000;
+    if (Date.now() - job.timestamp >= lifetime) {
+      this.logger.warn(JSON.stringify({ event: 'mail.expired', ...context }));
+      throw new UnrecoverableError('Mail job expired');
+    }
+    const admitted = await this.mailAdmission(job.id);
+    if (admitted !== 'accepted') {
+      this.logger.warn(
+        JSON.stringify({
+          event:
+            admitted === 'limited'
+              ? 'mail.safety_limit.exceeded'
+              : 'mail.duplicate_suppressed',
+          ...context,
+        }),
+      );
+      throw new UnrecoverableError('Mail delivery suppressed');
+    }
+    try {
+      await this.dispatch(job);
+      this.logger.log(
+        JSON.stringify({
+          event: isOtp
+            ? 'auth.verification.sent'
+            : isReset
+              ? 'auth.password_reset.sent'
+              : 'mail.accepted',
+          ...context,
+        }),
+      );
+    } catch {
+      // SMTP can accept a message before a connection fails. An ambiguous
+      // provider outcome must not dispatch the same job again.
+      this.logger.error(
+        JSON.stringify({ event: 'mail.delivery_failed', ...context }),
+      );
+      throw new UnrecoverableError(
+        'Mail provider delivery failed or is unconfirmed',
+      );
+    }
+  }
 
+  private async mailAdmission(jobId: string) {
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      deadline = setTimeout(
+        () => reject(new Error('Mail delivery guard unavailable')),
+        1500,
+      );
+    });
+    try {
+      return await Promise.race([this.security.admitMail(jobId), timeout]);
+    } catch {
+      throw new Error('Mail delivery guard unavailable');
+    } finally {
+      clearTimeout(deadline);
+    }
+  }
+
+  private async dispatch(job: Job) {
     switch (job.name) {
       case MAIL_JOBS.SEND_OTP: {
         const { email, otp } = job.data;
@@ -235,7 +302,7 @@ export class MailProcessor extends WorkerHost {
       }
 
       default:
-        throw new Error(`Unknown mail job type: ${job.name}`);
+        throw new Error('Unknown mail job type');
     }
   }
 }

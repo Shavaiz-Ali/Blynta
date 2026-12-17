@@ -23,6 +23,7 @@ export function validateEnvironment(
     PORT: [1, 65535, 5001],
     REDIS_PORT: [1, 65535, 6379],
     MAIL_PORT: [1, 65535],
+    MAIL_GLOBAL_CONCURRENCY: [1, 10, 2],
     AI_CREDENTIAL_TIMEOUT_MS: [1000, 60000, AI_LIMITS.CREDENTIAL_TIMEOUT_MS],
     AI_AGENT_DAILY_REQUEST_LIMIT: [1, 100000, 50],
     HIGHLIGHT_LONG_REQUEST_TIMEOUT_MS: [1000, 300000],
@@ -48,7 +49,7 @@ export function validateEnvironment(
     if (!Number.isSafeInteger(value) || value < min || value > max) fail(key);
     env[key] = value;
   }
-  for (const key of ['RECONCILE_IN_WORKER', 'BILLING_CREDITS_V2'])
+  for (const key of ['RECONCILE_IN_WORKER', 'BILLING_CREDITS_V2', 'REDIS_TLS'])
     if (env[key] !== undefined && !['true', 'false'].includes(text(key)))
       fail(key);
   for (const [key, allowed] of Object.entries({

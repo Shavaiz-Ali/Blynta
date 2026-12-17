@@ -38,6 +38,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { R2Service } from '../storage/r2.service';
 import { ActivitiesService } from '../activities/activities.service';
+import { securityDigest } from '../security/security-config';
 import {
   ActivityActorType,
   ActivityCategory,
@@ -215,7 +216,11 @@ export class UsersService {
     );
   }
 
-  async verifyOtpCode(userId: string, otp: string): Promise<boolean> {
+  async verifyOtpCode(
+    userId: string,
+    otp: string,
+    admit?: (artifact: string) => Promise<boolean>,
+  ): Promise<boolean> {
     const user = await this.userModel
       .findById(userId)
       .select('+otpCode')
@@ -224,10 +229,11 @@ export class UsersService {
       !user ||
       !user.otpCode ||
       !user.otpExpiresAt ||
-      user.otpExpiresAt < new Date()
+      user.otpExpiresAt <= new Date()
     ) {
       return false;
     }
+    if (admit && !(await admit(user.otpCode))) return false;
     if (!(await bcrypt.compare(otp, user.otpCode))) return false;
     const consumed = await this.userModel.updateOne(
       {
@@ -250,8 +256,19 @@ export class UsersService {
     );
   }
 
+  private resetDigest(token: string) {
+    return (
+      'v1:' +
+      securityDigest(
+        this.configService.get<string>('SECURITY_HMAC_SECRET', ''),
+        'credential.reset',
+        token,
+      )
+    );
+  }
+
   async setPasswordResetToken(userId: string, token: string): Promise<void> {
-    const hashedToken = await bcrypt.hash(token, 10);
+    const hashedToken = this.resetDigest(token);
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
 
     await this.userModel.updateOne(
@@ -264,20 +281,14 @@ export class UsersService {
     // Issued tokens are 32 random bytes encoded as hex. Reject malformed input
     // before database work or bcrypt comparisons (which truncate long inputs).
     if (!/^[a-f0-9]{64}$/.test(token)) return null;
-    const users = await this.userModel
-      .find({ passwordResetExpiresAt: { $gt: new Date() } })
+    return this.userModel
+      .findOne({
+        passwordResetToken: this.resetDigest(token),
+        isActive: { $ne: false },
+        passwordResetExpiresAt: { $gt: new Date() },
+      })
       .select('+passwordResetToken')
       .exec();
-
-    for (const user of users) {
-      if (
-        user.passwordResetToken &&
-        (await bcrypt.compare(token, user.passwordResetToken))
-      ) {
-        return user;
-      }
-    }
-    return null;
   }
 
   async resetPassword(
@@ -320,7 +331,6 @@ export class UsersService {
     const avatarUrl = await this.r2Service.getPublicOrSignedUrl(objectKey);
 
     await this.userModel.updateOne({ _id: userId }, { avatarUrl });
-    this.logger.log(`Updated avatar for user ${userId}: ${avatarUrl}`);
 
     await this.activitiesService.queueCreate({
       userId,
@@ -363,7 +373,6 @@ export class UsersService {
       { _id: userId },
       { password: hashedPassword },
     );
-    this.logger.log(`Changed password for user ${userId}`);
 
     await this.activitiesService.queueCreate({
       userId,
@@ -549,10 +558,8 @@ export class UsersService {
           referrerId,
         },
       });
-    } catch (notifErr) {
-      this.logger.warn(
-        `Failed to dispatch referral reward notification/email/activity: ${notifErr}`,
-      );
+    } catch {
+      this.logger.warn('Referral reward notification dispatch failed');
     }
   }
 
@@ -585,6 +592,7 @@ export class UsersService {
     userId: string,
     inviteeEmail: string,
   ): Promise<{ message: string }> {
+    inviteeEmail = inviteeEmail.trim().toLowerCase();
     const user = await this.userModel.findById(userId).exec();
     if (!user) throw new NotFoundException('User not found');
 
@@ -595,19 +603,16 @@ export class UsersService {
     const alreadyExists = await this.userModel
       .findOne({ email: inviteeEmail })
       .exec();
-    if (alreadyExists) {
-      throw new ConflictException('This person already has a Blynta account');
-    }
+    const reply = {
+      message: 'If this address can receive an invite, we will send one.',
+    };
+    if (alreadyExists) return reply;
 
     const frontendUrl = (
       this.configService.get<string>('FRONTEND_URL', 'http://localhost:3000') ||
       'http://localhost:3000'
     ).replace(/\/$/, '');
     const referralLink = `${frontendUrl}/signup?ref=${user.referralCode}`;
-
-    this.logger.log(
-      `Queueing referral invite email from user ${userId} (${user.email}) to ${inviteeEmail}`,
-    );
 
     await this.mailService.queueReferralInviteEmail(
       inviteeEmail,
@@ -620,7 +625,7 @@ export class UsersService {
       type: ActivityType.REFERRAL_INVITE_SENT,
       category: ActivityCategory.REFERRAL,
       title: 'Referral invite sent',
-      description: `You sent a referral invite to ${inviteeEmail}.`,
+      description: 'You requested a referral invitation.',
       activityUrl: '/profile',
       entityType: 'user',
       entityId: userId,
@@ -628,9 +633,8 @@ export class UsersService {
       actorId: userId,
       status: ActivityStatus.SUCCESS,
       severity: ActivitySeverity.INFO,
-      metadata: { inviteeEmail },
     });
 
-    return { message: 'Invite sent' };
+    return reply;
   }
 }

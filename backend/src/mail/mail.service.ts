@@ -1,7 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { MAIL_QUEUE, MAIL_JOBS } from './mail.constants';
+import { requestTrace } from '../security/request-security';
+import { securityDigest } from '../security/security-config';
 
 const DEFAULT_JOB_OPTIONS = {
   attempts: 3,
@@ -10,21 +13,21 @@ const DEFAULT_JOB_OPTIONS = {
     delay: 2000,
   },
   removeOnComplete: true,
-  removeOnFail: false,
+  removeOnFail: { age: 86400, count: 1000 },
 };
 
 @Injectable()
 export class MailService {
-  private readonly logger = new Logger(MailService.name);
-
-  constructor(@InjectQueue(MAIL_QUEUE) private mailQueue: Queue) {}
+  constructor(
+    @InjectQueue(MAIL_QUEUE) private mailQueue: Queue,
+    private readonly config: ConfigService,
+  ) {}
 
   async queueOtpEmail(email: string, otp: string): Promise<void> {
-    this.logger.log(`Queueing OTP email to ${email}`);
     await this.mailQueue.add(
       MAIL_JOBS.SEND_OTP,
-      { email, otp },
-      DEFAULT_JOB_OPTIONS,
+      { email, otp, requestId: requestTrace()?.id },
+      { ...DEFAULT_JOB_OPTIONS, removeOnFail: true },
     );
   }
 
@@ -32,20 +35,23 @@ export class MailService {
     email: string,
     resetToken: string,
   ): Promise<void> {
-    this.logger.log(`Queueing password reset email to ${email}`);
     await this.mailQueue.add(
       MAIL_JOBS.SEND_PASSWORD_RESET,
-      { email, resetToken },
-      DEFAULT_JOB_OPTIONS,
+      { email, resetToken, requestId: requestTrace()?.id },
+      { ...DEFAULT_JOB_OPTIONS, removeOnFail: true },
     );
   }
 
   async queueWelcomeEmail(email: string, name?: string): Promise<void> {
-    this.logger.log(`Queueing welcome email to ${email}`);
+    const id = securityDigest(
+      this.config.get<string>('SECURITY_HMAC_SECRET', ''),
+      'mail.welcome',
+      email.trim().toLowerCase(),
+    );
     await this.mailQueue.add(
       MAIL_JOBS.SEND_WELCOME,
       { email, name },
-      DEFAULT_JOB_OPTIONS,
+      { ...DEFAULT_JOB_OPTIONS, deduplication: { id, ttl: 86400000 } },
     );
   }
 
@@ -54,9 +60,6 @@ export class MailService {
     referrerName: string,
     referralLink: string,
   ): Promise<void> {
-    this.logger.log(
-      `Queueing referral invite email to ${toEmail} from ${referrerName}`,
-    );
     await this.mailQueue.add(
       MAIL_JOBS.SEND_REFERRAL_INVITE,
       { toEmail, referrerName, referralLink },
@@ -69,7 +72,6 @@ export class MailService {
     creditsEarned: number,
     totalCredits: number,
   ): Promise<void> {
-    this.logger.log(`Queueing referral reward email to ${email}`);
     await this.mailQueue.add(
       MAIL_JOBS.SEND_REFERRAL_REWARD,
       { email, creditsEarned, totalCredits },
@@ -83,9 +85,6 @@ export class MailService {
     clipCount: number,
     jobId: string,
   ): Promise<void> {
-    this.logger.log(
-      `Queueing job completed email for job ${jobId} to ${email}`,
-    );
     await this.mailQueue.add(
       MAIL_JOBS.SEND_JOB_COMPLETED,
       { email, videoTitle, clipCount, jobId },
@@ -102,7 +101,6 @@ export class MailService {
     videoTitle: string,
     jobId: string,
   ): Promise<void> {
-    this.logger.log(`Queueing job failed email for job ${jobId} to ${email}`);
     await this.mailQueue.add(
       MAIL_JOBS.SEND_JOB_FAILED,
       { email, videoTitle, jobId },
@@ -121,9 +119,6 @@ export class MailService {
     /** Optional stable job ID — BullMQ silently skips if already queued/processed */
     dedupeJobId?: string,
   ): Promise<void> {
-    this.logger.log(
-      `Queueing subscription activated email to ${email} for plan ${plan}${dedupeJobId ? ` (jobId: ${dedupeJobId})` : ''}`,
-    );
     await this.mailQueue.add(
       MAIL_JOBS.SEND_SUBSCRIPTION_ACTIVATED,
       { email, plan, credits },

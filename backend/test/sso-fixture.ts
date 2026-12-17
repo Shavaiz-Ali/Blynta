@@ -13,7 +13,7 @@ import { AuthProviderConfigService } from '../src/auth/auth-provider-config.serv
 import { SsoController } from '../src/auth/sso.controller';
 import { AdminAuthController } from '../src/auth/admin-auth.controller';
 import { SsoService } from '../src/auth/sso.service';
-import { AuthRateLimitGuard } from '../src/auth/auth-rate-limit.guard';
+import { SecurityLimiter } from '../src/security/limiter';
 import { SsoBridgeGuard } from '../src/auth/sso-bridge.guard';
 import { JwtStrategy } from '../src/auth/jwt.strategy';
 import { UsersService } from '../src/users/users.service';
@@ -73,7 +73,10 @@ const users = {
   verifyOtpCode(id: string, otp: string) {
     const user = accounts.get(id)!;
     const valid = user.otp === otp;
-    if (valid) delete user.otp;
+    if (valid) {
+      delete user.otp;
+      user.emailVerified = true;
+    }
     return valid;
   },
   markEmailVerified(id: string) {
@@ -164,7 +167,10 @@ class FixtureController {
     AuthService,
     SsoService,
     JwtStrategy,
-    AuthRateLimitGuard,
+    {
+      provide: SecurityLimiter,
+      useValue: { consume: () => Promise.resolve({ allowed: true }) },
+    },
     SsoBridgeGuard,
     AdminGuard,
     {
@@ -193,12 +199,12 @@ class FixtureController {
       provide: MailService,
       useValue: {
         queueOtpEmail: () => {},
-        queueWelcomeEmail: () => {},
+        queueWelcomeEmail: async () => {},
         queuePasswordResetEmail: (email: string, token: string) =>
           resetMail.set(email, token),
       },
     },
-    { provide: ActivitiesService, useValue: { queueCreate: () => {} } },
+    { provide: ActivitiesService, useValue: { queueCreate: async () => {} } },
   ],
 })
 class FixtureModule {}
@@ -233,15 +239,13 @@ async function start() {
       next: () => void,
     ) => {
       if (identityOutage && request.path.startsWith('/auth/sso/')) {
-        response
-          .status(503)
-          .json({
-            success: false,
-            error: {
-              message: 'Synthetic identity outage',
-              code: 'UNAVAILABLE',
-            },
-          });
+        response.status(503).json({
+          success: false,
+          error: {
+            message: 'Synthetic identity outage',
+            code: 'UNAVAILABLE',
+          },
+        });
         return;
       }
       next();

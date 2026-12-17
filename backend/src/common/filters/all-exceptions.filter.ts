@@ -9,6 +9,11 @@ import {
 import { Request, Response } from 'express';
 import { DomainException } from '../exceptions/domain.exception';
 import { ZodValidationException } from 'nestjs-zod';
+import {
+  requestTrace,
+  routeTemplate,
+  SecurityThrottle,
+} from '../../security/request-security';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -79,7 +84,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
     // 4. Mongoose/MongoDB errors
     else if (
-      exception.name === 'MongoServerError' &&
+      exception?.name === 'MongoServerError' &&
       exception.code === 11000
     ) {
       status = HttpStatus.CONFLICT;
@@ -88,20 +93,23 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ? Object.keys(exception.keyPattern).join(', ')
         : 'unknown field';
       message = `${keyPattern} already in use`;
-    } else if (exception.name === 'ValidationError') {
+    } else if (exception?.name === 'ValidationError') {
       status = HttpStatus.BAD_REQUEST;
       code = 'VALIDATION_ERROR';
       message = 'Mongoose validation failed';
       details = Object.values(exception.errors).map((err: any) => err.message);
-    } else if (exception.name === 'CastError') {
+    } else if (exception?.name === 'CastError') {
       status = HttpStatus.BAD_REQUEST;
       code = 'INVALID_ID';
       message = 'Invalid ID format';
     } else {
       // 4. Any other unhandled/unexpected error
       this.logger.error(
-        `Unhandled Exception: ${exception.message}`,
-        exception.stack,
+        JSON.stringify({
+          event: 'http.unhandled_error',
+          requestId: requestTrace()?.id,
+          route: routeTemplate(request),
+        }),
       );
     }
 
@@ -112,12 +120,19 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (details) {
       errorPayload.details = details;
     }
+    const requestId = requestTrace()?.id;
+    if (requestId) errorPayload.requestId = requestId;
+    if (exception instanceof SecurityThrottle) {
+      response.setHeader('Retry-After', exception.retryAfter);
+      response.setHeader('Cache-Control', 'no-store');
+      errorPayload.retryAfter = exception.retryAfter;
+    }
 
     response.status(status).json({
       success: false,
       error: errorPayload,
       timestamp: new Date().toISOString(),
-      path: request.url,
+      path: routeTemplate(request),
     });
   }
 
@@ -133,6 +148,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         return 'NOT_FOUND';
       case HttpStatus.CONFLICT:
         return 'CONFLICT';
+      case HttpStatus.TOO_MANY_REQUESTS:
+        return 'RATE_LIMIT_EXCEEDED';
       default:
         return 'INTERNAL_ERROR';
     }

@@ -13,7 +13,6 @@ import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import request, { type Response } from 'supertest';
 import { ActivitiesService } from '../activities/activities.service';
-import { BillingRateLimitGuard } from '../billing/billing-rate-limit.guard';
 import { INITIAL_PRICING } from '../billing/credit-pricing';
 import type { CreditOperation } from '../billing/credit.schemas';
 import { CreditsService } from '../billing/credits.service';
@@ -415,8 +414,7 @@ describe('Projects HTTP API', () => {
           return true;
         },
       })
-      .overrideGuard(BillingRateLimitGuard)
-      .useValue({ canActivate: () => true })
+
       .compile();
     app = module.createNestApplication();
     app.useLogger(false);
